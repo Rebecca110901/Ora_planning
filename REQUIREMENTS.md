@@ -145,7 +145,27 @@ Nicio cerință nu este eliminată; cele neimplementate rămân aici până la l
 | Triere Inbox în Weekly Reset | ⏳ | Cu Weekly Reset complet (etapa 5) |
 
 ## Etapa 4 — Viața zilnică
-Finance (reguli transfer/credit/tichete/comun, obligații, prognoză) · My kitchen + Cookbook + inventar opțional · Shopping + shopping mode · Bonuri (OCR ca propunere, o singură tranzacție). — ⏳
+Decizii (1 dec. 2026): bonurile citite cu AI (propunere verificabilă); fără perspectivă de cuplu deocamdată; fără import de extras — doar manual.
+
+### Partea 1 — Finance
+| Cerință | Status | Note |
+|---|---|---|
+| Overview: disponibil, rămas după obligații (estimare), venituri/cheltuieli, donut pe categorii, plăți apropiate, recente | ✅ | Valorile reale separate de estimări |
+| Conturi: numerar, cont curent, card debit, card credit, tichete, economii; sold manual + reconciliere | ✅ | Ajustarea de reconciliere nu e venit/cheltuială |
+| Tranzacții: venit, cheltuială, transfer, rambursare legată de cheltuială | ✅ | Căutare, filtre, editare, ștergere |
+| Reguli: transferurile, retragerea de numerar și plata cardului de credit nu sunt cheltuieli; tichetele separate | ✅ | Testat |
+| Bugete lunare pe categorii; aproape depășit/depășit; obligațiile planificate separat; copiere din luna trecută | ✅ | Schimbarea de către Milo cere confirmare |
+| Obligații (facturi, abonamente, rate) și venituri așteptate, recurente; „Plătit” = o singură tranzacție, următoarea scadență, reminder oprit | ✅ | Plata dublă blocată; ștergerea plății redeschide obligația |
+| Economii: contribuții explicite (transfer, nu cheltuială), progres | ✅ | |
+| Previziune 3 luni marcată ca estimare, cu ipotezele afișate; rapoarte 6 luni și comparație lunară | ✅ | |
+| Notificări: scadențe (cu o zi înainte și în ziua respectivă), buget aproape depășit | ✅ | Dezactivabile prin inițiativa proactivă (finanțe) |
+| Milo: get_finance, add_transaction (doar ce a plătit efectiv), add_obligation, settle_obligation, set_budget | ✅ | Obligațiile, plățile și bugetele cer confirmare |
+| Categorii financiare editabile | 🟡 | Setul implicit e creat; ecranul de editare — odată cu Shopping |
+| Perspectivă de cuplu, import extras | ⛔ | Amânate prin decizia ta; se pot adăuga fără pierderi de date |
+| Pregătirea bugetului înainte de salariu (notificare) | ⏳ | |
+
+### Partea 2 — Shopping + bonuri — ⏳
+### Partea 3 — My kitchen — ⏳
 
 ## Etapa 5 — Personal wellbeing
 Cycle (criptare E2E, predicții cu incertitudine, export, Face ID/WebAuthn pe web) · Insights complet · Weekly/Monthly/Quarterly. — ⏳

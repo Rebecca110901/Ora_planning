@@ -11,6 +11,7 @@ import { EditorialHeader, ListRow, Screen, T } from '@/ui/components';
 import { colors, space } from '@/ui/theme';
 import { longDate } from '@/ui/format';
 import { todayRing } from '@/domain/habits';
+import { balances, fmtMoney, upcomingObligations } from '@/domain/finance';
 import { toLocalDate } from '@/domain/time';
 
 const ICON: Record<ModuleId, React.ComponentType<{ size: number; color: string; strokeWidth: number }>> = {
@@ -19,7 +20,7 @@ const ICON: Record<ModuleId, React.ComponentType<{ size: number; color: string; 
 };
 
 /** Modulele construite au ecran propriu; celelalte încă afișează pagina „în curând”. */
-const ROUTES: Partial<Record<ModuleId, '/projects' | '/goals' | '/habits' | '/notes' | '/inbox'>> = { projects: '/projects', goals: '/goals', habits: '/habits', notes: '/notes', inbox: '/inbox' };
+const ROUTES: Partial<Record<ModuleId, '/projects' | '/goals' | '/habits' | '/notes' | '/inbox' | '/finance'>> = { projects: '/projects', goals: '/goals', habits: '/habits', notes: '/notes', inbox: '/inbox', finance: '/finance' };
 
 export default function LifeScreen() {
   const profile = useProfile();
@@ -30,7 +31,10 @@ export default function LifeScreen() {
   const ring = todayRing(habitsAll, useCollection('habitLogs'), toLocalDate(new Date(), profile.timezone), profile.weekStartsOn);
   const notesN = useCollection('notes').filter((n) => !n.deletedAt && !n.archived).length;
   const inboxN = useCollection('inbox').filter((i) => !i.deletedAt && i.status === 'open').length;
+  const fin = balances(useCollection('accounts'), useCollection('transactions'));
+  const dueSoon = upcomingObligations(useCollection('obligations'), toLocalDate(new Date(), profile.timezone), 7).filter((o) => (o.direction ?? 'out') === 'out').length;
   const live: Partial<Record<ModuleId, string>> = {
+    finance: fin.byAccount.length ? `Disponibil ${fmtMoney(fin.available, 'RON', { decimals: false })}${dueSoon ? ` · ${dueSoon} ${dueSoon === 1 ? 'plată' : 'plăți'} în 7 zile` : ''}` : 'Adaugă primul cont',
     notes: notesN ? `${notesN} ${notesN === 1 ? 'notiță' : 'notițe'}` : 'Nicio notiță încă',
     inbox: inboxN ? `${inboxN} ${inboxN === 1 ? 'element' : 'elemente'} de organizat` : 'Gol — mintea liberă',
     habits: habitsAll.length ? `${habitsAll.length} ${habitsAll.length === 1 ? 'obicei' : 'obiceiuri'} · azi ${ring.done} din ${ring.due}` : 'Niciun obicei încă',

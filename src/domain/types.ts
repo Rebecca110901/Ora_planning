@@ -266,11 +266,25 @@ export interface Account extends BaseEntity {
   type: 'cash' | 'bank' | 'card' | 'credit_card' | 'meal_voucher' | 'savings';
   currency: CurrencyCode;
   openingBalanceMinor: Minor;
+  /** Data soldului inițial (tranzacțiile de dinainte nu-l modifică). */
+  openingDate?: LocalDate;
   scope: 'personal' | 'couple' | 'shared';
+  archived?: boolean;
+  order?: number;
+}
+
+/** Categorie de bani (separată de categoriile de timp). */
+export interface FinanceCategory extends BaseEntity {
+  name: string;
+  kind: 'expense' | 'income';
+  color: string;
+  order: number;
+  hidden?: boolean;
 }
 
 export interface Transaction extends BaseEntity {
-  type: 'income' | 'expense' | 'transfer' | 'refund';
+  /** adjustment = reconciliere de sold (nu e venit/cheltuială) */
+  type: 'income' | 'expense' | 'transfer' | 'refund' | 'adjustment';
   accountId: ID;
   toAccountId?: ID | null; // pentru transfer
   amountMinor: Minor; // întotdeauna pozitiv; semnul derivă din tip
@@ -283,6 +297,9 @@ export interface Transaction extends BaseEntity {
   obligationId?: ID | null;
   refundOfId?: ID | null;
   sharedSplit?: { mineMinor: Minor } | null;
+  savingGoalId?: ID | null;
+  /** Pentru ajustări: semnul (+ crește soldul, − îl scade). */
+  sign?: 1 | -1;
 }
 
 export interface Budget extends BaseEntity {
@@ -297,10 +314,18 @@ export interface Obligation extends BaseEntity {
   amountMinor: Minor;
   currency: CurrencyCode;
   dueDate: LocalDate;
+  /** monthly | yearly | null (o singură dată) */
   recurrenceRule?: string | null;
   accountId?: ID;
   status: 'pending' | 'paid' | 'cancelled';
   paidTransactionId?: ID | null;
+  /** out = factură/abonament/rată; in = venit așteptat (ex. salariu) */
+  direction?: 'out' | 'in';
+  categoryId?: ID;
+  kind?: 'bill' | 'subscription' | 'loan' | 'income' | 'other';
+  /** suma variază (ex. curent) — atunci suma e estimată */
+  variable?: boolean;
+  seriesId?: ID;
 }
 
 export interface SavingGoal extends BaseEntity {
@@ -309,6 +334,8 @@ export interface SavingGoal extends BaseEntity {
   currency: CurrencyCode;
   deadline?: LocalDate | null;
   accountId?: ID;
+  contributions?: { id: ID; date: LocalDate; amountMinor: Minor; note?: string; transactionId?: ID | null }[];
+  status?: 'active' | 'done' | 'archived';
 }
 
 /* ---------- Bucătărie & cumpărături ---------- */
@@ -623,6 +650,7 @@ export interface Collections {
   goalLinks: GoalLink;
   accounts: Account;
   transactions: Transaction;
+  financeCategories: FinanceCategory;
   budgets: Budget;
   obligations: Obligation;
   savingGoals: SavingGoal;

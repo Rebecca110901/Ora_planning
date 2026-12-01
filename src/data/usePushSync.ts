@@ -4,6 +4,7 @@
  */
 import { useEffect, useRef } from 'react';
 import { planNotifications, type PlannedNotification } from '@/domain/notifications';
+import { budgetStatus, financeReminderItems } from '@/domain/finance';
 import { habitReminderItems } from '@/domain/habits';
 import { tasksWithOccurrences } from '@/domain/recurrence';
 import { addDays, toLocalDate } from '@/domain/time';
@@ -20,7 +21,10 @@ export function computePlan(store: Store, now = new Date()): PlannedNotification
   return planNotifications({
     tasks: tasksWithOccurrences(store.all('tasks'), store.all('recurrences'), today, addDays(today, 7)),
     categories: store.all('categories'), rituals: store.all('rituals'), permissions, profile, now,
-    habitReminders: habitReminderItems(store.all('habits'), store.all('habitLogs'), store.all('routines'), [today, addDays(today, 1), addDays(today, 2)], today),
+    extraReminders: [
+      ...habitReminderItems(store.all('habits'), store.all('habitLogs'), store.all('routines'), [today, addDays(today, 1), addDays(today, 2)], today),
+      ...financeReminderItems(store.all('obligations'), budgetStatus(store.all('budgets'), store.all('transactions'), store.all('obligations'), today.slice(0, 7)), store.all('financeCategories'), today, permissions.proactive.finance !== false),
+    ],
   });
 }
 

@@ -102,3 +102,20 @@ describe('unelte notițe / inbox / căutare', () => {
     expect(((await runTool('search_data', { query: 'zzzz' }, env())) as { result: string }).result).toMatch(/Nimic găsit/);
   });
 });
+
+describe('unelte finanțe', () => {
+  it('înregistrează ce spune ea, obligațiile și bugetele cer confirmare, viitorul e refuzat', async () => {
+    const { createAccount } = await import('../finance');
+    const acc = await createAccount(store, { name: 'BT', type: 'bank', openingBalanceMinor: 100000 });
+    const food = store.all('financeCategories').find((c) => c.name === 'Alimente')!;
+    const r = await runTool('add_transaction', { type: 'expense', amount: 45.5, account_id: acc.id, category_id: food.id, merchant: 'Lidl' }, env());
+    expect(r.status).toBe('done');
+    expect(store.all('transactions')[0].amountMinor).toBe(4550);
+    expect(await runTool('add_transaction', { type: 'expense', amount: 10, account_id: acc.id, date: '2026-12-09' }, env())).toMatchObject({ status: 'error' });
+    expect((await runTool('set_budget', { category_id: food.id, amount: 1500 }, env())).status).toBe('needs_confirmation');
+    const ob = await runTool('add_obligation', { title: 'Internet', amount: 50, due_date: '2026-12-04', recurrence: 'monthly' }, env(), true);
+    const oid = (ob as { result: { obligation_id: string } }).result.obligation_id;
+    expect((await runTool('settle_obligation', { obligation_id: oid, account_id: acc.id }, env())).status).toBe('needs_confirmation');
+    expect(((await runTool('get_finance', {}, env())) as { result: string }).result).toMatch(/Internet/);
+  });
+});

@@ -1,6 +1,7 @@
 /**
  * Configurația inițială a unui utilizator nou. Nu conține date personale.
  */
+import { ensureFinanceDefaults } from '@/domain/finance';
 import type { Category, Permissions, Ritual, UserProfile } from '@/domain/types';
 import type { Op, Store } from './store';
 
@@ -93,6 +94,11 @@ export function deviceTimezone(): string {
 
 /** Creează profilul, permisiunile, categoriile și ritualurile implicite, dacă lipsesc. */
 export async function ensureDefaults(store: Store) {
+  await ensureDefaultsInner(store);
+  await ensureFinanceDefaults(store);
+}
+
+async function ensureDefaultsInner(store: Store) {
   if (store.all('profile').length > 0) {
     await migrateCategories(store);
     // Limita AI implicită devine 5 USD (cât creditul încărcat), dacă utilizatoarea n-a schimbat-o.

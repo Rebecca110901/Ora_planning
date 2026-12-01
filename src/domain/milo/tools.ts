@@ -25,6 +25,10 @@ import { createNote } from '../notes';
 import { searchAll, SOURCE_LABEL } from '../search';
 import { newId } from '@/data/ids';
 import {
+  addTransaction, afterObligations, balances, budgetStatus, categoryName, createObligation, fmtMoney, monthSummary, setBudget, settleObligation,
+  txTypeLabel, upcomingObligations, validateTx,
+} from '../finance';
+import {
   addToHabit, confirmSuccess, createHabit, createRoutine, DAY_STATE_LABEL, dayState, habitStats, markMissed, routineMinutes, setHabitValue,
   todayValue, toggleHabit, validateHabit, type HabitDraft,
 } from '../habits';
@@ -359,6 +363,52 @@ export const TOOL_DEFS = [
       },
       required: ['title'],
     },
+  },
+  {
+    name: 'get_finance',
+    description: 'Situația financiară: conturi (id, sold), disponibil, rămas după obligații, venituri/cheltuieli pe lună și pe categorii, bugete, obligații apropiate (id), categorii financiare (id). Sumele sunt în lei.',
+    input_schema: { type: 'object', properties: { month: { type: 'string', description: 'YYYY-MM (implicit luna curentă)' } } },
+  },
+  {
+    name: 'add_transaction',
+    description: 'Înregistrează o tranzacție pe care ea spune că a făcut-o (ex. „am dat 45 lei pe cafea”). type: expense | income | transfer (între conturile ei, ex. retragere numerar, plata cardului de credit — nu e cheltuială). amount în lei. Dacă nu e clar contul, întreabă. Nu înregistrezi cheltuieli estimate sau planificate.',
+    input_schema: {
+      type: 'object',
+      properties: {
+        type: { type: 'string', enum: ['expense', 'income', 'transfer'] },
+        amount: { type: 'number' },
+        account_id: { type: 'string' },
+        to_account_id: { type: 'string' },
+        category_id: { type: 'string' },
+        merchant: { type: 'string' },
+        date: { type: 'string', description: 'YYYY-MM-DD (implicit azi)' },
+        note: { type: 'string' },
+      },
+      required: ['type', 'amount', 'account_id'],
+    },
+  },
+  {
+    name: 'add_obligation',
+    description: 'Adaugă o obligație de plată (factură, abonament, rată) sau un venit așteptat (direction=in, ex. salariu). recurrence: monthly | quarterly | yearly | none. Cere confirmare.',
+    input_schema: {
+      type: 'object',
+      properties: {
+        title: { type: 'string' }, amount: { type: 'number' }, due_date: { type: 'string' },
+        recurrence: { type: 'string', enum: ['monthly', 'quarterly', 'yearly', 'none'] },
+        direction: { type: 'string', enum: ['out', 'in'] }, category_id: { type: 'string' }, variable: { type: 'boolean' },
+      },
+      required: ['title', 'amount', 'due_date'],
+    },
+  },
+  {
+    name: 'settle_obligation',
+    description: 'Marchează o obligație ca plătită (sau un venit ca încasat) DOAR când ea spune că a plătit. Înregistrează o singură tranzacție și oprește reminderul. Cere confirmare.',
+    input_schema: { type: 'object', properties: { obligation_id: { type: 'string' }, account_id: { type: 'string' }, amount: { type: 'number', description: 'suma efectivă, dacă diferă' } }, required: ['obligation_id', 'account_id'] },
+  },
+  {
+    name: 'set_budget',
+    description: 'Setează sau schimbă limita lunară pentru o categorie de cheltuieli (amount în lei; 0 = scoate bugetul). Cere confirmare.',
+    input_schema: { type: 'object', properties: { category_id: { type: 'string' }, amount: { type: 'number' }, month: { type: 'string', description: 'YYYY-MM (implicit luna curentă)' } }, required: ['category_id', 'amount'] },
   },
 ] as const;
 
@@ -818,6 +868,63 @@ export async function runTool(name: string, input: Record<string, unknown>, env:
         const n = await createNote(store, { title, body: str(input.body) ?? '', tags: Array.isArray(input.tags) ? input.tags.map(String) : [], projectId, goalId, checklist }, 'milo');
         return { status: 'done', result: { note_id: n.id }, actionId: store.history(1)[0]?.id, summary };
       }
+      case 'get_finance': {
+        requireAccess(store, 'finance');
+        const month = typeof input.month === 'string' && /^\d{4}-\d{2}$/.test(input.month) ? input.month : toLocalDate(now, tz).slice(0, 7);
+        return { status: 'done', result: describeFinance(store, month, toLocalDate(now, tz)), summary: '' };
+      }
+      case 'add_transaction': {
+        requireAccess(store, 'finance');
+        const type = String(input.type) as 'expense' | 'income' | 'transfer';
+        if (!['expense', 'income', 'transfer'].includes(type)) throw new Error('type invalid.');
+        const amount = Math.round(Number(input.amount) * 100);
+        const date = input.date ? checkDate(input.date, 'date') : toLocalDate(now, tz);
+        if (date > toLocalDate(now, tz)) throw new Error('Nu înregistrez tranzacții viitoare — pentru plăți viitoare folosește add_obligation.');
+        const cat = str(input.category_id);
+        if (cat && !store.get('financeCategories', cat)) throw new Error('Categoria financiară nu există (vezi get_finance).');
+        const d = { type, amountMinor: amount, accountId: String(input.account_id), toAccountId: str(input.to_account_id) ?? null, date, categoryId: cat, merchant: str(input.merchant), note: str(input.note) };
+        const err = validateTx(store, d);
+        if (err) throw new Error(err);
+        const t = await addTransaction(store, d, 'milo');
+        return { status: 'done', result: { transaction_id: t.id }, actionId: t.actionId, summary: `${txTypeLabel(type)}: ${fmtMoney(amount)}${d.merchant ? ` · ${d.merchant}` : ''} (${date}).` };
+      }
+      case 'add_obligation': {
+        requireAccess(store, 'finance');
+        const title = str(input.title);
+        if (!title) throw new Error('Titlul lipsește.');
+        const amount = Math.round(Number(input.amount) * 100);
+        if (!(amount > 0)) throw new Error('Suma lipsește.');
+        const due = checkDate(input.due_date, 'due_date');
+        const rec = ['monthly', 'quarterly', 'yearly'].includes(String(input.recurrence)) ? String(input.recurrence) as 'monthly' : null;
+        const dir = input.direction === 'in' ? 'in' : 'out';
+        const summary = `${dir === 'in' ? 'Venit așteptat' : 'Obligație'}: „${title}”, ${fmtMoney(amount)}, ${dir === 'in' ? 'pe' : 'scadentă pe'} ${due}${rec ? `, ${({ monthly: 'lunar', quarterly: 'trimestrial', yearly: 'anual' })[rec]}` : ''}.`;
+        if (!confirmed) return { status: 'needs_confirmation', summary, reason: 'finance' };
+        const o = await createObligation(store, { title, amountMinor: amount, dueDate: due, recurrenceRule: rec, direction: dir, categoryId: str(input.category_id), variable: !!input.variable }, 'milo');
+        return { status: 'done', result: { obligation_id: o.id }, actionId: store.history(1)[0]?.id, summary };
+      }
+      case 'settle_obligation': {
+        requireAccess(store, 'finance');
+        const o = store.get('obligations', String(input.obligation_id));
+        if (!o || o.deletedAt) throw new Error('Obligația nu există.');
+        const acc = store.get('accounts', String(input.account_id));
+        if (!acc) throw new Error('Contul nu există.');
+        const amount = input.amount != null ? Math.round(Number(input.amount) * 100) : o.amountMinor;
+        const summary = `${o.direction === 'in' ? 'Încasat' : 'Plătit'}: „${o.title}”, ${fmtMoney(amount)}, ${o.direction === 'in' ? 'în' : 'din'} ${acc.name}.`;
+        if (!confirmed) return { status: 'needs_confirmation', summary, reason: 'finance' };
+        const r = await settleObligation(store, o, { accountId: acc.id, amountMinor: amount, date: toLocalDate(now, tz) }, 'milo');
+        return { status: 'done', result: 'ok', actionId: r.entry.id, summary };
+      }
+      case 'set_budget': {
+        requireAccess(store, 'finance');
+        const cat = store.get('financeCategories', String(input.category_id));
+        if (!cat) throw new Error('Categoria nu există.');
+        const month = typeof input.month === 'string' && /^\d{4}-\d{2}$/.test(input.month) ? input.month : toLocalDate(now, tz).slice(0, 7);
+        const amount = Math.round(Number(input.amount) * 100);
+        const summary = amount > 0 ? `Buget ${cat.name} pentru ${month}: ${fmtMoney(amount)}.` : `Scot bugetul pentru ${cat.name} (${month}).`;
+        if (!confirmed) return { status: 'needs_confirmation', summary, reason: 'budget' };
+        const e = await setBudget(store, cat.id, month, amount > 0 ? amount : null, 'milo');
+        return { status: 'done', result: 'ok', actionId: e?.id, summary };
+      }
       default:
         return { status: 'error', message: `Instrument necunoscut: ${name}` };
     }
@@ -828,12 +935,12 @@ export async function runTool(name: string, input: Record<string, unknown>, env:
 
 /* ---------- Proiecte și obiective ---------- */
 
-function requireAccess(store: Store, module: 'projects' | 'goals' | 'habits') {
+function requireAccess(store: Store, module: 'projects' | 'goals' | 'habits' | 'finance') {
   const p = store.all('permissions')[0];
-  if (p && p.aiAccess[module] === false) throw new Error(`Utilizatoarea nu ți-a dat acces la ${({ projects: 'proiecte', goals: 'obiective', habits: 'obiceiuri' })[module]}.`);
+  if (p && p.aiAccess[module] === false) throw new Error(`Utilizatoarea nu ți-a dat acces la ${({ projects: 'proiecte', goals: 'obiective', habits: 'obiceiuri', finance: 'finanțe' })[module]}.`);
 }
 
-function hasAccess(store: Store, module: 'projects' | 'goals' | 'habits') {
+function hasAccess(store: Store, module: 'projects' | 'goals' | 'habits' | 'finance') {
   return store.all('permissions')[0]?.aiAccess[module] !== false;
 }
 
@@ -895,6 +1002,26 @@ export function describeGoal(store: Store, id: ID, tz: string): string {
     ...pr.contributions.map((c) => `  ${c.type} [${c.id}] „${c.title}” · pondere ${c.weight} · ${pct(c.fraction)}`),
     ...(g.checkpoints ?? []).map((c) => `  etapă [${c.id}] „${c.title}” · ${c.done ? 'atinsă' : 'neatinsă'}`),
     ...(g.reviews ?? []).slice(-3).map((r) => `  revizuire ${r.date}: intenție „${r.intention}” → rezultat „${r.result}”`),
+  ].join('\n');
+}
+
+export function describeFinance(store: Store, month: string, today: LocalDate): string {
+  const accounts = store.all('accounts');
+  const txs = store.all('transactions');
+  const obl = store.all('obligations');
+  const cats = store.all('financeCategories').filter((c) => !c.deletedAt);
+  const b = balances(accounts, txs);
+  const after = afterObligations(b, obl, today);
+  const sum = monthSummary(txs, month);
+  const bs = budgetStatus(store.all('budgets'), txs, obl, month);
+  return [
+    `FINANȚE (lei; evidență manuală, nu sold bancar în timp real):`,
+    `Conturi: ${b.byAccount.map((x) => `[${x.account.id}] ${x.account.name} (${x.account.type}) ${fmtMoney(x.balance)}`).join('; ') || 'niciunul'}`,
+    `Disponibil ${fmtMoney(b.available)}; după obligațiile până la final de lună ${fmtMoney(after.remaining)} (estimare).${b.vouchers ? ` Tichete ${fmtMoney(b.vouchers)}.` : ''}${b.savings ? ` Economii ${fmtMoney(b.savings)}.` : ''}`,
+    `${month}: venituri ${fmtMoney(sum.income)}, cheltuieli ${fmtMoney(sum.expense)}. Pe categorii: ${sum.byCategory.map((c) => `${categoryName(cats, c.categoryId)} ${fmtMoney(c.amount)}`).join(', ') || '—'}`,
+    `Bugete ${month}: ${bs.map((x) => `${categoryName(cats, x.categoryId)} ${fmtMoney(x.spent)}/${fmtMoney(x.limit)} (${x.level})`).join('; ') || 'niciunul'}`,
+    `Obligații următoare 30 zile: ${upcomingObligations(obl, today, 30).map((o) => `[${o.id}] ${o.title} ${fmtMoney(o.amountMinor)} ${o.direction === 'in' ? 'încasare' : 'scadent'} ${o.dueDate}`).join('; ') || 'niciuna'}`,
+    `Categorii financiare: ${cats.map((c) => `${c.id}: ${c.name} (${c.kind === 'income' ? 'venit' : 'cheltuială'})`).join('; ')}`,
   ].join('\n');
 }
 
