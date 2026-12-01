@@ -35,7 +35,7 @@ const PROMPTS: Record<RitualKind, string> = {
     'Scrie Evening Review-ul de azi, în 2–4 propoziții, ca text simplu. Spune ce s-a realizat azi (status=done), ce a rămas nefinalizat (fără vinovăție; statusul necunoscut nu înseamnă eșec) și propune concret cum s-ar putea organiza mâine — doar propui, nu muți nimic. Folosește doar datele din context.',
 };
 
-async function ritualConversation(store: Store): Promise<Conversation> {
+export async function ritualConversation(store: Store): Promise<Conversation> {
   const c = store.all('conversations').find((x) => x.context === 'ritual');
   if (c) return c;
   const conv: Conversation = { ...store.base('system'), title: 'Ritualuri', context: 'ritual', contextRefId: null };
