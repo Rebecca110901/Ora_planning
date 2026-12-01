@@ -37,6 +37,7 @@ export default function TodayScreen() {
         <View style={{ height: space.xl }} />
         <EditorialHeader
           compact
+          script
           overline={longDate(today)}
           title={weekdayName(today)}
           right={

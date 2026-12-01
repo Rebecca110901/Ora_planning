@@ -67,7 +67,8 @@ export function categoryColor(token: string | undefined, p: Palette = colors): s
 export const fonts = {
   serif: 'CormorantGaramond_500Medium',
   serifItalic: 'CormorantGaramond_500Medium_Italic',
-  serifLightItalic: 'CormorantGaramond_300Light_Italic',
+  /** Caligrafic — folosit DOAR pentru ziua săptămânii de pe Today. */
+  script: 'Corinthia_400Regular',
   serifSemiItalic: 'CormorantGaramond_600SemiBold_Italic',
   sans: 'DMSans_400Regular',
   sansMedium: 'DMSans_500Medium',
