@@ -279,6 +279,28 @@ export class Store {
     return false;
   }
 
+  /** Toate înregistrările (inclusiv cele șterse soft), pentru backup. */
+  exportRecords(exclude: readonly CollectionName[] = []): { collection: CollectionName; record: BaseEntity }[] {
+    const out: { collection: CollectionName; record: BaseEntity }[] = [];
+    for (const [collection, m] of this.data) {
+      if (exclude.includes(collection)) continue;
+      for (const record of m.values()) out.push({ collection, record });
+    }
+    return out;
+  }
+
+  /** Restaurare din backup: înlocuiește datele locale (cele excluse din backup rămân neatinse). */
+  async restoreRecords(records: { collection: CollectionName; record: BaseEntity }[], keep: readonly CollectionName[] = []) {
+    const kept = this.exportRecords().filter((r) => keep.includes(r.collection));
+    await this.adapter.clear();
+    const all = [...records.filter((r) => !keep.includes(r.collection)), ...kept];
+    await this.adapter.persist(all.map((r) => ({ collection: r.collection, id: r.record.id, record: r.record })), []);
+    this.data.clear();
+    this.actions = [];
+    for (const { collection, record } of all) this.col(collection).set(record.id, record);
+    this.emit(new Set(this.data.keys()));
+  }
+
   async resetAll() {
     await this.adapter.clear();
     this.data.clear();

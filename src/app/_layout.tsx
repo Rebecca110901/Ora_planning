@@ -15,9 +15,22 @@ import { StoreProvider } from '@/data/StoreProvider';
 import { TaskSheetProvider } from '@/ui/TaskSheet';
 import { UpdateBanner } from '@/ui/UpdateBanner';
 import { usePushSync } from '@/data/usePushSync';
+import { requestPersistentStorage, startCloudBackup } from '@/data/backup';
+import { ensureDefaults } from '@/data/defaults';
+import { useStore } from '@/data/StoreProvider';
 
 function PushSync() {
   usePushSync();
+  return null;
+}
+
+function CloudBackup() {
+  const store = useStore();
+  useEffect(() => {
+    void requestPersistentStorage();
+    const c = startCloudBackup(store, () => ensureDefaults(store));
+    return () => c.stop();
+  }, [store]);
   return null;
 }
 import { Button, EmptyState } from '@/ui/components';
@@ -65,6 +78,7 @@ export default function RootLayout() {
       >
         <TaskSheetProvider>
         <PushSync />
+        <CloudBackup />
         <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.surface } }}>
           <Stack.Screen name="(tabs)" />
           <Stack.Screen name="settings" options={{ presentation: 'modal' }} />

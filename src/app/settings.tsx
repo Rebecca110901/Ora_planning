@@ -3,11 +3,12 @@
  */
 import { router } from 'expo-router';
 import { X } from 'lucide-react-native';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Platform, Pressable, View } from 'react-native';
 import { useProfile, useStore, useStoreSelect } from '@/data/StoreProvider';
 import { loadDemoData } from '@/data/demo';
 import { ensureDefaults } from '@/data/defaults';
+import { backupNow, backupState, clearCloudBackup, lastBackupAt, onBackupState, restoreLatest, type BackupState } from '@/data/backup';
 import { Button, Divider, EditorialHeader, Screen, StatusNote, T } from '@/ui/components';
 import { colors, space } from '@/ui/theme';
 
@@ -53,7 +54,7 @@ export default function SettingsScreen() {
         <T v="body" style={{ minWidth: 56, textAlign: 'center' }}>{profile.aiMonthlyBudgetUsd} USD</T>
         <Pressable accessibilityRole="button" accessibilityLabel="Crește limita" onPress={() => setBudget(profile.aiMonthlyBudgetUsd + 1)} style={{ width: 40, height: 44, alignItems: 'center', justifyContent: 'center' }}><T v="heading">+</T></Pressable>
       </View>
-      <Row label="Stocare" value={Platform.OS === 'web' ? 'Pe acest dispozitiv (browser)' : 'Pe acest dispozitiv'} />
+      <Row label="Stocare" value={Platform.OS === 'web' ? 'Pe telefon + backup în cloud' : 'Pe dispozitiv + backup în cloud'} />
 
       <Pressable onPress={() => router.push('/memory')} accessibilityRole="button" style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: space.md, borderBottomWidth: 1, borderBottomColor: colors.divider, minHeight: 48 }}>
         <T v="body">Ce știe Milo despre mine</T>
@@ -63,6 +64,8 @@ export default function SettingsScreen() {
         <T v="body">Categorii</T>
         <T v="label">Editează ›</T>
       </Pressable>
+
+      <BackupSection onMsg={setMsg} />
 
       <T v="meta" style={{ marginTop: space.xxl, marginBottom: space.sm }}>Date demo</T>
       <T v="label">Date sintetice ca să vezi cum arată aplicația. Sunt marcate separat și se șterg fără să atingă datele tale.</T>
@@ -88,9 +91,9 @@ export default function SettingsScreen() {
       <T v="meta" style={{ marginTop: space.xxl, marginBottom: space.sm }}>Resetare</T>
       {confirmReset ? (
         <>
-          <T v="label" style={{ color: colors.warning }}>Toate datele de pe acest dispozitiv vor fi șterse definitiv. Nu există încă o copie pe server.</T>
+          <T v="label" style={{ color: colors.warning }}>Toate datele vor fi șterse definitiv — de pe telefon și backup-ul din cloud.</T>
           <View style={{ flexDirection: 'row', gap: space.md, marginTop: space.md }}>
-            <Button label="Da, șterge tot" variant="danger" onPress={() => run(async () => { await store.resetAll(); await ensureDefaults(store); setConfirmReset(false); }, 'Aplicația a fost resetată.')} />
+            <Button label="Da, șterge tot" variant="danger" onPress={() => run(async () => { await clearCloudBackup().catch(() => undefined); await store.resetAll(); await ensureDefaults(store); setConfirmReset(false); }, 'Aplicația a fost resetată.')} />
             <Button label="Renunță" variant="ghost" onPress={() => setConfirmReset(false)} />
           </View>
         </>
@@ -102,6 +105,48 @@ export default function SettingsScreen() {
       <Divider style={{ marginTop: space.xxl }} />
       <T v="label" style={{ marginTop: space.md }}>Ora Planning · etapa 0 (fundament)</T>
     </Screen>
+  );
+}
+
+function BackupSection({ onMsg }: { onMsg: (m: string) => void }) {
+  const store = useStore();
+  const profile = useProfile();
+  const [st, setSt] = useState<BackupState>(backupState());
+  const [confirm, setConfirm] = useState(false);
+  const [busy, setBusy] = useState(false);
+  useEffect(() => onBackupState(setSt), []);
+  const last = lastBackupAt();
+  const when = (iso: string) => new Date(iso).toLocaleString('ro-RO', { timeZone: profile.timezone, day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
+  const line =
+    st.kind === 'saving' ? 'Se salvează…'
+    : st.kind === 'no_code' ? 'Conectează-l pe Milo (codul de acces) ca să pornească backup-ul.'
+    : st.kind === 'error' ? (st.notConfigured ? 'Backup-ul nu e configurat încă în Supabase.' : st.message)
+    : st.kind === 'restored' ? `Datele au fost restaurate din backup-ul din ${when(st.at)}.`
+    : last ? `Ultimul backup: ${when(last)}` : 'Încă niciun backup.';
+  const act = async (fn: () => Promise<unknown>, ok: string) => {
+    setBusy(true);
+    try { await fn(); onMsg(ok); } catch (e) { onMsg(`Nu s-a putut: ${(e as Error).message}`); } finally { setBusy(false); setConfirm(false); }
+  };
+  return (
+    <>
+      <T v="meta" style={{ marginTop: space.xxl, marginBottom: space.sm }}>Backup în cloud</T>
+      <T v="label">Datele se salvează automat și în Supabase-ul tău, după fiecare modificare. Dacă ștergi aplicația de pe ecran sau schimbi telefonul, se restaurează singure după ce introduci codul de acces. Datele despre ciclu rămân doar pe telefon.</T>
+      <T v="body" style={{ marginTop: space.sm, color: st.kind === 'error' ? colors.warning : colors.ink }}>{line}</T>
+      {confirm ? (
+        <>
+          <T v="label" style={{ color: colors.warning, marginTop: space.sm }}>Datele de pe telefon vor fi înlocuite cu cele din backup.</T>
+          <View style={{ flexDirection: 'row', gap: space.md, marginTop: space.md, flexWrap: 'wrap' }}>
+            <Button label="Da, restaurează" disabled={busy} onPress={() => act(async () => { await restoreLatest(store); await ensureDefaults(store); }, 'Datele au fost restaurate.')} />
+            <Button label="Renunță" variant="ghost" onPress={() => setConfirm(false)} />
+          </View>
+        </>
+      ) : (
+        <View style={{ flexDirection: 'row', gap: space.md, marginTop: space.md, flexWrap: 'wrap' }}>
+          <Button label="Fă backup acum" disabled={busy || st.kind === 'saving'} onPress={() => act(() => backupNow(), 'Backup verificat.')} />
+          <Button label="Restaurează" variant="ghost" disabled={busy} onPress={() => setConfirm(true)} />
+        </View>
+      )}
+    </>
   );
 }
 

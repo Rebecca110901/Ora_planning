@@ -53,3 +53,22 @@ $$);
 -- Doar serverul (cheia secretă = rolul service_role) are acces; aplicația publică nu.
 grant usage on schema public to service_role;
 grant select, insert, update, delete on public.push_subscriptions, public.scheduled_notifications, public.app_secrets to service_role;
+
+-- ===== Backup în cloud (etapa 6, pas 1) =====
+create table if not exists public.backup_parts (
+  rev text not null,
+  part int not null,
+  data text not null,
+  created_at timestamptz not null default now(),
+  primary key (rev, part)
+);
+create table if not exists public.backup_meta (
+  id int primary key,
+  rev text not null,
+  total int not null,
+  updated_at timestamptz not null,
+  meta jsonb not null default '{}'::jsonb
+);
+alter table public.backup_parts enable row level security;
+alter table public.backup_meta enable row level security;
+grant select, insert, update, delete on public.backup_parts, public.backup_meta to service_role;
