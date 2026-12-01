@@ -19,8 +19,9 @@ async function post(body: unknown, code: string): Promise<Response> {
 }
 
 async function message(r: Response) {
-  const j = (await r.json().catch(() => null)) as { message?: string } | null;
-  return j?.message ?? `Eroare ${r.status}.`;
+  const j = (await r.json().catch(() => null)) as { message?: string; detail?: string } | null;
+  if (!j) return r.status === 504 ? 'Serverul a răspuns prea greu (timeout). Încearcă din nou.' : `Eroare ${r.status}.`;
+  return j.detail ? `${j.message} [${j.detail}]` : (j.message ?? `Eroare ${r.status}.`);
 }
 
 export const miloClient: ModelClient = {

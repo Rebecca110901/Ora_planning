@@ -44,21 +44,29 @@ export async function POST(request: Request): Promise<Response> {
   const model = MODELS[body.model ?? 'sonnet'];
   if (!model || !Array.isArray(body.messages) || body.messages.length === 0) return json(400, { error: 'bad_request', message: 'Cerere invalidă.' });
 
-  const upstream = await fetch('https://api.anthropic.com/v1/messages', {
-    method: 'POST',
-    headers: { 'content-type': 'application/json', 'x-api-key': key, 'anthropic-version': '2023-06-01' },
-    body: JSON.stringify({
-      model: model.id,
-      max_tokens: model.maxTokens,
-      output_config: { effort: model.effort },
-      system: [
-        { type: 'text', text: MILO_PERSONA, cache_control: { type: 'ephemeral' } },
-        { type: 'text', text: String(body.context ?? '').slice(0, 60_000) },
-      ],
-      tools: Array.isArray(body.tools) ? body.tools : undefined,
-      messages: body.messages,
-    }),
-  }).catch(() => null);
+  const payload = JSON.stringify({
+    model: model.id,
+    max_tokens: model.maxTokens,
+    output_config: { effort: model.effort },
+    system: [
+      { type: 'text', text: MILO_PERSONA, cache_control: { type: 'ephemeral' } },
+      ...(body.context ? [{ type: 'text', text: String(body.context).slice(0, 60_000) }] : []),
+    ],
+    tools: Array.isArray(body.tools) && body.tools.length ? body.tools : undefined,
+    messages: body.messages,
+  });
+
+  // O reîncercare la supraîncărcare/erori temporare (429, 500, 529).
+  let upstream: Response | null = null;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    upstream = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-api-key': key, 'anthropic-version': '2023-06-01' },
+      body: payload,
+    }).catch(() => null);
+    if (upstream && ![429, 500, 502, 503, 529].includes(upstream.status)) break;
+    await new Promise((r) => setTimeout(r, 1500));
+  }
 
   if (!upstream) return json(502, { error: 'network', message: 'Nu am putut contacta serviciul AI.' });
   const data = (await upstream.json().catch(() => null)) as Record<string, unknown> | null;
@@ -67,10 +75,12 @@ export async function POST(request: Request): Promise<Response> {
     const status = upstream.status;
     const message =
       status === 429 ? 'Prea multe cereri deodată. Încearcă din nou peste un minut.'
-        : status === 401 || status === 403 ? 'Cheia AI de pe server nu e validă.'
-          : err.type === 'billing_error' || /credit|billing|limit/i.test(err.message ?? '') ? 'Limita de cost sau creditul AI s-a epuizat. Funcțiile manuale merg în continuare.'
-            : 'Serviciul AI a returnat o eroare.';
-    return json(status >= 400 && status < 600 ? status : 502, { error: err.type ?? 'upstream', message });
+        : status === 529 || status >= 500 ? 'Serviciul AI e supraîncărcat momentan. Încearcă din nou peste puțin timp.'
+          : status === 401 || status === 403 ? 'Cheia AI de pe server nu e validă.'
+            : err.type === 'billing_error' || /credit|billing/i.test(err.message ?? '') ? 'Creditul AI s-a epuizat sau limita a fost atinsă. Funcțiile manuale merg în continuare.'
+              : 'Serviciul AI a respins cererea.';
+    // Detaliul tehnic (fără date personale) ajută la diagnostic.
+    return json(status >= 400 && status < 600 ? status : 502, { error: err.type ?? 'upstream', message, detail: `${status} ${err.type ?? ''}: ${(err.message ?? '').slice(0, 300)}` });
   }
   return json(200, { content: data.content, stop_reason: data.stop_reason, usage: data.usage, model: data.model });
 }

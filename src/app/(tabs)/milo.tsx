@@ -109,7 +109,7 @@ export default function MiloScreen() {
             <MiloAvatar size={26} mood={m.error ? 'worried' : 'relaxed'} animated={false} simplified />
             <View style={{ flex: 1, gap: space.sm }}>
               <View style={[styles.miloBubble, m.error ? { backgroundColor: '#F3E6E2' } : null]}>
-                <T v="body">{m.error ? `Nu am putut răspunde: ${m.error}` : m.text}</T>
+                <T v="body">{m.error ? (m.error.startsWith("Am apucat") ? m.error : `Nu am putut răspunde: ${m.error}`) : m.text}</T>
               </View>
               {m.proposals?.map((p) => (
                 <View key={p.id} style={styles.proposal}>

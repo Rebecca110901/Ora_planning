@@ -156,7 +156,10 @@ export async function runTurn(opts: {
     }
     if (!finalText) finalText = proposals.length ? 'Am pregătit o propunere — confirmă dacă e în regulă.' : 'Gata.';
   } catch (e) {
-    error = (e as Error).message || 'Milo nu a putut răspunde.';
+    const msg = (e as Error).message || 'Milo nu a putut răspunde.';
+    error = actionIds.length || proposals.length
+      ? `Am apucat să fac ${actionIds.length} ${actionIds.length === 1 ? 'modificare' : 'modificări'}${proposals.length ? ` și ${proposals.length} propuneri` : ''} (le vezi mai jos și le poți anula), dar apoi a apărut o eroare: ${msg}`
+      : msg;
   }
 
   const miloMsg: Message = {
