@@ -65,6 +65,18 @@ export function conversationMessages(store: Store, conversationId: ID): Message[
   return store.all('messages').filter((m) => m.conversationId === conversationId).sort((a, b) => a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id));
 }
 
+const THINKING_TYPES = new Set(['thinking', 'redacted_thinking']);
+
+/**
+ * Blocurile de „gândire” sunt legate criptografic de contextul exact în care au fost produse.
+ * Contextul (agenda) se schimbă între mesaje, deci în istoric le eliminăm; restul turei rămâne.
+ */
+function stripThinking(turn: ApiTurn): ApiTurn {
+  if (turn.role !== 'assistant' || typeof turn.content === 'string') return turn;
+  const content = turn.content.filter((b) => !THINKING_TYPES.has(b.type));
+  return { role: 'assistant', content: content.length ? content : [{ type: 'text', text: '…' }] };
+}
+
 /** Istoricul trimis modelului: ultimele perechi complete, cu turele de instrumente păstrate. */
 export function buildHistory(messages: Message[], maxPairs = 6): ApiTurn[] {
   const pairs: ApiTurn[][] = [];
@@ -72,7 +84,7 @@ export function buildHistory(messages: Message[], maxPairs = 6): ApiTurn[] {
     const u = messages[i];
     const m = messages[i + 1];
     if (u.role !== 'user' || m.role !== 'milo' || m.error || !m.apiTurns?.length) continue;
-    pairs.push([{ role: 'user', content: u.text }, ...(m.apiTurns as ApiTurn[])]);
+    pairs.push([{ role: 'user', content: u.text }, ...(m.apiTurns as ApiTurn[]).map(stripThinking)]);
     i++;
   }
   return pairs.slice(-maxPairs).flat();
@@ -111,8 +123,11 @@ export async function runTurn(opts: {
 
   try {
     let messages: ApiTurn[] = [...history, { role: 'user', content: text }];
+    // Contextul rămâne IDENTIC pe toată durata unui răspuns (cerință a blocurilor de gândire);
+    // schimbările făcute între timp se văd prin rezultatele instrumentelor și prin get_day.
+    const context = buildContext(store, profile, now);
     for (let step = 0; step < MAX_STEPS; step++) {
-      const res = await client.send({ model: 'sonnet', context: buildContext(store, profile, new Date(now.getTime())), messages, tools: TOOL_DEFS as unknown as unknown[] });
+      const res = await client.send({ model: 'sonnet', context, messages, tools: TOOL_DEFS as unknown as unknown[] });
       usage.push({
         model: 'sonnet',
         input: res.usage?.input_tokens ?? 0,

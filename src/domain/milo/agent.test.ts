@@ -59,8 +59,9 @@ describe('Milo — bucla agentului', () => {
     // tool_result trimis modelului conține rezultatul real
     const last = client.calls[2].messages.at(-1)!;
     expect(JSON.stringify(last.content)).toContain('\\"ok\\":true');
-    // contextul conține data curentă locală
+    // contextul conține data curentă locală și rămâne identic pe toată durata răspunsului
     expect(client.calls[0].context).toContain('marți 2026-12-01');
+    expect(new Set(client.calls.map((c) => c.context)).size).toBe(1);
   });
 
   it('suprapunerea nu se execută: devine propunere; confirmarea o execută, cu undo', async () => {
@@ -136,9 +137,9 @@ describe('Milo — bucla agentului', () => {
     await expect(runTurn({ store, profile: profile(), client, conversationId: convId, text: 'Din nou', now: NOW })).rejects.toThrow(/limita lunară/);
   });
 
-  it('istoricul alternează corect și include turele cu instrumente', async () => {
+  it('istoricul alternează corect, include turele cu instrumente și elimină blocurile de gândire vechi', async () => {
     const client = fakeClient([
-      { stop_reason: 'tool_use', usage, content: [use('a', 'get_day', { date: '2026-12-01' })] },
+      { stop_reason: 'tool_use', usage, content: [{ type: 'thinking', thinking: '…', signature: 'sig' }, use('a', 'get_day', { date: '2026-12-01' })] },
       { stop_reason: 'end_turn', usage, content: [{ type: 'text', text: 'Azi e liber.' }] },
       { stop_reason: 'end_turn', usage, content: [{ type: 'text', text: 'Cu plăcere.' }] },
     ]);
@@ -146,6 +147,9 @@ describe('Milo — bucla agentului', () => {
     await runTurn({ store, profile: profile(), client, conversationId: convId, text: 'Mersi', now: NOW });
     const sent = client.calls[2].messages;
     expect(sent.map((t) => t.role)).toEqual(['user', 'assistant', 'user', 'assistant', 'user']);
+    expect(JSON.stringify(sent)).not.toContain('"thinking"');
+    // în cadrul aceluiași răspuns, blocul de gândire se trimite înapoi neschimbat
+    expect(JSON.stringify(client.calls[1].messages)).toContain('"signature":"sig"');
     expect(buildContext(store, profile(), NOW)).toContain('CATEGORII');
   });
 });
