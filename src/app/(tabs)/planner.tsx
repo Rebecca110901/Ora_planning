@@ -1,10 +1,11 @@
 /**
  * Planner — patru perspective pe aceleași date: Daily, Agenda, Weekly, Monthly.
  */
-import { ChevronLeft, ChevronRight } from 'lucide-react-native';
+import { ChevronLeft, ChevronRight, Filter } from 'lucide-react-native';
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useCollection, useProfile } from '@/data/StoreProvider';
+import { useTasksInRange } from '@/data/useTasks';
 import { addDays, toLocalDate } from '@/domain/time';
 import type { LocalDate } from '@/domain/types';
 import { Divider, Screen, T } from '@/ui/components';
@@ -13,14 +14,13 @@ import { Fab } from '@/ui/Fab';
 import { longDate, monthName, parts, rangeLabel, startOfWeek, weekdayName } from '@/ui/format';
 import { AgendaView, MonthView, WeekView } from '@/ui/PlannerViews';
 import { Segmented, useTaskSheet } from '@/ui/TaskSheet';
-import { colors, space } from '@/ui/theme';
+import { categoryColor, colors, hairline, radius, space } from '@/ui/theme';
 import { useNow } from '@/ui/useNow';
 
 type View_ = 'daily' | 'agenda' | 'weekly' | 'monthly';
 
 export default function PlannerScreen() {
   const profile = useProfile();
-  const tasks = useCollection('tasks');
   const categories = useCollection('categories');
   const sheet = useTaskSheet();
   const now = useNow();
@@ -32,6 +32,13 @@ export default function PlannerScreen() {
   const weekStart = startOfWeek(anchor, profile.weekStartsOn);
   const week = Array.from({ length: 7 }, (_, i) => addDays(weekStart, i));
   const a = parts(anchor);
+  const monthFirst = `${a.y}-${String(a.m).padStart(2, '0')}-01`;
+  const rangeFrom = weekStart < monthFirst ? weekStart : monthFirst;
+  const rangeTo = addDays(monthFirst, 41) > week[6] ? addDays(monthFirst, 41) : week[6];
+  const [hiddenCats, setHiddenCats] = useState<string[]>([]);
+  const [filterOpen, setFilterOpen] = useState(false);
+  const allTasks = useTasksInRange(rangeFrom, rangeTo);
+  const tasks = hiddenCats.length ? allTasks.filter((t) => !t.categoryId || !hiddenCats.includes(t.categoryId)) : allTasks;
 
   const step = (dir: 1 | -1) => {
     if (view === 'daily') setAnchor(addDays(anchor, dir));
@@ -70,14 +77,43 @@ export default function PlannerScreen() {
 
         <View style={styles.titleRow}>
           <T v="heading" style={{ flex: 1 }}>{title}</T>
+          <Pressable onPress={() => setFilterOpen(!filterOpen)} accessibilityRole="button" accessibilityLabel={`Filtru pe categorii${hiddenCats.length ? `, ${hiddenCats.length} ascunse` : ''}`} accessibilityState={{ expanded: filterOpen }} style={styles.todayBtn}>
+            <Filter size={18} color={hiddenCats.length ? colors.primary : colors.ink} strokeWidth={1.5} fill={hiddenCats.length ? colors.primary : 'none'} />
+          </Pressable>
           <Pressable onPress={() => setAnchor(today)} accessibilityRole="button" accessibilityLabel="Mergi la azi" style={styles.todayBtn}>
             <T v="overline" style={{ color: colors.primary }}>Azi</T>
           </Pressable>
         </View>
+        {filterOpen ? (
+          <View style={styles.filters}>
+            {[...categories].sort((x, y) => x.order - y.order).filter((c) => !c.hidden).map((c) => {
+              const on = !hiddenCats.includes(c.id);
+              return (
+                <Pressable
+                  key={c.id}
+                  onPress={() => setHiddenCats(on ? [...hiddenCats, c.id] : hiddenCats.filter((x) => x !== c.id))}
+                  accessibilityRole="checkbox"
+                  accessibilityState={{ checked: on }}
+                  style={[styles.fChip, !on && { opacity: 0.45 }]}
+                >
+                  <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: categoryColor(c.color) }} />
+                  <T v="label" style={{ color: colors.ink, fontSize: 13, textDecorationLine: on ? 'none' : 'line-through' }}>{c.name}</T>
+                </Pressable>
+              );
+            })}
+            {hiddenCats.length ? (
+              <Pressable onPress={() => setHiddenCats([])} accessibilityRole="button" style={styles.fChip}>
+                <T v="label" style={{ color: colors.primary, fontSize: 13 }}>Arată tot</T>
+              </Pressable>
+            ) : null}
+          </View>
+        ) : hiddenCats.length ? (
+          <T v="label" style={{ fontSize: 12 }}>Filtru activ: {hiddenCats.length} {hiddenCats.length === 1 ? 'categorie ascunsă' : 'categorii ascunse'}.</T>
+        ) : null}
         {isPast ? <T v="label" style={{ fontStyle: 'italic' }}>Zi trecută — activitățile rămân accesibile.</T> : null}
         <Divider style={{ marginTop: space.sm, marginBottom: space.sm }} />
 
-        {view === 'daily' ? <DayView date={anchor} now={now} dense /> : null}
+        {view === 'daily' ? <DayView date={anchor} now={now} dense hiddenCategoryIds={hiddenCats} /> : null}
         {view === 'agenda' ? <AgendaView days={week} today={today} tasks={tasks} categories={categories} tz={tz} onPress={(t) => sheet.open({ task: t })} /> : null}
         {view === 'weekly' ? (
           <WeekView
@@ -102,4 +138,6 @@ const styles = StyleSheet.create({
   nav: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   titleRow: { flexDirection: 'row', alignItems: 'center', marginTop: space.md },
   todayBtn: { minHeight: 44, minWidth: 44, alignItems: 'flex-end', justifyContent: 'center' },
+  filters: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: space.xs },
+  fChip: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 36, paddingHorizontal: 10, borderRadius: radius.pill, borderWidth: hairline, borderColor: colors.divider },
 });

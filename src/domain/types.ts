@@ -95,6 +95,8 @@ export interface Category extends BaseEntity {
   color: string; // token sau hex
   icon: string; // nume icon liniar
   order: number;
+  /** Ascunsă din alegeri; activitățile existente își păstrează categoria. */
+  hidden?: boolean;
 }
 
 /* ---------- Task / Event ---------- */
@@ -147,6 +149,8 @@ export interface Task extends BaseEntity {
   postponeCount: number;
   reminderMinutesBefore?: number | null;
   importantMonitoring?: boolean;
+  /** Apariție calculată dintr-o recurență (nu e salvată ca atare). */
+  virtual?: boolean;
 }
 
 export interface ScheduleBlock extends BaseEntity {
@@ -158,12 +162,31 @@ export interface ScheduleBlock extends BaseEntity {
   locked: boolean;
 }
 
+export type RepeatRule =
+  | { freq: 'daily'; interval: number }
+  | { freq: 'weekly'; interval: number; weekdays: number[] } // 0 = duminică … 6 = sâmbătă
+  | { freq: 'monthly'; interval: number; monthDay: number }; // zilele 29–31 se mută pe ultima zi a lunilor scurte
+
+/** Șablonul unei activități recurente; aparițiile se calculează, nu se copiază. */
+export interface RecurrenceTemplate {
+  kind: TaskKind;
+  title: string;
+  description?: string;
+  categoryId?: ID;
+  isPriority: boolean;
+  fixed: boolean;
+  startTime: LocalTime | null;
+  durationMinutes: number | null;
+}
+
 export interface Recurrence extends BaseEntity {
-  rule: string; // RFC 5545 RRULE
-  anchorStart: Instant;
+  rule: RepeatRule;
+  startDate: LocalDate;
+  until?: LocalDate | null;
   timezone: string;
-  exceptions: { occurrenceKey: string; type: 'skip' | 'override'; taskId?: ID }[];
-  templateTaskId: ID;
+  template: RecurrenceTemplate;
+  /** Excepții: o apariție sărită sau înlocuită de o activitate reală (modificată/finalizată). */
+  exceptions: { occurrenceKey: LocalDate; type: 'skip' | 'override'; taskId?: ID }[];
 }
 
 /* ---------- Proiecte & obiective ---------- */

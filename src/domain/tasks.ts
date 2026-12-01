@@ -3,6 +3,7 @@
  * Aceleași funcții vor fi folosite de UI și de instrumentele lui Milo (etapa 2).
  */
 import type { Op, Store, Actor } from '@/data/store';
+import { materializeOps, skipOccurrence } from './recurrence';
 import { addDays, localToInstant, toLocalDate, toLocalTime } from './time';
 import type { ID, LocalDate, LocalTime, Task } from './types';
 
@@ -107,6 +108,16 @@ export async function createTask(store: Store, d: TaskDraft, tz: string, actor: 
   return Object.assign(task, { actionId: entry.id });
 }
 
+/**
+ * Aplică o modificare unei activități. Pentru o apariție recurentă virtuală, o transformă întâi
+ * în activitate reală + excepție („doar aceasta”), totul într-un singur commit atomic.
+ */
+export function patchTask(store: Store, t: Task, changes: Partial<Task>, kind: string, description: string, actor: Actor = 'user') {
+  const { ops, real } = materializeOps(store, t);
+  ops.push({ type: 'patch', collection: 'tasks', id: real.id, changes, expectedVersion: t.virtual ? real.version : t.version });
+  return store.commit({ actor, kind, description, ops });
+}
+
 export async function updateTask(store: Store, t: Task, d: TaskDraft, tz: string, actor: Actor = 'user') {
   const errors = validateDraft(d);
   if (Object.keys(errors).length) throw new ValidationError(errors);
@@ -116,19 +127,13 @@ export async function updateTask(store: Store, t: Task, d: TaskDraft, tz: string
     t.status === 'planned' || t.status === 'unscheduled' || t.status === 'postponed'
       ? (fields.start ? 'planned' : 'unscheduled')
       : t.status;
-  return store.commit({
-    actor, kind: 'task.update', description: `Modificat: ${fields.title}`,
-    ops: [{ type: 'patch', collection: 'tasks', id: t.id, changes: { ...fields, status }, expectedVersion: t.version }],
-  });
+  return patchTask(store, t, { ...fields, status }, 'task.update', `Modificat: ${fields.title}`, actor);
 }
 
 export async function setDone(store: Store, t: Task, done: boolean, actor: Actor = 'user') {
   if (t.kind === 'event') throw new Error('O întâlnire nu se bifează ca realizată.');
   const status: Task['status'] = done ? 'done' : t.start ? 'planned' : 'unscheduled';
-  return store.commit({
-    actor, kind: done ? 'task.complete' : 'task.reopen', description: `${done ? 'Finalizat' : 'Redeschis'}: ${t.title}`,
-    ops: [{ type: 'patch', collection: 'tasks', id: t.id, changes: { status }, expectedVersion: t.version }],
-  });
+  return patchTask(store, t, { status }, done ? 'task.complete' : 'task.reopen', `${done ? 'Finalizat' : 'Redeschis'}: ${t.title}`, actor);
 }
 
 /**
@@ -148,13 +153,30 @@ export async function postponeOneDay(store: Store, t: Task, tz: string, actor: A
   } else if (t.allDayDate) {
     changes.allDayDate = addDays(t.allDayDate, 1);
   }
-  return store.commit({
-    actor, kind: 'task.postpone', description: `Amânat pe mâine: ${t.title}`,
-    ops: [{ type: 'patch', collection: 'tasks', id: t.id, changes, expectedVersion: t.version }],
-  });
+  return patchTask(store, t, changes, 'task.postpone', `Amânat pe mâine: ${t.title}`, actor);
+}
+
+/**
+ * Mută o activitate la o nouă oră de început (păstrează durata și termenul).
+ * Mutarea manuală e permisă și pentru activitățile fixe — utilizatorul decide.
+ */
+export async function moveTask(store: Store, t: Task, date: LocalDate, time: LocalTime, tz: string, actor: Actor = 'user') {
+  const dur = t.start && t.end ? Date.parse(t.end) - Date.parse(t.start) : (t.estimatedMinutes ?? 60) * 60000;
+  const start = localToInstant(date, time, tz);
+  return patchTask(store, t, {
+    start: start.toISOString(), end: new Date(start.getTime() + dur).toISOString(), allDay: false, allDayDate: null,
+    status: t.status === 'done' ? 'done' : 'planned',
+  }, 'task.move', `Mutat la ${time}: ${t.title}`, actor);
+}
+
+/** Durata efectivă introdusă manual (minute) — sursă pentru Insights. */
+export async function setActualMinutes(store: Store, t: Task, minutes: number | null, actor: Actor = 'user') {
+  if (minutes != null && (minutes < 0 || minutes > 24 * 60)) throw new Error('Durata efectivă trebuie să fie între 0 și 24 de ore.');
+  return patchTask(store, t, { actualMinutes: minutes }, 'task.actual', `Durată efectivă: ${t.title}`, actor);
 }
 
 export async function deleteTask(store: Store, t: Task, actor: Actor = 'user') {
+  if (t.recurrenceId) return skipOccurrence(store, t, actor);
   const ops: Op[] = [{ type: 'delete', collection: 'tasks', id: t.id, expectedVersion: t.version }];
   return store.commit({ actor, kind: 'task.delete', description: `Șters: ${t.title}`, ops });
 }

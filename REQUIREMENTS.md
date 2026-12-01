@@ -46,10 +46,10 @@ Nicio cerință nu este eliminată; cele neimplementate rămân aici până la l
 | Bottom sheet: titlu, zi, oră, durată, categorie, prioritate, fix/flexibil, termen, descriere | ✅ | |
 | Checklist, legături proiect/obiectiv, reminder în bottom sheet | ⏳ | Odată cu modulele respective (etapele 2–3) |
 | Finalizare / redeschidere / amânare / ștergere prin butoane + „Anulează” | ✅ | Undo din mesajul de confirmare |
-| Swipe dreapta (finalizat), swipe stânga (amânare), long press (mutare) | ⏳ | Alternativele prin butoane există deja |
+| Swipe dreapta (finalizat), swipe stânga (amânare), long press (mutare) | ✅ | Plus acțiuni VoiceOver și butoane în bottom sheet; mutare: ±15/30/60 min, primul interval liber, mâine, oră aleasă |
 | Sarcini fără oră, marcate separat | ✅ | Cu bifă rapidă |
 | Gruparea sarcinilor mici într-un bloc comun | ⏳ | |
-| Start / pauză / stop + durată efectivă manuală | ⏳ | |
+| Start / pauză / stop + durată efectivă manuală | ✅ | Cronometru salvat în store (supraviețuiește închiderii); un singur cronometru activ; durată necunoscută ≠ zero |
 | Eveniment vs sarcină (evenimentul nu se bifează) | ✅ | Testat |
 | Fix vs flexibil (fixele nu se amână automat) | ✅ | Testat |
 | Termen-limită separat de execuție, neschimbat la replanificare | ✅ | Testat |
@@ -60,8 +60,11 @@ Nicio cerință nu este eliminată; cele neimplementate rămân aici până la l
 | Planner Weekly (grilă orară, blocuri proporționale, atingere pe oră = adăugare) | ✅ | Pe iPhone: derulare orizontală |
 | Planner Monthly (marcaje, termene, conflicte, detaliile zilei selectate) | ✅ | |
 | Sincronizare între perspective | ✅ | O singură sursă de date |
-| Recurențe + excepții (o apariție vs toate) | ⏳ | Următoarea parte a etapei 1 |
-| Filtre pe categorii/proiecte, căutare | ⏳ | |
+| Recurențe + excepții (o apariție vs toate) | ✅ | Zilnic, zile lucrătoare, săptămânal pe zile, lunar, dată de final; „doar această zi” / „toată seria”; corecte la DST (testat) |
+| Filtre pe categorii | ✅ | În toate perspectivele Planner |
+| Filtre pe proiecte, căutare globală | ⏳ | Odată cu Projects (etapa 3) |
+| Categorii editabile (nume, culoare, ordine, ascundere, adăugare) | ✅ | Setări › Categorii |
+| Mesaj „Versiune nouă disponibilă” | ✅ | Verificare la 5 minute și la revenirea în aplicație |
 | Notificări simple | ⏳ | Web push necesită server (etapa 2) |
 
 ## Etapa 2 — Milo core

@@ -13,6 +13,7 @@ import {
 import { DMSans_400Regular, DMSans_500Medium, DMSans_600SemiBold } from '@expo-google-fonts/dm-sans';
 import { StoreProvider } from '@/data/StoreProvider';
 import { TaskSheetProvider } from '@/ui/TaskSheet';
+import { UpdateBanner } from '@/ui/UpdateBanner';
 import { Button, EmptyState } from '@/ui/components';
 import { Logo } from '@/ui/brand';
 import { colors } from '@/ui/theme';
@@ -61,8 +62,10 @@ export default function RootLayout() {
           <Stack.Screen name="(tabs)" />
           <Stack.Screen name="settings" options={{ presentation: 'modal' }} />
           <Stack.Screen name="module/[id]" />
+          <Stack.Screen name="categories" />
         </Stack>
         </TaskSheetProvider>
+        <UpdateBanner />
       </StoreProvider>
     </View>
   );

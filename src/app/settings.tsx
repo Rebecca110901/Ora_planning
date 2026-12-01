@@ -42,6 +42,11 @@ export default function SettingsScreen() {
       <Row label="Limită AI lunară" value={`${profile.aiMonthlyBudgetUsd} USD`} />
       <Row label="Stocare" value={Platform.OS === 'web' ? 'Pe acest dispozitiv (browser)' : 'Pe acest dispozitiv'} />
 
+      <Pressable onPress={() => router.push('/categories')} accessibilityRole="button" style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: space.md, borderBottomWidth: 1, borderBottomColor: colors.divider, minHeight: 48 }}>
+        <T v="body">Categorii</T>
+        <T v="label">Editează ›</T>
+      </Pressable>
+
       <T v="meta" style={{ marginTop: space.xxl, marginBottom: space.sm }}>Date demo</T>
       <T v="label">Date sintetice ca să vezi cum arată aplicația. Sunt marcate separat și se șterg fără să atingă datele tale.</T>
       <View style={{ flexDirection: 'row', gap: space.md, marginTop: space.md, flexWrap: 'wrap' }}>

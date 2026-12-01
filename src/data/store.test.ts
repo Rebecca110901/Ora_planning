@@ -151,3 +151,21 @@ describe('migrarea categoriilor', () => {
     expect(store.get('tasks', t.id)?.categoryId).toBe(old.id);
   });
 });
+
+import { addCategory, moveCategory, updateCategory } from '@/domain/categories';
+describe('categorii editabile', () => {
+  it('adaugă, redenumește, ascunde, reordonează; refuză nume goale sau duplicate', async () => {
+    const store = new Store(new MemoryAdapter());
+    await store.init();
+    await ensureDefaults(store);
+    await addCategory(store, 'Voluntariat', 'sea');
+    await expect(addCategory(store, ' voluntariat ', 'sea')).rejects.toThrow();
+    await expect(addCategory(store, '   ', 'sea')).rejects.toThrow();
+    const v = store.all('categories').find((c) => c.name === 'Voluntariat')!;
+    await updateCategory(store, v, { name: 'Implicare', hidden: true });
+    expect(store.get('categories', v.id)).toMatchObject({ name: 'Implicare', hidden: true, source: 'manual' });
+    const first = store.all('categories').sort((a, b) => a.order - b.order)[0];
+    await moveCategory(store, first, 1);
+    expect(store.all('categories').sort((a, b) => a.order - b.order)[1].id).toBe(first.id);
+  });
+});

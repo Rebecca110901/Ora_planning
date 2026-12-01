@@ -2,13 +2,14 @@
  * Timeline-ul zilei, proporțional cu durata reală (30/60/120 min → 1:2:4).
  * Blocurile foarte scurte păstrează scara; zona de atingere se extinde fără a deforma graficul.
  */
-import { Bookmark, Check, TriangleAlert } from 'lucide-react-native';
+import { Bookmark, Check, Repeat, Timer, TriangleAlert } from 'lucide-react-native';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { findConflicts, isOverdue } from '@/domain/tasks';
 import { formatDuration, toLocalDate } from '@/domain/time';
 import { layoutDay } from '@/domain/timeline';
 import type { Category, LocalDate, Task } from '@/domain/types';
 import { T } from './components';
+import { Swipe } from './Swipe';
 import { hhmm } from './format';
 import { categoryColor, colors, fonts, lining, radius, space } from './theme';
 
@@ -16,7 +17,7 @@ export const PX_PER_MIN = 1.6;
 const TIME_COL = 58;
 const MIN_TOUCH = 44;
 
-export function DayTimeline({ tasks, categories, date, tz, dayStart, dayEnd, now, onPressTask, onPressEmpty, pxPerMinute = PX_PER_MIN }: {
+export function DayTimeline({ tasks, categories, date, tz, dayStart, dayEnd, now, onPressTask, onPressEmpty, pxPerMinute = PX_PER_MIN, onComplete, onPostpone, onMove, activeTaskId }: {
   tasks: Task[];
   categories: Category[];
   date: LocalDate;
@@ -27,6 +28,10 @@ export function DayTimeline({ tasks, categories, date, tz, dayStart, dayEnd, now
   onPressTask: (t: Task) => void;
   onPressEmpty?: (time: string) => void;
   pxPerMinute?: number;
+  onComplete?: (t: Task) => void;
+  onPostpone?: (t: Task) => void;
+  onMove?: (t: Task) => void;
+  activeTaskId?: string | null;
 }) {
   const PPM = pxPerMinute;
   const L = layoutDay(tasks, date, tz, { pxPerMinute: PPM, dayStart, dayEnd });
@@ -65,51 +70,76 @@ export function DayTimeline({ tasks, categories, date, tz, dayStart, dayEnd, now
         const padV = Math.max(0, (MIN_TOUCH - b.height) / 2);
         const widthPct = 100 / b.lanes;
         const status = done ? 'finalizat' : overdue ? 'restant' : '';
+        const canComplete = !!onComplete && t.kind === 'task';
+        const canPostpone = !!onPostpone && t.kind === 'task' && !t.fixed && !done;
         return (
-          <Pressable
+          <View
             key={t.id}
-            onPress={() => onPressTask(t)}
-            hitSlop={{ top: padV, bottom: padV }}
-            accessibilityRole="button"
-            accessibilityLabel={`${hhmm(t.start!, tz)}, ${formatDuration(minutes)}, ${t.title}${c ? `, ${c.name}` : ''}${t.isPriority ? ', prioritate' : ''}${status ? `, ${status}` : ''}${conflict ? ', se suprapune cu altă activitate' : ''}`}
-            accessibilityHint="Deschide detaliile"
-            style={({ pressed }) => [
+            style={[
               styles.block,
               {
                 top: b.top,
                 height: Math.max(b.height - 2, 2),
                 left: `${(b.lane * widthPct).toFixed(3)}%` as `${number}%`,
                 width: `${widthPct.toFixed(3)}%` as `${number}%`,
-                opacity: pressed ? 0.7 : 1,
               },
             ]}
           >
-            <View style={[styles.inner, { backgroundColor: t.kind === 'event' ? '#F1EEE6' : '#F6F2EA', borderColor: conflict ? colors.warning : 'transparent' }]}>
-              <View style={[styles.catLine, { backgroundColor: color }]} />
-              <View style={{ flex: 1, justifyContent: compact ? 'center' : 'flex-start', paddingVertical: compact ? 0 : 6 }}>
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                  <T
-                    numberOfLines={1}
-                    style={[styles.title, compact && { fontSize: 16, lineHeight: 19 }, done && { color: colors.muted, textDecorationLine: 'line-through' }]}
-                  >
-                    {t.title}
-                  </T>
-                  {compact ? <T style={styles.metaInline}>{formatDuration(minutes)}</T> : null}
+            <Swipe
+              fill
+              onSwipeRight={canComplete ? () => onComplete!(t) : undefined}
+              onSwipeLeft={canPostpone ? () => onPostpone!(t) : undefined}
+            >
+              <Pressable
+                onPress={() => onPressTask(t)}
+                onLongPress={onMove ? () => onMove(t) : undefined}
+                delayLongPress={400}
+                hitSlop={{ top: padV, bottom: padV }}
+                accessibilityRole="button"
+                accessibilityLabel={`${hhmm(t.start!, tz)}, ${formatDuration(minutes)}, ${t.title}${c ? `, ${c.name}` : ''}${t.isPriority ? ', prioritate' : ''}${status ? `, ${status}` : ''}${conflict ? ', se suprapune cu altă activitate' : ''}${t.recurrenceId ? ', recurent' : ''}`}
+                accessibilityHint="Deschide detaliile"
+                accessibilityActions={[
+                  ...(canComplete ? [{ name: 'complete', label: done ? 'Redeschide' : 'Finalizează' }] : []),
+                  ...(canPostpone ? [{ name: 'postpone', label: 'Amână pe mâine' }] : []),
+                  ...(onMove ? [{ name: 'move', label: 'Mută' }] : []),
+                ]}
+                onAccessibilityAction={(e) => {
+                  if (e.nativeEvent.actionName === 'complete') onComplete?.(t);
+                  if (e.nativeEvent.actionName === 'postpone') onPostpone?.(t);
+                  if (e.nativeEvent.actionName === 'move') onMove?.(t);
+                }}
+                style={({ pressed }) => [{ flex: 1, opacity: pressed ? 0.7 : 1 }]}
+              >
+                <View style={[styles.inner, { backgroundColor: t.kind === 'event' ? '#F1EEE6' : '#F6F2EA', borderColor: conflict ? colors.warning : activeTaskId === t.id ? colors.primary : 'transparent' }]}>
+                  <View style={[styles.catLine, { backgroundColor: color }]} />
+                  <View style={{ flex: 1, justifyContent: compact ? 'center' : 'flex-start', paddingVertical: compact ? 0 : 6 }}>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                      <T
+                        numberOfLines={1}
+                        style={[styles.title, compact && { fontSize: 16, lineHeight: 19 }, done && { color: colors.muted, textDecorationLine: 'line-through' }]}
+                      >
+                        {t.title}
+                      </T>
+                      {compact ? <T style={styles.metaInline}>{formatDuration(minutes)}</T> : null}
+                    </View>
+                    {!compact ? (
+                      <T style={styles.meta} numberOfLines={1}>
+                        {hhmm(t.start!, tz)} · {formatDuration(minutes)}{c ? ` · ${c.name}` : ''}{t.kind === 'event' ? ' · eveniment' : ''}
+                      </T>
+                    ) : null}
+                  </View>
+                  <View style={styles.marks}>
+                    {activeTaskId === t.id ? <Timer size={15} color={colors.primary} strokeWidth={1.8} /> : null}
+                    {t.recurrenceId ? <Repeat size={13} color={colors.muted} strokeWidth={1.6} /> : null}
+                    {conflict ? <TriangleAlert size={16} color={colors.warning} strokeWidth={1.6} /> : null}
+                    {overdue && !compact ? <T style={[styles.metaInline, { color: colors.warning }]}>Restant</T> : null}
+                    {t.isPriority ? <Bookmark size={16} color={colors.primary} fill={colors.primary} strokeWidth={1.4} /> : null}
+                    {done ? <View style={styles.check}><Check size={12} color={colors.onPrimary} strokeWidth={2.4} /></View> : null}
+                  </View>
                 </View>
-                {!compact ? (
-                  <T style={styles.meta} numberOfLines={1}>
-                    {hhmm(t.start!, tz)} · {formatDuration(minutes)}{c ? ` · ${c.name}` : ''}{t.kind === 'event' ? ' · eveniment' : ''}
-                  </T>
-                ) : null}
-              </View>
-              <View style={styles.marks}>
-                {conflict ? <TriangleAlert size={16} color={colors.warning} strokeWidth={1.6} /> : null}
-                {overdue && !compact ? <T style={[styles.metaInline, { color: colors.warning }]}>Restant</T> : null}
-                {t.isPriority ? <Bookmark size={16} color={colors.primary} fill={colors.primary} strokeWidth={1.4} /> : null}
-                {done ? <View style={styles.check}><Check size={12} color={colors.onPrimary} strokeWidth={2.4} /></View> : null}
-              </View>
-            </View>
-          </Pressable>
+              </Pressable>
+            </Swipe>
+          </View>
         );
       })}
       </View>

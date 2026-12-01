@@ -8,19 +8,27 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ChevronLeft, ChevronRight, X } from 'lucide-react-native';
 import { useCollection, useProfile, useStore } from '@/data/StoreProvider';
 import type { ActionLogEntry } from '@/data/store';
-import { createTask, deleteTask, firstFreeSlot, postponeOneDay, setDone, taskToDraft, updateTask, ValidationError, type DraftErrors, type TaskDraft } from '@/domain/tasks';
-import { addDays, formatDuration, toLocalDate, toLocalTime } from '@/domain/time';
-import type { LocalDate, Task } from '@/domain/types';
+import { createTask, deleteTask, firstFreeSlot, postponeOneDay, setActualMinutes, setDone, taskToDraft, updateTask, validateDraft, ValidationError, type DraftErrors, type TaskDraft } from '@/domain/tasks';
+import { convertToRecurrence, createRecurrence, deleteRecurrence, describeRule, updateRecurrence } from '@/domain/recurrence';
+import { useTasksInRange } from '@/data/useTasks';
+import { addDays, formatDuration, toLocalDate, toLocalTime, weekday } from '@/domain/time';
+import type { LocalDate, RecurrenceTemplate, RepeatRule, Task } from '@/domain/types';
 import { Button, T } from './components';
 import { longDate, weekdayName } from './format';
 import { DateOverlay, TimeField } from './pickers';
+import { FocusBar, MoveSheet } from './QuickSheets';
+import { activeSession, startFocus } from '@/domain/focus';
 import { categoryColor, colors, fonts, hairline, maxContentWidth, radius, space } from './theme';
 
 type OpenArgs = { task: Task } | { date: LocalDate; startTime?: string | null };
 
 interface SheetApi {
   open: (args: OpenArgs) => void;
+  openMove: (task: Task) => void;
   notify: (message: string, undoActionId?: string) => void;
+  /** Acțiuni rapide (swipe, bifă, VoiceOver) — cu mesaj și „Anulează”. */
+  complete: (task: Task) => void;
+  postpone: (task: Task) => void;
 }
 
 const Ctx = createContext<SheetApi | null>(null);
@@ -34,7 +42,9 @@ const DURATIONS = [15, 30, 45, 60, 90, 120, 180];
 
 export function TaskSheetProvider({ children }: { children: ReactNode }) {
   const store = useStore();
+  const profile = useProfile();
   const [args, setArgs] = useState<OpenArgs | null>(null);
+  const [moving, setMoving] = useState<Task | null>(null);
   const [toast, setToast] = useState<{ message: string; undo?: string } | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -46,10 +56,28 @@ export function TaskSheetProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => () => { if (timer.current) clearTimeout(timer.current); }, []);
 
+  const quick = async (fn: () => Promise<ActionLogEntry>, msg: string) => {
+    try {
+      const e = await fn();
+      notify(msg, e.id);
+    } catch (err) {
+      notify((err as Error).message);
+    }
+  };
+  const api: SheetApi = {
+    open: setArgs,
+    openMove: setMoving,
+    notify,
+    complete: (t) => quick(() => setDone(store, t, t.status !== 'done'), t.status === 'done' ? 'Redeschis.' : 'Finalizat.'),
+    postpone: (t) => quick(() => postponeOneDay(store, t, profile.timezone), 'Mutat pe mâine.'),
+  };
+
   return (
-    <Ctx.Provider value={{ open: setArgs, notify }}>
+    <Ctx.Provider value={api}>
       {children}
+      <FocusBar notify={notify} />
       {args ? <Sheet args={args} onClose={() => setArgs(null)} notify={notify} /> : null}
+      {moving ? <MoveSheet task={moving} onClose={() => setMoving(null)} notify={notify} /> : null}
       {toast ? (
         <View style={styles.toastWrap} pointerEvents="box-none">
           <View style={styles.toast} accessibilityLiveRegion="polite">
@@ -81,10 +109,10 @@ function Sheet({ args, onClose, notify }: { args: OpenArgs; onClose: () => void;
   const store = useStore();
   const profile = useProfile();
   const categories = useCollection('categories');
-  const allTasks = useCollection('tasks');
   const insets = useSafeAreaInsets();
   const tz = profile.timezone;
-  const existing = 'task' in args ? store.get('tasks', args.task.id) : undefined;
+  const existing = 'task' in args ? (args.task.virtual ? args.task : store.get('tasks', args.task.id)) : undefined;
+  const rec = existing?.recurrenceId ? store.get('recurrences', existing.recurrenceId) : undefined;
 
   const [d, setD] = useState<TaskDraft>(() =>
     existing
@@ -97,7 +125,13 @@ function Sheet({ args, onClose, notify }: { args: OpenArgs; onClose: () => void;
           deadline: null,
         },
   );
+  const allTasks = useTasksInRange(d.date, d.date);
   const [slotMsg, setSlotMsg] = useState<string | null>(null);
+  const [scope, setScope] = useState<'one' | 'all'>('one');
+  const [repeat, setRepeat] = useState<RepeatState>(() => (rec ? fromRule(rec.rule, rec.until ?? null) : { mode: 'none', weekdays: [weekday(d.date)], until: null }));
+  const [confirmDeleteAll, setConfirmDeleteAll] = useState(false);
+  const [actual, setActual] = useState(existing?.actualMinutes != null ? String(existing.actualMinutes) : '');
+  const hasActiveTimer = !!activeSession(useCollection('focusSessions'));
   const [customDur, setCustomDur] = useState(d.durationMinutes && !DURATIONS.includes(d.durationMinutes) ? String(d.durationMinutes) : '');
   const [errors, setErrors] = useState<DraftErrors>({});
   const [busy, setBusy] = useState(false);
@@ -120,7 +154,28 @@ function Sheet({ args, onClose, notify }: { args: OpenArgs; onClose: () => void;
 
   const save = () => {
     const draft: TaskDraft = { ...d, durationMinutes: d.startTime ? (d.durationMinutes ?? 60) : d.durationMinutes };
-    if (existing) return run(() => updateTask(store, existing, draft, tz), 'Salvat.');
+    const errs = validateDraft(draft);
+    if (Object.keys(errs).length) return setErrors(errs);
+    const template: RecurrenceTemplate = {
+      kind: draft.kind, title: draft.title.trim(), description: draft.description?.trim() || undefined, categoryId: draft.categoryId,
+      isPriority: draft.isPriority, fixed: draft.kind === 'event' ? true : draft.fixed, startTime: draft.startTime ?? null, durationMinutes: draft.durationMinutes ?? null,
+    };
+    const rule = toRule(repeat, draft.date);
+    if (rec && existing) {
+      if (scope === 'all') {
+        return run(async () => {
+          const e = await updateRecurrence(store, rec, { template, rule: rule ?? rec.rule, until: repeat.until });
+          if (!existing.virtual) await updateTask(store, store.get('tasks', existing.id)!, draft, tz);
+          return e;
+        }, 'Toată seria a fost actualizată.');
+      }
+      return run(() => updateTask(store, existing, draft, tz), 'Salvat doar pentru această zi.');
+    }
+    if (existing) {
+      if (rule) return run(() => convertToRecurrence(store, existing, { rule, startDate: draft.date, until: repeat.until, timezone: tz, template }), 'Acum se repetă.');
+      return run(() => updateTask(store, existing, draft, tz), 'Salvat.');
+    }
+    if (rule) return run(() => createRecurrence(store, { rule, startDate: draft.date, until: repeat.until, timezone: tz, template }), 'Adăugat. Se repetă ' + describeRule(rule) + '.');
     return run(() => createTask(store, draft, tz), 'Adăugat.');
   };
 
@@ -149,6 +204,13 @@ function Sheet({ args, onClose, notify }: { args: OpenArgs; onClose: () => void;
           </View>
 
           <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: space.lg }}>
+            {rec ? (
+              <View style={styles.recBox}>
+                <T v="label" style={{ color: colors.ink }}>Se repetă {describeRule(rec.rule, rec.until)}.</T>
+                <T v="label" style={{ fontSize: 13, marginTop: 2 }}>Modificările se aplică pentru:</T>
+                <Segmented value={scope} onChange={(v) => setScope(v as 'one' | 'all')} options={[{ value: 'one', label: 'Doar această zi' }, { value: 'all', label: 'Toată seria' }]} />
+              </View>
+            ) : null}
             <Segmented
               value={d.kind}
               options={[{ value: 'task', label: 'Sarcină' }, { value: 'event', label: 'Eveniment' }]}
@@ -213,9 +275,48 @@ function Sheet({ args, onClose, notify }: { args: OpenArgs; onClose: () => void;
               </View>
             </Field>
 
+            {!rec || scope === 'all' ? (
+              <Field label="Repetare">
+                <View style={styles.chips}>
+                  {REPEAT_MODES.filter((m) => !(rec && m.value === 'none')).map((m) => (
+                    <Chip key={m.value} label={m.label} selected={repeat.mode === m.value} onPress={() => setRepeat({ ...repeat, mode: m.value })} />
+                  ))}
+                </View>
+                {repeat.mode === 'weekly' ? (
+                  <View style={[styles.chips, { marginTop: space.sm }]}>
+                    {[1, 2, 3, 4, 5, 6, 0].map((wd) => (
+                      <Chip
+                        key={wd}
+                        label={WD_SHORT[wd]}
+                        selected={repeat.weekdays.includes(wd)}
+                        onPress={() => setRepeat({ ...repeat, weekdays: repeat.weekdays.includes(wd) ? repeat.weekdays.filter((x) => x !== wd) : [...repeat.weekdays, wd] })}
+                      />
+                    ))}
+                  </View>
+                ) : null}
+                {repeat.mode !== 'none' ? (
+                  <>
+                    <T v="label" style={{ marginTop: 6, fontSize: 13 }}>
+                      {toRule(repeat, d.date) ? `Se repetă ${describeRule(toRule(repeat, d.date)!, repeat.until)}.` : 'Alege cel puțin o zi.'}
+                    </T>
+                    <ToggleRow label="Are o dată de final" hint="Altfel se repetă fără sfârșit." value={!!repeat.until} onChange={(on) => setRepeat({ ...repeat, until: on ? addDays(d.date, 30) : null })} />
+                    {repeat.until ? (
+                      <View style={[styles.stepper, { marginTop: space.sm }]}>
+                        <StepBtn label="Final cu o zi mai devreme" onPress={() => setRepeat({ ...repeat, until: addDays(repeat.until!, -1) })} dir="l" />
+                        <DateOverlay value={repeat.until} onChange={(until) => setRepeat({ ...repeat, until })} label="Alege data de final">
+                          <T v="body" style={{ textAlign: 'center' }}>până pe {longDate(repeat.until)}</T>
+                        </DateOverlay>
+                        <StepBtn label="Final cu o zi mai târziu" onPress={() => setRepeat({ ...repeat, until: addDays(repeat.until!, 1) })} dir="r" />
+                      </View>
+                    ) : null}
+                  </>
+                ) : null}
+              </Field>
+            ) : null}
+
             <Field label="Categorie">
               <View style={styles.chips}>
-                {[...categories].sort((a, b) => a.order - b.order).map((c) => (
+                {[...categories].sort((a, b) => a.order - b.order).filter((c) => !c.hidden || c.id === d.categoryId).map((c) => (
                   <Chip key={c.id} label={c.name} dot={categoryColor(c.color)} selected={d.categoryId === c.id} onPress={() => set({ categoryId: d.categoryId === c.id ? undefined : c.id })} />
                 ))}
               </View>
@@ -248,6 +349,34 @@ function Sheet({ args, onClose, notify }: { args: OpenArgs; onClose: () => void;
               />
             </Field>
 
+            {existing && existing.kind === 'task' ? (
+              <Field label="Durată efectivă">
+                <View style={{ flexDirection: 'row', gap: space.sm, alignItems: 'center' }}>
+                  <TextInput
+                    value={actual}
+                    onChangeText={(v) => setActual(v.replace(/\D/g, ''))}
+                    onBlur={() => {
+                      const v = actual ? Number(actual) : null;
+                      if (v !== (existing.actualMinutes ?? null)) {
+                        setActualMinutes(store, existing, v).then((e) => notify('Durata efectivă a fost salvată.', e.id)).catch((err) => setErrors({ title: (err as Error).message }));
+                      }
+                    }}
+                    placeholder="minute"
+                    placeholderTextColor={colors.faint}
+                    inputMode="numeric"
+                    style={[styles.input, { width: 110 }]}
+                    accessibilityLabel="Durată efectivă în minute"
+                  />
+                  <T v="label" style={{ flex: 1, fontSize: 13 }}>Din cronometru sau introdusă de tine. Fără valoare = necunoscută, nu zero.</T>
+                </View>
+                {existing.status !== 'done' && !hasActiveTimer ? (
+                  <View style={{ marginTop: space.sm, alignSelf: 'flex-start' }}>
+                    <Button label="Pornește cronometrul" variant="ghost" disabled={busy} onPress={() => run(() => startFocus(store, existing), 'Cronometru pornit.')} />
+                  </View>
+                ) : null}
+              </Field>
+            ) : null}
+
             {existing ? (
               <View style={styles.actions}>
                 {existing.kind === 'task' ? (
@@ -262,10 +391,17 @@ function Sheet({ args, onClose, notify }: { args: OpenArgs; onClose: () => void;
                   <Button label="Amână pe mâine" variant="ghost" disabled={busy} onPress={() => run(() => postponeOneDay(store, existing, tz), 'Mutat pe mâine.')} />
                 ) : null}
                 {confirmDelete ? (
-                  <Button label="Confirm ștergerea" variant="danger" disabled={busy} onPress={() => run(() => deleteTask(store, existing), 'Șters.')} />
+                  <Button label={rec ? 'Confirm: doar această zi' : 'Confirm ștergerea'} variant="danger" disabled={busy} onPress={() => run(() => deleteTask(store, existing), 'Șters.')} />
                 ) : (
-                  <Button label="Șterge" variant="danger" disabled={busy} onPress={() => setConfirmDelete(true)} />
+                  <Button label={rec ? 'Șterge doar această zi' : 'Șterge'} variant="danger" disabled={busy} onPress={() => setConfirmDelete(true)} />
                 )}
+                {rec ? (
+                  confirmDeleteAll ? (
+                    <Button label="Confirm: toată seria" variant="danger" disabled={busy} onPress={() => run(() => deleteRecurrence(store, rec.id), 'Seria a fost oprită. Ce ai finalizat rămâne în istoric.')} />
+                  ) : (
+                    <Button label="Șterge toată seria" variant="danger" disabled={busy} onPress={() => setConfirmDeleteAll(true)} />
+                  )
+                ) : null}
               </View>
             ) : null}
           </ScrollView>
@@ -331,7 +467,36 @@ function StepBtn({ label, onPress, dir }: { label: string; onPress: () => void; 
   );
 }
 
+/* ---------- Repetare ---------- */
+
+type RepeatMode = 'none' | 'daily' | 'weekdays' | 'weekly' | 'monthly';
+interface RepeatState { mode: RepeatMode; weekdays: number[]; until: LocalDate | null }
+const REPEAT_MODES: { value: RepeatMode; label: string }[] = [
+  { value: 'none', label: 'Nu se repetă' },
+  { value: 'daily', label: 'Zilnic' },
+  { value: 'weekdays', label: 'Zile lucrătoare' },
+  { value: 'weekly', label: 'Săptămânal' },
+  { value: 'monthly', label: 'Lunar' },
+];
+const WD_SHORT = ['D', 'L', 'Ma', 'Mi', 'J', 'V', 'S'];
+
+function toRule(r: RepeatState, date: LocalDate): RepeatRule | null {
+  if (r.mode === 'none') return null;
+  if (r.mode === 'daily') return { freq: 'daily', interval: 1 };
+  if (r.mode === 'weekdays') return { freq: 'weekly', interval: 1, weekdays: [1, 2, 3, 4, 5] };
+  if (r.mode === 'weekly') return r.weekdays.length ? { freq: 'weekly', interval: 1, weekdays: [...r.weekdays].sort() } : null;
+  return { freq: 'monthly', interval: 1, monthDay: Number(date.slice(8, 10)) };
+}
+
+function fromRule(rule: RepeatRule, until: LocalDate | null): RepeatState {
+  if (rule.freq === 'daily') return { mode: 'daily', weekdays: [], until };
+  if (rule.freq === 'monthly') return { mode: 'monthly', weekdays: [], until };
+  const wk = [...rule.weekdays].sort().join();
+  return { mode: wk === '1,2,3,4,5' ? 'weekdays' : 'weekly', weekdays: rule.weekdays, until };
+}
+
 const styles = StyleSheet.create({
+  recBox: { backgroundColor: colors.surfaceMilo, borderRadius: radius.md, padding: space.md, marginTop: space.sm },
   backdrop: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(57,61,53,0.28)' },
   sheetWrap: { flex: 1, justifyContent: 'flex-end' },
   sheet: {
@@ -355,7 +520,7 @@ const styles = StyleSheet.create({
   segOn: { backgroundColor: colors.surfaceRaised },
   toggleRow: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: space.md, borderBottomWidth: hairline, borderBottomColor: colors.divider, marginTop: space.sm },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, marginTop: space.xl },
-  toastWrap: { position: 'absolute', left: 0, right: 0, bottom: 100, alignItems: 'center', paddingHorizontal: space.lg },
+  toastWrap: { position: 'absolute', left: 0, right: 0, bottom: 168, alignItems: 'center', paddingHorizontal: space.lg },
   toast: {
     flexDirection: 'row', alignItems: 'center', gap: space.md, backgroundColor: colors.ink, borderRadius: radius.md,
     paddingLeft: space.lg, paddingRight: space.sm, paddingVertical: space.sm, width: '100%', maxWidth: maxContentWidth,

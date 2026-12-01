@@ -4,21 +4,24 @@
  */
 import { Check, Circle } from 'lucide-react-native';
 import { Pressable, StyleSheet, View } from 'react-native';
-import { useCollection, useProfile, useStore } from '@/data/StoreProvider';
-import { setDone } from '@/domain/tasks';
+import { useCollection, useProfile } from '@/data/StoreProvider';
+import { useTasksInRange } from '@/data/useTasks';
+import { activeSession } from '@/domain/focus';
 import { tasksForDay } from '@/domain/today';
 import type { LocalDate } from '@/domain/types';
 import { T } from './components';
+import { Swipe } from './Swipe';
 import { DayTimeline } from './DayTimeline';
 import { useTaskSheet } from './TaskSheet';
 import { categoryColor, colors, space } from './theme';
 
-export function DayView({ date, now, dense = false, scale }: { date: LocalDate; now: Date; dense?: boolean; scale?: number }) {
-  const store = useStore();
+export function DayView({ date, now, dense = false, scale, hiddenCategoryIds }: { date: LocalDate; now: Date; dense?: boolean; scale?: number; hiddenCategoryIds?: string[] }) {
   const profile = useProfile();
-  const tasks = useCollection('tasks');
+  const allTasks = useTasksInRange(date, date);
+  const tasks = hiddenCategoryIds?.length ? allTasks.filter((t) => !t.categoryId || !hiddenCategoryIds.includes(t.categoryId)) : allTasks;
   const categories = useCollection('categories');
   const sheet = useTaskSheet();
+  const active = activeSession(useCollection('focusSessions'));
   const { unscheduled } = tasksForDay(tasks, date, profile.timezone);
 
   return (
@@ -30,16 +33,10 @@ export function DayView({ date, now, dense = false, scale }: { date: LocalDate; 
             const c = categories.find((x) => x.id === t.categoryId);
             const done = t.status === 'done';
             return (
-              <View key={t.id} style={styles.row}>
+              <Swipe key={t.id} onSwipeRight={() => sheet.complete(t)} onSwipeLeft={!t.fixed && !done ? () => sheet.postpone(t) : undefined}>
+              <View style={styles.row}>
                 <Pressable
-                  onPress={async () => {
-                    try {
-                      const e = await setDone(store, t, !done);
-                      sheet.notify(done ? 'Redeschis.' : 'Finalizat.', e.id);
-                    } catch (err) {
-                      sheet.notify((err as Error).message);
-                    }
-                  }}
+                  onPress={() => sheet.complete(t)}
                   accessibilityRole="checkbox"
                   accessibilityState={{ checked: done }}
                   accessibilityLabel={`${t.title}, ${done ? 'finalizat' : 'nefinalizat'}`}
@@ -51,11 +48,24 @@ export function DayView({ date, now, dense = false, scale }: { date: LocalDate; 
                     <Circle size={22} color={c ? categoryColor(c.color) : colors.faint} strokeWidth={1.5} />
                   )}
                 </Pressable>
-                <Pressable style={{ flex: 1, minHeight: 44, justifyContent: 'center' }} onPress={() => sheet.open({ task: t })} accessibilityRole="button" accessibilityHint="Deschide detaliile">
+                <Pressable
+                  style={{ flex: 1, minHeight: 44, justifyContent: 'center' }}
+                  onPress={() => sheet.open({ task: t })}
+                  onLongPress={() => sheet.openMove(t)}
+                  delayLongPress={400}
+                  accessibilityRole="button"
+                  accessibilityHint="Deschide detaliile. Apăsare lungă: mută."
+                  accessibilityActions={[{ name: 'postpone', label: 'Amână pe mâine' }, { name: 'move', label: 'Programează la o oră' }]}
+                  onAccessibilityAction={(e) => {
+                    if (e.nativeEvent.actionName === 'postpone') sheet.postpone(t);
+                    if (e.nativeEvent.actionName === 'move') sheet.openMove(t);
+                  }}
+                >
                   <T v="itemTitle" style={[{ fontSize: 18, lineHeight: 22 }, done && { color: colors.muted, textDecorationLine: 'line-through' }]}>{t.title}</T>
-                  {c ? <T v="label" style={{ fontSize: 12 }}>{c.name}{t.isPriority ? ' · prioritate' : ''}</T> : null}
+                  {c ? <T v="label" style={{ fontSize: 12 }}>{c.name}{t.isPriority ? ' · prioritate' : ''}{t.recurrenceId ? ' · recurent' : ''}</T> : null}
                 </Pressable>
               </View>
+              </Swipe>
             );
           })}
         </View>
@@ -71,6 +81,10 @@ export function DayView({ date, now, dense = false, scale }: { date: LocalDate; 
         now={now}
         onPressTask={(t) => sheet.open({ task: t })}
         onPressEmpty={(time) => sheet.open({ date, startTime: time })}
+        onComplete={sheet.complete}
+        onPostpone={sheet.postpone}
+        onMove={sheet.openMove}
+        activeTaskId={active?.taskId ?? null}
         pxPerMinute={scale ?? (dense ? 1.1 : undefined)}
       />
     </View>

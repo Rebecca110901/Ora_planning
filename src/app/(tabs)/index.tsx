@@ -5,6 +5,7 @@ import { router } from 'expo-router';
 import { ArrowRight, Bell, Clock, Coffee, Settings2, Target } from 'lucide-react-native';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useCollection, useProfile } from '@/data/StoreProvider';
+import { useTasksInRange } from '@/data/useTasks';
 import { findConflicts } from '@/domain/tasks';
 import { formatDuration, toLocalDate } from '@/domain/time';
 import { dayIndicators, tasksForDay } from '@/domain/today';
@@ -19,12 +20,12 @@ import { useNow } from '@/ui/useNow';
 
 export default function TodayScreen() {
   const profile = useProfile();
-  const tasks = useCollection('tasks');
   const blocks = useCollection('scheduleBlocks');
   const sheet = useTaskSheet();
   const now = useNow(60_000);
   const tz = profile.timezone;
   const today = toLocalDate(now, tz);
+  const tasks = useTasksInRange(today, today);
 
   const ind = dayIndicators(tasks, blocks, today, profile);
   const { scheduled, unscheduled } = tasksForDay(tasks, today, tz);
