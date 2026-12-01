@@ -24,6 +24,7 @@ import { capture } from '../inbox';
 import { createNote } from '../notes';
 import { searchAll, SOURCE_LABEL } from '../search';
 import { newId } from '@/data/ids';
+import { activeLists, addItems, defaultList, fmtQty, listItems, listTotals } from '../shopping';
 import {
   addTransaction, afterObligations, balances, budgetStatus, categoryName, createObligation, fmtMoney, monthSummary, setBudget, settleObligation,
   txTypeLabel, upcomingObligations, validateTx,
@@ -409,6 +410,23 @@ export const TOOL_DEFS = [
     name: 'set_budget',
     description: 'Setează sau schimbă limita lunară pentru o categorie de cheltuieli (amount în lei; 0 = scoate bugetul). Cere confirmare.',
     input_schema: { type: 'object', properties: { category_id: { type: 'string' }, amount: { type: 'number' }, month: { type: 'string', description: 'YYYY-MM (implicit luna curentă)' } }, required: ['category_id', 'amount'] },
+  },
+  {
+    name: 'add_to_shopping',
+    description: 'Adaugă produse în lista de cumpărături (implicit prima listă activă). Același produs cu unitate compatibilă se însumează automat. Cumpărăturile NU sunt cheltuieli până la bon.',
+    input_schema: {
+      type: 'object',
+      properties: {
+        items: { type: 'array', items: { type: 'object', properties: { name: { type: 'string' }, quantity: { type: 'number' }, unit: { type: 'string', description: 'g, kg, ml, l, buc' }, estimated_price: { type: 'number', description: 'lei, opțional' } }, required: ['name'] } },
+        list_id: { type: 'string' },
+      },
+      required: ['items'],
+    },
+  },
+  {
+    name: 'get_shopping',
+    description: 'Listele de cumpărături cu produsele (nebifate/bifate), totalul estimat și bugetul Alimente rămas.',
+    input_schema: { type: 'object', properties: {} },
   },
 ] as const;
 
@@ -924,6 +942,35 @@ export async function runTool(name: string, input: Record<string, unknown>, env:
         if (!confirmed) return { status: 'needs_confirmation', summary, reason: 'budget' };
         const e = await setBudget(store, cat.id, month, amount > 0 ? amount : null, 'milo');
         return { status: 'done', result: 'ok', actionId: e?.id, summary };
+      }
+      case 'add_to_shopping': {
+        if (store.all('permissions')[0]?.aiAccess.shopping === false) throw new Error('Nu ai acces la Shopping.');
+        const raw = Array.isArray(input.items) ? input.items as Record<string, unknown>[] : [];
+        const drafts = raw.map((x) => ({
+          name: String(x.name ?? '').trim().slice(0, 80), quantity: typeof x.quantity === 'number' && x.quantity > 0 ? x.quantity : null, unit: str(x.unit) ?? null,
+          estimatedPriceMinor: typeof x.estimated_price === 'number' && x.estimated_price >= 0 ? Math.round(x.estimated_price * 100) : null, origin: { type: 'conversation' as const },
+        })).filter((d) => d.name);
+        if (!drafts.length) throw new Error('Niciun produs.');
+        const listId = str(input.list_id);
+        const list = listId ? store.get('shoppingLists', listId) : await defaultList(store);
+        if (!list || list.deletedAt) throw new Error('Lista nu există.');
+        const summary = `În „${list.title}”: ${drafts.map((d) => `${d.name}${d.quantity ? ` ${d.quantity}${d.unit ? ' ' + d.unit : ''}` : ''}`).join(', ')}.`;
+        if (!confirmed && policy(store, 'shopping.add_item') === 'confirm') return { status: 'needs_confirmation', summary, reason: 'policy' };
+        const r = await addItems(store, list.id, drafts, 'milo');
+        return { status: 'done', result: { added: r.added, merged: r.merged }, actionId: r.entry.id, summary };
+      }
+      case 'get_shopping': {
+        if (store.all('permissions')[0]?.aiAccess.shopping === false) throw new Error('Nu ai acces la Shopping.');
+        const lists = activeLists(store.all('shoppingLists'));
+        if (!lists.length) return { status: 'done', result: 'Nicio listă de cumpărături.', summary: '' };
+        const lines = lists.map((l) => {
+          const its = listItems(store.all('shoppingItems'), l.id);
+          const t = listTotals(its);
+          return `LISTA [${l.id}] „${l.title}”${l.store ? ` (${l.store})` : ''}: ${t.done}/${t.total} bifate, estimat ${fmtMoney(t.estimated)} (${t.priced} cu preț)\n` + its.map((i) => `  ${i.checked ? '✓' : '○'} ${i.name}${fmtQty(i) ? ' ' + fmtQty(i) : ''}${i.estimatedPriceMinor != null ? ` ~${fmtMoney(i.estimatedPriceMinor)}` : ''}`).join('\n');
+        });
+        const food = store.all('financeCategories').find((c) => c.name === 'Alimente');
+        const bs = food ? budgetStatus(store.all('budgets'), store.all('transactions'), store.all('obligations'), toLocalDate(now, tz).slice(0, 7)).find((b) => b.categoryId === food.id) : undefined;
+        return { status: 'done', result: lines.join('\n') + (bs ? `\nBuget Alimente: cheltuit ${fmtMoney(bs.spent)} din ${fmtMoney(bs.limit)}.` : '\nFără buget pentru Alimente.'), summary: '' };
       }
       default:
         return { status: 'error', message: `Instrument necunoscut: ${name}` };

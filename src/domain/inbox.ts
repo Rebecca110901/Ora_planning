@@ -7,6 +7,7 @@
 import { newId } from '@/data/ids';
 import type { Actor, Op, Store } from '@/data/store';
 import { createNote } from './notes';
+import { guessCategory } from './shopping';
 import { createTask, normalizeTime } from './tasks';
 import { localToInstant } from './time';
 import type { CollectionName, ID, InboxItem, InboxSegment, InboxTarget, LocalDate, Note, ShoppingItem, ShoppingList, Task } from './types';
@@ -151,7 +152,7 @@ export async function applySelections(store: Store, selections: Selection[], tz:
         shoppingListId = r.listId;
         ops.push(...r.ops);
       }
-      const it: ShoppingItem = { ...store.base('manual'), listId: shoppingListId, name: title, note: s.quantity ?? undefined, checked: false, origin: [{ type: 'manual', refId: sel.itemId }] };
+      const it: ShoppingItem = { ...store.base('manual'), listId: shoppingListId, name: title, note: s.quantity ?? undefined, category: guessCategory(title), checked: false, origin: [{ type: 'manual', refId: sel.itemId }] };
       ops.push({ type: 'put', collection: 'shoppingItems', record: it });
       created.push({ itemId: sel.itemId, type: s.type, id: it.id, collection: 'shoppingItems' });
     } else if (s.type === 'note' || s.type === 'idea') {

@@ -11,7 +11,7 @@ const MODELS: Record<string, { id: string; effort: string; maxTokens: number }> 
   sonnet: { id: 'claude-sonnet-5-5', effort: 'medium', maxTokens: 4000 },
   haiku: { id: 'claude-haiku-5-5', effort: 'low', maxTokens: 2000 },
 };
-const MAX_BODY = 400_000;
+const MAX_BODY = 3_500_000; // permite o fotografie de bon (max. ~2,5 MB în base64)
 
 import { json } from './_lib/common';
 

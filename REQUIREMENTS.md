@@ -164,7 +164,19 @@ Decizii (1 dec. 2026): bonurile citite cu AI (propunere verificabilă); fără p
 | Perspectivă de cuplu, import extras | ⛔ | Amânate prin decizia ta; se pot adăuga fără pierderi de date |
 | Pregătirea bugetului înainte de salariu (notificare) | ⏳ | |
 
-### Partea 2 — Shopping + bonuri — ⏳
+### Partea 2 — Shopping + bonuri
+| Cerință | Status | Note |
+|---|---|---|
+| Liste multiple (magazin/scop), categorii de raion ghicite automat, cantități, unități, note, sursă | ✅ | Sursa: manual, rețetă, meniu, conversație |
+| Agregare: același produs cu unități compatibile se însumează (g/kg, ml/l, buc); altfel rămân separate | ✅ | Testat |
+| Adăugare rapidă („2 kg cartofi, lapte, 6 ouă”), prin Milo (add_to_shopping) și din Inbox | ✅ | Voce: dictare din tastatură |
+| Shopping mode: bife mari, progres, grupare pe raioane, ascunde bifate | ✅ | |
+| Preț estimat, total estimat vs bugetul Alimente; preț real din bon | ✅ | |
+| Bifarea nu e cheltuială; necumpăratele rămân pentru data viitoare; refolosirea listelor | ✅ | |
+| Bon: fotografie → AI propune magazin, dată, total, produse → potrivire cu lista → confirmare | ✅ | ~1–2 cenți/bon; fără AI sau la eșec → introducere manuală |
+| O singură tranzacție reală; bonul dublat e blocat (aceeași imagine sau magazin+dată+total) | ✅ | Legătura bon–tranzacție–listă păstrată |
+| Lista accesibilă din Today | ✅ | Rând discret, doar când ai ceva de cumpărat |
+| Actualizarea inventarului din bon | ⏳ | Cu My kitchen (partea 3), dacă activezi inventarul |
 ### Partea 3 — My kitchen — ⏳
 
 ## Etapa 5 — Personal wellbeing

@@ -83,6 +83,7 @@ export default function RootLayout() {
           <Stack.Screen name="inbox" />
           <Stack.Screen name="search" />
           <Stack.Screen name="finance" />
+          <Stack.Screen name="shopping" />
         </Stack>
         </TaskSheetProvider>
         <UpdateBanner />

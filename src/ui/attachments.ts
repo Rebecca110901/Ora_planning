@@ -13,3 +13,6 @@ export async function startRecording(): Promise<{ stop: () => Promise<PickedFile
 export function downloadText(_name: string, _text: string) {
   return false;
 }
+export async function pickReceiptImage(): Promise<PickedFile | null> {
+  return null;
+}

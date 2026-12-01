@@ -101,7 +101,7 @@ export function searchAll(store: Store, query: string, opts: { tz: string; acces
   }
   if (allow('shopping')) for (const s of store.all('shoppingItems')) {
     if (s.deletedAt || s.checked) continue;
-    consider({ source: 'shopping', id: s.id, title: s.name, href: '/life' }, s.name, s.note ?? '');
+    consider({ source: 'shopping', id: s.id, title: s.name, href: '/shopping' }, s.name, s.note ?? '');
   }
   for (const m of store.all('messages')) {
     if (m.deletedAt || !m.text || m.error) continue;

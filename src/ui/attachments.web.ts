@@ -14,7 +14,7 @@ function readAsDataUrl(blob: Blob): Promise<string> {
   });
 }
 
-async function shrinkImage(file: File): Promise<PickedFile> {
+async function shrinkImage(file: File, maxW = 1600, maxH = 1600, quality = 0.82): Promise<PickedFile> {
   const url = URL.createObjectURL(file);
   try {
     const img = await new Promise<HTMLImageElement>((resolve, reject) => {
@@ -23,13 +23,12 @@ async function shrinkImage(file: File): Promise<PickedFile> {
       i.onerror = () => reject(new Error('Imaginea nu a putut fi deschisă.'));
       i.src = url;
     });
-    const max = 1600;
-    const scale = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+    const scale = Math.min(1, maxW / img.naturalWidth, maxH / img.naturalHeight);
     const c = document.createElement('canvas');
     c.width = Math.round(img.naturalWidth * scale);
     c.height = Math.round(img.naturalHeight * scale);
     c.getContext('2d')!.drawImage(img, 0, 0, c.width, c.height);
-    const dataUrl = c.toDataURL('image/jpeg', 0.82);
+    const dataUrl = c.toDataURL('image/jpeg', quality);
     return { name: file.name.replace(/\.\w+$/, '') + '.jpg', mime: 'image/jpeg', size: Math.round((dataUrl.length * 3) / 4), dataUrl, kind: 'image' };
   } finally {
     URL.revokeObjectURL(url);
@@ -97,4 +96,24 @@ export function downloadText(name: string, text: string) {
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 2000);
   return true;
+}
+
+/** Fotografia unui bon: lățime suficientă pentru text, bonurile lungi rămân lizibile. */
+export function pickReceiptImage(): Promise<PickedFile | null> {
+  return new Promise((resolve, reject) => {
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = 'image/*';
+    input.setAttribute('capture', 'environment');
+    input.onchange = async () => {
+      const f = input.files?.[0];
+      if (!f) return resolve(null);
+      try {
+        resolve(await shrinkImage(f, 1100, 2800, 0.8));
+      } catch (e) {
+        reject(e);
+      }
+    };
+    input.click();
+  });
 }

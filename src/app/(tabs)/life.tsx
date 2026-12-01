@@ -20,7 +20,7 @@ const ICON: Record<ModuleId, React.ComponentType<{ size: number; color: string; 
 };
 
 /** Modulele construite au ecran propriu; celelalte încă afișează pagina „în curând”. */
-const ROUTES: Partial<Record<ModuleId, '/projects' | '/goals' | '/habits' | '/notes' | '/inbox' | '/finance'>> = { projects: '/projects', goals: '/goals', habits: '/habits', notes: '/notes', inbox: '/inbox', finance: '/finance' };
+const ROUTES: Partial<Record<ModuleId, '/projects' | '/goals' | '/habits' | '/notes' | '/inbox' | '/finance' | '/shopping'>> = { projects: '/projects', goals: '/goals', habits: '/habits', notes: '/notes', inbox: '/inbox', finance: '/finance', shopping: '/shopping' };
 
 export default function LifeScreen() {
   const profile = useProfile();
@@ -33,7 +33,9 @@ export default function LifeScreen() {
   const inboxN = useCollection('inbox').filter((i) => !i.deletedAt && i.status === 'open').length;
   const fin = balances(useCollection('accounts'), useCollection('transactions'));
   const dueSoon = upcomingObligations(useCollection('obligations'), toLocalDate(new Date(), profile.timezone), 7).filter((o) => (o.direction ?? 'out') === 'out').length;
+  const shopN = useCollection('shoppingItems').filter((i) => !i.deletedAt && !i.checked).length;
   const live: Partial<Record<ModuleId, string>> = {
+    shopping: shopN ? `${shopN} ${shopN === 1 ? 'produs' : 'produse'} de cumpărat` : 'Lista e goală',
     finance: fin.byAccount.length ? `Disponibil ${fmtMoney(fin.available, 'RON', { decimals: false })}${dueSoon ? ` · ${dueSoon} ${dueSoon === 1 ? 'plată' : 'plăți'} în 7 zile` : ''}` : 'Adaugă primul cont',
     notes: notesN ? `${notesN} ${notesN === 1 ? 'notiță' : 'notițe'}` : 'Nicio notiță încă',
     inbox: inboxN ? `${inboxN} ${inboxN === 1 ? 'element' : 'elemente'} de organizat` : 'Gol — mintea liberă',
