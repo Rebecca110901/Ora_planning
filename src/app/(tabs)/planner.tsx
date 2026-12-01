@@ -1,3 +1,4 @@
+import { TIMELINE_END, TIMELINE_START } from '@/domain/timeline';
 /**
  * Planner — patru perspective pe aceleași date: Daily, Agenda, Weekly, Monthly.
  */
@@ -117,7 +118,7 @@ export default function PlannerScreen() {
         {view === 'agenda' ? <AgendaView days={week} today={today} tasks={tasks} categories={categories} tz={tz} onPress={(t) => sheet.open({ task: t })} /> : null}
         {view === 'weekly' ? (
           <WeekView
-            days={week} today={today} tasks={tasks} categories={categories} tz={tz} dayStart={profile.dayStart} dayEnd={profile.dayEnd}
+            days={week} today={today} tasks={tasks} categories={categories} tz={tz} dayStart={TIMELINE_START} dayEnd={TIMELINE_END}
             onPress={(t) => sheet.open({ task: t })} onEmpty={(date, time) => sheet.open({ date, startTime: time })}
           />
         ) : null}

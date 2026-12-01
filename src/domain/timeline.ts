@@ -25,6 +25,10 @@ export interface DayLayout {
   hours: { label: string; top: number }[];
 }
 
+/** Intervalul afișat în timeline (separat de intervalul zilei din profil, folosit pentru timp liber). */
+export const TIMELINE_START = '06:00';
+export const TIMELINE_END = '24:00';
+
 export function layoutDay(
   tasks: Task[],
   date: LocalDate,

@@ -1,3 +1,4 @@
+import { TIMELINE_END, TIMELINE_START } from '@/domain/timeline';
 /**
  * Conținutul unei zile: activitățile neprogramate (clar marcate) + timeline-ul proporțional.
  * Folosit identic în Today și în Planner › Daily — aceleași date, aceeași logică.
@@ -76,8 +77,8 @@ export function DayView({ date, now, dense = false, scale, hiddenCategoryIds }: 
         categories={categories}
         date={date}
         tz={profile.timezone}
-        dayStart={profile.dayStart}
-        dayEnd={profile.dayEnd}
+        dayStart={TIMELINE_START}
+        dayEnd={TIMELINE_END}
         now={now}
         onPressTask={(t) => sheet.open({ task: t })}
         onPressEmpty={(time) => sheet.open({ date, startTime: time })}
