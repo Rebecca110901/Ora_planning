@@ -440,8 +440,10 @@ export interface InboxItem extends BaseEntity {
 
 export interface Conversation extends BaseEntity {
   title: string;
-  context: 'main' | 'project' | 'finance' | 'kitchen' | 'goals';
+  context: 'main' | 'project' | 'finance' | 'kitchen' | 'goals' | 'ritual';
   contextRefId?: ID | null;
+  /** Mesajele dinaintea acestui moment nu mai sunt trimise lui Milo (după „uită asta”). */
+  historyFrom?: Instant | null;
 }
 
 export interface ActionProposal {
@@ -473,6 +475,8 @@ export interface Message extends BaseEntity {
   proposals?: ActionProposal[];
   usage?: UsageRecord[];
   error?: string | null;
+  /** Pentru ritualuri: ex. „morning:2026-12-01”. */
+  ritualKey?: string | null;
 }
 
 export interface MemoryItem extends BaseEntity {

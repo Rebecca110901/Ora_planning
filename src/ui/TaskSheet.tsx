@@ -454,7 +454,7 @@ function ToggleRow({ label, hint, value, onChange }: { label: string; hint: stri
         <T v="body">{label}</T>
         <T v="label" style={{ fontSize: 13 }}>{hint}</T>
       </View>
-      <Switch value={value} onValueChange={onChange} trackColor={{ true: colors.primary, false: colors.divider }} accessibilityLabel={label} />
+      <Switch value={value} onValueChange={onChange} trackColor={{ true: colors.primary, false: colors.divider }} thumbColor={colors.surfaceRaised} {...({ activeThumbColor: colors.surfaceRaised } as object)} accessibilityLabel={label} />
     </View>
   );
 }

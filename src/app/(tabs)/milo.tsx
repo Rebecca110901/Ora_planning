@@ -1,7 +1,8 @@
 /**
  * Milo — conversație reală cu agentul: acțiuni validate, propuneri cu confirmare, undo, cost vizibil.
  */
-import { ArrowUp, Check, X } from 'lucide-react-native';
+import { router, useLocalSearchParams } from 'expo-router';
+import { ArrowUp, Brain, Check, X } from 'lucide-react-native';
 import { useEffect, useRef, useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, TextInput, View, type ScrollViewInstance } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -31,6 +32,10 @@ export default function MiloScreen() {
   const [sending, setSending] = useState(false);
   const [banner, setBanner] = useState<string | null>(null);
   const scroll = useRef<ScrollViewInstance>(null);
+  const { draft } = useLocalSearchParams<{ draft?: string }>();
+  useEffect(() => {
+    if (draft) setText(draft);
+  }, [draft]);
   const spent = monthSpend(allMessages, new Date(), profile.timezone);
 
   useEffect(() => {
@@ -87,6 +92,10 @@ export default function MiloScreen() {
           <T v="title" style={{ fontSize: 30, lineHeight: 34 }}>Milo.</T>
           <T v="label" style={{ fontSize: 12 }}>Luna aceasta: {spent.toFixed(2).replace('.', ',')} din {profile.aiMonthlyBudgetUsd} USD</T>
         </View>
+        <Pressable onPress={() => router.push('/memory')} accessibilityRole="button" accessibilityLabel="Ce știe Milo despre mine" style={{ alignItems: 'center', minWidth: 52, minHeight: 44, justifyContent: 'center' }}>
+          <Brain size={22} color={colors.ink} strokeWidth={1.4} />
+          <T v="label" style={{ fontSize: 11 }}>Ce știu</T>
+        </Pressable>
       </View>
 
       <ScrollView ref={scroll} contentContainerStyle={styles.list} keyboardShouldPersistTaps="handled">

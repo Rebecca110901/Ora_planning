@@ -3,7 +3,7 @@
  * Avatarul este o direcție vizuală, nu asset final. Animația de „respirație”
  * se oprește când sistemul cere Reduce Motion.
  */
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { AccessibilityInfo, Animated, Easing, Platform, View } from 'react-native';
 import Svg, { Circle, Defs, Ellipse, Path, RadialGradient, Stop } from 'react-native-svg';
 import { T } from './components';
@@ -76,6 +76,8 @@ export function MiloAvatar({ size = 64, mood = 'relaxed', animated = true, simpl
 }) {
   const reduce = useReduceMotion();
   const breath = useRef(new Animated.Value(0)).current;
+  // id unic per avatar: pe web, gradientele cu același id se pot „pierde” dacă primul e ascuns
+  const gradId = `miloBody${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
 
   useEffect(() => {
     if (!animated || reduce) {
@@ -103,7 +105,7 @@ export function MiloAvatar({ size = 64, mood = 'relaxed', animated = true, simpl
     >
       <Svg width={size} height={size} viewBox="0 0 100 100">
         <Defs>
-          <RadialGradient id="miloBody" cx="38%" cy="32%" r="75%">
+          <RadialGradient id={gradId} cx="38%" cy="32%" r="75%">
             <Stop offset="0" stopColor="#D9E0CC" />
             <Stop offset="0.55" stopColor={colors.sage} />
             <Stop offset="1" stopColor={colors.primary} />
@@ -112,7 +114,7 @@ export function MiloAvatar({ size = 64, mood = 'relaxed', animated = true, simpl
         {/* formă organică, ușor asimetrică */}
         <Path
           d="M50 6 C74 6 94 24 94 50 C94 75 75 94 50 94 C25 94 7 76 7 51 C7 26 26 6 50 6 Z"
-          fill="url(#miloBody)"
+          fill={`url(#${gradId})`}
         />
         {!simplified ? <Circle cx={34} cy={28} r={9} fill="#FFFFFF" opacity={0.18} /> : null}
         <Face mood={mood} />

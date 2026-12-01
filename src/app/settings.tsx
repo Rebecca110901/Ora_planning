@@ -55,6 +55,10 @@ export default function SettingsScreen() {
       </View>
       <Row label="Stocare" value={Platform.OS === 'web' ? 'Pe acest dispozitiv (browser)' : 'Pe acest dispozitiv'} />
 
+      <Pressable onPress={() => router.push('/memory')} accessibilityRole="button" style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: space.md, borderBottomWidth: 1, borderBottomColor: colors.divider, minHeight: 48 }}>
+        <T v="body">Ce știe Milo despre mine</T>
+        <T v="label">Vezi ›</T>
+      </Pressable>
       <Pressable onPress={() => router.push('/categories')} accessibilityRole="button" style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: space.md, borderBottomWidth: 1, borderBottomColor: colors.divider, minHeight: 48 }}>
         <T v="body">Categorii</T>
         <T v="label">Editează ›</T>

@@ -115,6 +115,13 @@ export class Store {
     return this.actions.slice(-limit).reverse();
   }
 
+  /** Moment monoton (nu precede nicio entitate creată deja). */
+  tick(now: Date = this.now()): string {
+    const ms = Math.max(now.getTime(), this.lastBase + 1);
+    this.lastBase = ms;
+    return new Date(ms).toISOString();
+  }
+
   /** Creează baza unei entități noi. */
   base(source: BaseEntity['source'], extra?: Partial<BaseEntity>): BaseEntity {
     // ceas monoton: entitățile create în aceeași milisecundă își păstrează ordinea

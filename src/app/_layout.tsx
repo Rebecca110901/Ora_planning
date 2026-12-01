@@ -63,6 +63,7 @@ export default function RootLayout() {
           <Stack.Screen name="settings" options={{ presentation: 'modal' }} />
           <Stack.Screen name="module/[id]" />
           <Stack.Screen name="categories" />
+          <Stack.Screen name="memory" />
         </Stack>
         </TaskSheetProvider>
         <UpdateBanner />

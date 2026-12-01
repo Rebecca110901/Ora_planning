@@ -110,7 +110,8 @@ export async function runTurn(opts: {
     throw new MiloError(`Ai atins limita lunară pentru Milo (${profile.aiMonthlyBudgetUsd} USD). Funcțiile manuale merg în continuare; limita se resetează la începutul lunii.`);
   }
 
-  const history = buildHistory(conversationMessages(store, conversationId));
+  const conv = store.get('conversations', conversationId);
+  const history = buildHistory(conversationMessages(store, conversationId).filter((m) => !conv?.historyFrom || m.createdAt >= conv.historyFrom));
   const userMsg: Message = { ...store.base('manual'), conversationId, role: 'user', text, actionIds: [], links: [] };
   await store.commit({ actor: 'user', kind: 'chat.message', description: 'Mesaj către Milo', ops: [{ type: 'put', collection: 'messages', record: userMsg }] });
 

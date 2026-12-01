@@ -80,8 +80,10 @@ Nicio cerință nu este eliminată; cele neimplementate rămân aici până la l
 | Context minim (data, categorii, 7 zile), conținutul = date, nu instrucțiuni | ✅ | Ciclul exclus complet |
 | Cost vizibil + limită lunară în aplicație (10 USD) | ✅ | Plus limita din Anthropic Console |
 | Funcțiile manuale merg fără AI / offline | ✅ | |
-| Memorie „What I know.” (declarat/observat/inferat, uită asta) | ⏳ | Etapa 2, partea 2 |
-| Morning Briefing 07:00 / Evening Review 22:00 generate de Milo | ⏳ | Etapa 2, partea 2 (în aplicație); notificările push necesită Supabase |
+| Memorie structurată (permanentă/dinamică/temporară/învățată; declarat/observat/dedus; încredere; expirare; înlocuire) | ✅ | Instrumente remember/forget; testat |
+| Ecran „What I know.”: sursă, dată, corectare, dezactivare, ștergere, adăugare | ✅ | Din Milo („Ce știu”) și din Setări |
+| Date sensibile doar cu acord; suprimare după „uită asta” | ✅ | Istoricul vechi nu mai e trimis modelului după ștergere |
+| Morning Briefing 07:00 / Evening Review 22:00 generate de Milo | ✅ | În cardul Today, o dată pe zi, cu modelul economic; fără AI → rezumat din date. Notificările push necesită Supabase |
 | Centru de notificări, inițiativă proactivă | ⏳ | Necesită server de programare (Supabase) |
 | Conversații dedicate (proiecte, finanțe, meniu) | ⏳ | Odată cu modulele respective |
 | Voce | 🟡 | Dictarea din tastatura iPhone funcționează; conversația vocală — etapa 6 |

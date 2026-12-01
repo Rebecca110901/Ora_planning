@@ -3,8 +3,12 @@
  */
 import { router } from 'expo-router';
 import { ArrowRight, Bell, Clock, Coffee, Settings2, Target } from 'lucide-react-native';
+import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
-import { useCollection, useProfile } from '@/data/StoreProvider';
+import { miloClient } from '@/data/miloClient';
+import { getAccessCode } from '@/data/secret';
+import { dueRitual, findRitual, generateRitual, ritualKey } from '@/domain/milo/rituals';
+import { useCollection, useProfile, useStore } from '@/data/StoreProvider';
 import { useTasksInRange } from '@/data/useTasks';
 import { findConflicts } from '@/domain/tasks';
 import { formatDuration, toLocalDate } from '@/domain/time';
@@ -32,6 +36,24 @@ export default function TodayScreen() {
   const conflicts = findConflicts(scheduled);
   const empty = scheduled.length === 0 && unscheduled.length === 0;
 
+  // Ritualuri: Morning Briefing (după 07:00) și Evening Review (după 22:00), generate o dată pe zi.
+  const store = useStore();
+  const messages = useCollection('messages');
+  const rituals = useCollection('rituals');
+  const due = dueRitual(rituals, now, tz);
+  const key = due ? ritualKey(due, now, tz) : null;
+  const ritualMsg = key ? findRitual(messages, key) : undefined;
+  const [ritualState, setRitualState] = useState<{ key: string | null; state: 'loading' | 'failed' } | null>(null);
+  useEffect(() => {
+    if (!due || !key || ritualMsg || !getAccessCode() || ritualState?.key === key) return;
+    setRitualState({ key, state: 'loading' });
+    generateRitual(store, profile, miloClient, due)
+      .then((m) => setRitualState(m ? null : { key, state: 'failed' }))
+      .catch(() => setRitualState({ key, state: 'failed' }));
+  }, [due, key, ritualMsg, ritualState?.key, store, profile]);
+  const cardLabel = due === 'morning' ? 'Morning briefing' : due === 'evening' ? 'Evening review' : 'Rezumatul zilei';
+  const cardText = ritualMsg?.text ?? briefing(ind, scheduled.length + unscheduled.length, conflicts.length);
+
   return (
     <View style={{ flex: 1 }}>
       <Screen>
@@ -54,13 +76,19 @@ export default function TodayScreen() {
         />
 
         <View style={styles.milo}>
-          <MiloAvatar size={34} mood={conflicts.length ? 'worried' : 'relaxed'} />
+          <MiloAvatar size={34} mood={ritualState?.state === 'loading' ? 'thinking' : conflicts.length ? 'worried' : 'relaxed'} />
           <View style={{ flex: 1 }}>
             <View style={styles.miloHead}>
               <T v="itemTitle">Milo</T>
-              <T v="label" style={{ fontStyle: 'italic' }}>Rezumatul zilei</T>
+              <T v="label" style={{ fontStyle: 'italic' }}>{cardLabel}</T>
             </View>
-            <T style={styles.miloText}>{briefing(ind, scheduled.length + unscheduled.length, conflicts.length)}</T>
+            <T style={styles.miloText}>{cardText}</T>
+            {ritualState?.key === key && ritualState?.state === 'loading' ? <T v="label" style={{ fontSize: 12, marginTop: 4 }}>Milo pregătește {due === 'evening' ? 'bilanțul de seară' : 'rezumatul de dimineață'}…</T> : null}
+            {due === 'evening' && ritualMsg ? (
+              <Pressable onPress={() => router.push({ pathname: '/milo', params: { draft: 'Ajută-mă să organizez pentru mâine ce a rămas nefinalizat azi.' } })} accessibilityRole="button" style={{ marginTop: 6, minHeight: 36, justifyContent: 'center' }}>
+                <T v="label" style={{ color: colors.primary, fontFamily: fonts.sansSemi }}>Planifică mâine cu Milo →</T>
+              </Pressable>
+            ) : null}
           </View>
         </View>
 

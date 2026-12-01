@@ -11,7 +11,8 @@ import {
 } from '../tasks';
 import { addDays, formatDuration, localToInstant, toLocalDate, toLocalTime, weekday } from '../time';
 import { tasksForDay } from '../today';
-import type { AutonomyLevel, Category, ID, LocalDate, RepeatRule, Task, UserProfile } from '../types';
+import type { AutonomyLevel, Category, ID, LocalDate, MemoryItem, RepeatRule, Task, UserProfile } from '../types';
+import { activeMemories, forget, memoryContext, remember } from '../memory';
 import { tasksWithOccurrences } from '../recurrence';
 
 export interface ToolEnv {
@@ -129,6 +130,28 @@ export const TOOL_DEFS = [
     name: 'delete_task',
     description: 'Șterge o activitate (pentru recurente: doar acea zi). Cere întotdeauna confirmare.',
     input_schema: { type: 'object', properties: { task_id: { type: 'string' } }, required: ['task_id'] },
+  },
+  {
+    name: 'remember',
+    description: 'Reține o informație utilă despre utilizatoare (program, preferință, regulă, situație temporară, tipar observat). Nu reține ce e deja în memorie. Pentru o preferință schimbată, dă replaces_id al vechii amintiri. Informațiile sensibile (sănătate, ciclu, relații intime, finanțe personale detaliate) cer acordul ei.',
+    input_schema: {
+      type: 'object',
+      properties: {
+        content: { type: 'string', description: 'O propoziție scurtă, la persoana a 3-a. Ex.: „Lucrează luni–vineri, 08:45–17:20.”' },
+        kind: { type: 'string', enum: ['permanent', 'dynamic', 'temporary', 'learned'], description: 'permanent = preferințe/valori; dynamic = program/proiecte; temporary = valabil o perioadă (cere expires_on); learned = tipar observat' },
+        basis: { type: 'string', enum: ['declared', 'observed', 'inferred'], description: 'declared = a spus-o explicit; observed = din date; inferred = dedus de tine' },
+        confidence: { type: 'number', minimum: 0, maximum: 1, description: 'Doar pentru inferred' },
+        expires_on: { type: 'string', description: 'YYYY-MM-DD, pentru temporary' },
+        sensitive: { type: 'boolean' },
+        replaces_id: { type: 'string' },
+      },
+      required: ['content', 'kind'],
+    },
+  },
+  {
+    name: 'forget',
+    description: 'Șterge o amintire când utilizatoarea cere „uită asta”, „nu mai ține cont” sau când informația nu mai e adevărată.',
+    input_schema: { type: 'object', properties: { memory_id: { type: 'string' } }, required: ['memory_id'] },
   },
 ] as const;
 
@@ -334,6 +357,30 @@ export async function runTool(name: string, input: Record<string, unknown>, env:
         const e = await deleteTask(store, t, 'milo');
         return { status: 'done', result: 'ok', actionId: e.id, summary };
       }
+      case 'remember': {
+        const content = str(input.content);
+        if (!content) throw new Error('content lipsește.');
+        const kind = String(input.kind) as MemoryItem['kind'];
+        const basis = (['declared', 'observed', 'inferred'].includes(String(input.basis)) ? input.basis : 'declared') as MemoryItem['basis'];
+        const expiresAt = input.expires_on ? localToInstant(checkDate(input.expires_on, 'expires_on'), '23:59', tz).toISOString() : null;
+        const sensitive = !!input.sensitive;
+        const dup = activeMemories(store.all('memory'), now).find((m) => m.content.trim().toLowerCase() === content.toLowerCase());
+        if (dup) return { status: 'done', result: `Deja reținut ca [${dup.id}].`, summary: '' };
+        const summary = `Rețin: „${content}”${sensitive ? ' (informație sensibilă)' : ''}.`;
+        if (!confirmed && sensitive) return { status: 'needs_confirmation', summary, reason: 'sensitive' };
+        const r = await remember(store, {
+          content, kind, basis, provenance: confirmed ? 'din conversație, cu acordul tău' : 'din conversație',
+          confidence: typeof input.confidence === 'number' ? input.confidence : null, expiresAt, sensitive,
+          replacesId: str(input.replaces_id) ?? null,
+        }, 'milo');
+        return { status: 'done', result: { memory_id: r.item.id }, actionId: r.actionId, summary };
+      }
+      case 'forget': {
+        const m = store.get('memory', String(input.memory_id));
+        if (!m) throw new Error('Amintirea nu există.');
+        const e = await forget(store, m, 'milo', now);
+        return { status: 'done', result: 'ok', actionId: e.id, summary: 'Am șters amintirea.' };
+      }
       default:
         return { status: 'error', message: `Instrument necunoscut: ${name}` };
     }
@@ -355,5 +402,6 @@ export function buildContext(store: Store, profile: UserProfile, now: Date): str
     `PROGRAMUL URMĂTOARELOR 7 ZILE (id-urile se folosesc în instrumente; „rec_…” = apariție recurentă):`,
     ...days,
     `Durate: ${formatDuration(60)} = 60 minute. Pentru alte zile folosește get_day.`,
+    memoryContext(store.all('memory'), now),
   ].join('\n');
 }
