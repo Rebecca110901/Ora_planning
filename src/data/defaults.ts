@@ -4,15 +4,53 @@
 import type { Category, Permissions, Ritual, UserProfile } from '@/domain/types';
 import type { Op, Store } from './store';
 
+/** Categoriile implicite (v2, alese de utilizatoare). Rămân editabile. */
 export const DEFAULT_CATEGORIES: Pick<Category, 'name' | 'color' | 'icon'>[] = [
-  { name: 'Muncă', color: 'softBlue', icon: 'briefcase' },
-  { name: 'Carieră', color: 'lavender', icon: 'laptop' },
-  { name: 'Dezvoltare personală', color: 'lavender', icon: 'book-open' },
-  { name: 'Casă & meniu', color: 'sage', icon: 'utensils' },
-  { name: 'Administrativ', color: 'warmGold', icon: 'clipboard' },
-  { name: 'Viață personală', color: 'dustyRose', icon: 'flower' },
-  { name: 'Sănătate & mișcare', color: 'sage', icon: 'activity' },
+  { name: 'Profesional', color: 'softBlue', icon: 'briefcase' },
+  { name: 'Obiective', color: 'primary', icon: 'target' },
+  { name: 'Evoluție', color: 'lavender', icon: 'book-open' },
+  { name: 'Acasă', color: 'sage', icon: 'home' },
+  { name: 'De rezolvat', color: 'warmGold', icon: 'clipboard' },
+  { name: 'Viață personală', color: 'dustyRose', icon: 'heart' },
+  { name: 'Stare de bine', color: 'sea', icon: 'activity' },
+  { name: 'Finanțe', color: 'moss', icon: 'wallet' },
+  { name: 'Proiecte personale', color: 'clay', icon: 'folder' },
 ];
+
+/** Migrare v1 → v2: redenumește categoriile implicite (păstrând legăturile activităților) și le adaugă pe cele noi. */
+const CATEGORY_RENAMES_V2: Record<string, string> = {
+  'Muncă': 'Profesional',
+  'Carieră': 'Obiective',
+  'Dezvoltare personală': 'Evoluție',
+  'Casă & meniu': 'Acasă',
+  'Administrativ': 'De rezolvat',
+  'Viață personală': 'Viață personală',
+  'Sănătate & mișcare': 'Stare de bine',
+};
+export const CATEGORIES_VERSION = 2;
+
+export async function migrateCategories(store: Store) {
+  const profile = store.all('profile')[0];
+  if (!profile || (profile.categoriesVersion ?? 1) >= CATEGORIES_VERSION) return;
+  const existing = store.all('categories');
+  const ops: Op[] = [];
+  const used = new Set<string>();
+  for (const c of existing) {
+    const target = c.source === 'system' ? CATEGORY_RENAMES_V2[c.name] : undefined;
+    const def = target ? DEFAULT_CATEGORIES.find((d) => d.name === target) : undefined;
+    if (def && !used.has(def.name)) {
+      used.add(def.name);
+      ops.push({ type: 'patch', collection: 'categories', id: c.id, changes: { ...def, order: DEFAULT_CATEGORIES.indexOf(def) } });
+    }
+  }
+  DEFAULT_CATEGORIES.forEach((d, i) => {
+    if (!used.has(d.name) && !existing.some((c) => c.name === d.name)) {
+      ops.push({ type: 'put', collection: 'categories', record: { ...store.base('system'), ...d, order: i } as Category });
+    }
+  });
+  ops.push({ type: 'patch', collection: 'profile', id: profile.id, changes: { categoriesVersion: CATEGORIES_VERSION } });
+  await store.commit({ actor: 'system', kind: 'migrate.categories', description: 'Categorii actualizate', ops, idempotencyKey: 'migrate.categories.v2' });
+}
 
 /** Autonomia C (cap. 15.1). Cheile sunt tipuri de acțiuni validate de instrumentele lui Milo. */
 export const DEFAULT_AUTONOMY: Permissions['autonomy'] = {
@@ -55,7 +93,7 @@ export function deviceTimezone(): string {
 
 /** Creează profilul, permisiunile, categoriile și ritualurile implicite, dacă lipsesc. */
 export async function ensureDefaults(store: Store) {
-  if (store.all('profile').length > 0) return;
+  if (store.all('profile').length > 0) return migrateCategories(store);
   const ops: Op[] = [];
   const profile: UserProfile = {
     ...store.base('system'),
@@ -71,6 +109,7 @@ export async function ensureDefaults(store: Store) {
     hiddenModules: [],
     moduleOrder: ['projects', 'goals', 'finance', 'kitchen', 'shopping', 'habits', 'cycle', 'notes', 'inbox'],
     aiMonthlyBudgetUsd: 10,
+    categoriesVersion: CATEGORIES_VERSION,
   };
   ops.push({ type: 'put', collection: 'profile', record: profile });
 

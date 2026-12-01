@@ -21,6 +21,9 @@ export interface Palette {
   lavender: string;
   softBlue: string;
   warmGold: string;
+  sea: string;
+  moss: string;
+  clay: string;
   warning: string;
 }
 
@@ -43,6 +46,9 @@ export const warmOlive: Palette = {
   lavender: '#93839F',
   softBlue: '#9DAAB3',
   warmGold: '#B49A70',
+  sea: '#86A09C',
+  moss: '#9AA67E',
+  clay: '#B98C7A',
   warning: '#B77C72',
 };
 

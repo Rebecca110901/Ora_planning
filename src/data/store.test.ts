@@ -124,3 +124,30 @@ describe('Store', () => {
     expect(store.all('categories').length).toBeGreaterThan(0);
   });
 });
+
+import { DEFAULT_CATEGORIES, migrateCategories } from './defaults';
+describe('migrarea categoriilor', () => {
+  it('redenumește categoriile vechi păstrând legăturile și adaugă categoriile noi', async () => {
+    const store = new Store(new MemoryAdapter());
+    await store.init();
+    await ensureDefaults(store);
+    // simulează o instalare veche (v1)
+    const profile = store.all('profile')[0];
+    const cats = store.all('categories');
+    const ops = cats.map((c) => ({ type: 'delete' as const, collection: 'categories' as const, id: c.id, hard: true }));
+    await store.commit({ actor: 'system', kind: 'x', description: 'x', ops });
+    const old = { ...store.base('system'), name: 'Muncă', color: 'softBlue', icon: 'briefcase', order: 0 };
+    await store.commit({ actor: 'system', kind: 'x', description: 'x', ops: [
+      { type: 'put', collection: 'categories', record: old },
+      { type: 'patch', collection: 'profile', id: profile.id, changes: { categoriesVersion: 1 } },
+    ] });
+    const t = { ...store.base('manual'), kind: 'task', title: 'T', status: 'planned', isPriority: false, priority: 'none', fixed: false, postponeCount: 0, categoryId: old.id };
+    await store.commit({ actor: 'user', kind: 'x', description: 'x', ops: [{ type: 'put', collection: 'tasks', record: t as never }] });
+    await migrateCategories(store);
+    await migrateCategories(store);
+    const names = store.all('categories').sort((a, b) => a.order - b.order).map((c) => c.name);
+    expect(names).toEqual(DEFAULT_CATEGORIES.map((c) => c.name));
+    expect(store.get('categories', old.id)?.name).toBe('Profesional');
+    expect(store.get('tasks', t.id)?.categoryId).toBe(old.id);
+  });
+});

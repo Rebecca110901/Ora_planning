@@ -19,14 +19,14 @@ interface DemoTask {
 }
 
 const DEMO_DAY: DemoTask[] = [
-  { title: 'Ședință de echipă', at: '09:00', minutes: 60, category: 'Muncă', kind: 'event', fixed: true },
-  { title: 'Raport lunar', at: '10:30', minutes: 120, category: 'Muncă', isPriority: true },
-  { title: 'Prânz', at: '13:00', minutes: 30, category: 'Casă & meniu', kind: 'event' },
-  { title: 'Studiu', at: '13:30', minutes: 45, category: 'Dezvoltare personală', isPriority: true },
-  { title: 'Cumpărături', at: '17:30', minutes: 45, category: 'Administrativ' },
-  { title: 'Gătit și cină', at: '18:30', minutes: 60, category: 'Casă & meniu' },
+  { title: 'Ședință de echipă', at: '09:00', minutes: 60, category: 'Profesional', kind: 'event', fixed: true },
+  { title: 'Raport lunar', at: '10:30', minutes: 120, category: 'Profesional', isPriority: true },
+  { title: 'Prânz', at: '13:00', minutes: 30, category: 'Acasă', kind: 'event' },
+  { title: 'Studiu', at: '13:30', minutes: 45, category: 'Evoluție', isPriority: true },
+  { title: 'Cumpărături', at: '17:30', minutes: 45, category: 'De rezolvat' },
+  { title: 'Gătit și cină', at: '18:30', minutes: 60, category: 'Acasă' },
   { title: 'Timp pentru mine', at: '20:00', minutes: 90, category: 'Viață personală' },
-  { title: 'Lectură', at: '21:30', minutes: 30, category: 'Dezvoltare personală', isPriority: true, done: true },
+  { title: 'Lectură', at: '21:30', minutes: 30, category: 'Evoluție', isPriority: true, done: true },
 ];
 
 export async function loadDemoData(store: Store, now = new Date()) {
@@ -62,7 +62,7 @@ export async function loadDemoData(store: Store, now = new Date()) {
       ...store.base('demo', { isDemo: true }),
       kind: 'task', title: 'Sună la service', status: 'unscheduled', isPriority: false, priority: 'none',
       fixed: false, allDay: true, allDayDate: today, postponeCount: 0,
-      categoryId: cats.find((c) => c.name === 'Administrativ')?.id,
+      categoryId: cats.find((c) => c.name === 'De rezolvat')?.id,
     } as Task,
   });
 
