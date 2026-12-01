@@ -126,7 +126,7 @@ export function DayTimeline({ tasks, categories, date, tz, dayStart, dayEnd, now
 
 const styles = StyleSheet.create({
   hourRow: { position: 'absolute', left: 0, right: 0, flexDirection: 'row', alignItems: 'flex-start' },
-  hourLabel: { ...lining, width: TIME_COL, fontFamily: fonts.serifItalic, fontSize: 17, lineHeight: 18, color: colors.muted, marginTop: -9 },
+  hourLabel: { ...lining, width: TIME_COL, fontFamily: fonts.serifItalic, fontSize: 15, lineHeight: 16, color: colors.muted, marginTop: -9 },
   hourLine: { flex: 1, height: 1, backgroundColor: colors.divider, opacity: 0.7 },
   hourHit: { position: 'absolute', left: TIME_COL, right: 0, top: 0 },
   block: { position: 'absolute', paddingRight: 2 },

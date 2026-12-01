@@ -33,17 +33,17 @@ export function EditorialHeader({ overline, title, right, compact }: { overline?
     <View style={[styles.header, compact && { marginBottom: space.md }]}>
       <View style={{ flex: 1 }}>
         {overline ? <T v="overline" style={{ marginBottom: space.xs }}>{overline}</T> : null}
-        <T v="display" accessibilityRole="header" style={compact ? { fontSize: 40, lineHeight: 44 } : undefined}>{title}</T>
+        <T v="display" accessibilityRole="header" style={compact ? { fontFamily: fonts.serifLightItalic, fontSize: 50, lineHeight: 56, letterSpacing: 0.3 } : undefined}>{title}</T>
       </View>
       {right ? <View style={styles.headerRight}>{right}</View> : null}
     </View>
   );
 }
 
-export function SectionTitle({ title, action }: { title: string; action?: ReactNode }) {
+export function SectionTitle({ title, action, small }: { title: string; action?: ReactNode; small?: boolean }) {
   return (
     <View style={styles.sectionTitle}>
-      <T v="heading" accessibilityRole="header">{title}</T>
+      <T v="heading" accessibilityRole="header" style={small ? { fontSize: 22, lineHeight: 26 } : undefined}>{title}</T>
       {action}
     </View>
   );

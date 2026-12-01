@@ -67,6 +67,7 @@ export function categoryColor(token: string | undefined, p: Palette = colors): s
 export const fonts = {
   serif: 'CormorantGaramond_500Medium',
   serifItalic: 'CormorantGaramond_500Medium_Italic',
+  serifLightItalic: 'CormorantGaramond_300Light_Italic',
   serifSemiItalic: 'CormorantGaramond_600SemiBold_Italic',
   sans: 'DMSans_400Regular',
   sansMedium: 'DMSans_500Medium',

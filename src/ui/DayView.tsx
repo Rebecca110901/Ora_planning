@@ -13,7 +13,7 @@ import { DayTimeline } from './DayTimeline';
 import { useTaskSheet } from './TaskSheet';
 import { categoryColor, colors, space } from './theme';
 
-export function DayView({ date, now, dense = false }: { date: LocalDate; now: Date; dense?: boolean }) {
+export function DayView({ date, now, dense = false, scale }: { date: LocalDate; now: Date; dense?: boolean; scale?: number }) {
   const store = useStore();
   const profile = useProfile();
   const tasks = useCollection('tasks');
@@ -52,8 +52,8 @@ export function DayView({ date, now, dense = false }: { date: LocalDate; now: Da
                   )}
                 </Pressable>
                 <Pressable style={{ flex: 1, minHeight: 44, justifyContent: 'center' }} onPress={() => sheet.open({ task: t })} accessibilityRole="button" accessibilityHint="Deschide detaliile">
-                  <T v="itemTitle" style={done ? { color: colors.muted, textDecorationLine: 'line-through' } : undefined}>{t.title}</T>
-                  {c ? <T v="label" style={{ fontSize: 13 }}>{c.name}{t.isPriority ? ' · prioritate' : ''}</T> : null}
+                  <T v="itemTitle" style={[{ fontSize: 18, lineHeight: 22 }, done && { color: colors.muted, textDecorationLine: 'line-through' }]}>{t.title}</T>
+                  {c ? <T v="label" style={{ fontSize: 12 }}>{c.name}{t.isPriority ? ' · prioritate' : ''}</T> : null}
                 </Pressable>
               </View>
             );
@@ -71,14 +71,14 @@ export function DayView({ date, now, dense = false }: { date: LocalDate; now: Da
         now={now}
         onPressTask={(t) => sheet.open({ task: t })}
         onPressEmpty={(time) => sheet.open({ date, startTime: time })}
-        pxPerMinute={dense ? 1.1 : undefined}
+        pxPerMinute={scale ?? (dense ? 1.1 : undefined)}
       />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', gap: space.sm, borderBottomWidth: 1, borderBottomColor: colors.divider },
+  row: { flexDirection: 'row', alignItems: 'center', gap: space.xs, borderBottomWidth: 1, borderBottomColor: colors.divider },
   check: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   checked: { width: 22, height: 22, borderRadius: 11, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' },
 });

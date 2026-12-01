@@ -34,6 +34,7 @@ export default function TodayScreen() {
   return (
     <View style={{ flex: 1 }}>
       <Screen>
+        <View style={{ height: space.xl }} />
         <EditorialHeader
           compact
           overline={longDate(today)}
@@ -62,16 +63,17 @@ export default function TodayScreen() {
         </View>
 
         <View style={styles.indicators}>
-          <Indicator icon={<Target size={20} color={colors.muted} strokeWidth={1.4} />} label="Priorități" value={`${ind.prioritiesDone}/${ind.prioritiesTotal}`}
+          <Indicator icon={<Target size={17} color={colors.muted} strokeWidth={1.4} />} label="Priorități" value={`${ind.prioritiesDone}/${ind.prioritiesTotal}`}
             sub={ind.prioritiesTotal ? undefined : 'niciuna marcată'} progress={ind.prioritiesTotal ? ind.prioritiesDone / ind.prioritiesTotal : 0} />
           <View style={styles.vr} />
-          <Indicator icon={<Clock size={20} color={colors.muted} strokeWidth={1.4} />} label="Planificat" value={formatDuration(ind.plannedMinutes)} sub={`${ind.plannedCount} activități`} />
+          <Indicator icon={<Clock size={17} color={colors.muted} strokeWidth={1.4} />} label="Planificat" value={formatDuration(ind.plannedMinutes)} sub={`${ind.plannedCount} activități`} />
           <View style={styles.vr} />
-          <Indicator icon={<Coffee size={20} color={colors.muted} strokeWidth={1.4} />} label="Timp liber" value={formatDuration(ind.freeMinutes)} sub="pentru tine" />
+          <Indicator icon={<Coffee size={17} color={colors.muted} strokeWidth={1.4} />} label="Timp liber" value={formatDuration(ind.freeMinutes)} sub="pentru tine" />
         </View>
         <Divider />
 
         <SectionTitle
+          small
           title="Programul meu"
           action={
             <Pressable onPress={() => router.push('/planner')} accessibilityRole="link" style={styles.link}>
@@ -83,7 +85,7 @@ export default function TodayScreen() {
         {empty ? (
           <EmptyState title="Ziua e liberă deocamdată." body="Apasă + sau atinge o oră din grila de mai jos ca să adaugi ceva. Timpul liber e legitim." />
         ) : null}
-        <DayView date={today} now={now} dense />
+        <DayView date={today} now={now} scale={0.9} />
       </Screen>
       <Fab onPress={() => sheet.open({ date: today })} />
     </View>
@@ -102,8 +104,8 @@ function briefing(ind: ReturnType<typeof dayIndicators>, count: number, conflict
 function Indicator({ icon, label, value, sub, progress }: { icon: React.ReactNode; label: string; value: string; sub?: string; progress?: number }) {
   return (
     <View style={styles.indicator} accessible accessibilityLabel={`${label}: ${value}${sub ? `, ${sub}` : ''}`}>
-      <View style={styles.indHead}>{icon}<T v="label" style={{ color: colors.ink }}>{label}</T></View>
-      <T v="title" style={{ marginTop: 2, fontSize: 28, lineHeight: 32 }}>{value}</T>
+      <View style={styles.indHead}>{icon}<T v="label" style={{ color: colors.ink, fontSize: 13 }}>{label}</T></View>
+      <T v="title" style={{ marginTop: 0, fontSize: 24, lineHeight: 28 }}>{value}</T>
       {progress !== undefined ? (
         <View style={styles.track}><View style={[styles.fill, { width: `${Math.round(progress * 100)}%` }]} /></View>
       ) : null}
@@ -128,8 +130,8 @@ const styles = StyleSheet.create({
   indicator: { flex: 1, alignItems: 'center' },
   indHead: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   vr: { width: 1, backgroundColor: colors.divider, marginVertical: space.sm },
-  track: { height: 4, width: '70%', backgroundColor: colors.divider, borderRadius: 2, marginTop: 6, overflow: 'hidden' },
-  fill: { height: 4, backgroundColor: colors.primary },
+  track: { height: 3, width: '64%', backgroundColor: colors.divider, borderRadius: 2, marginTop: 5, overflow: 'hidden' },
+  fill: { height: 3, backgroundColor: colors.primary },
   iconBtn: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
   link: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44 },
 });
