@@ -69,15 +69,15 @@ export default function PlannerScreen() {
         />
 
         <View style={styles.titleRow}>
-          <T v="title" style={{ flex: 1 }}>{title}</T>
+          <T v="heading" style={{ flex: 1 }}>{title}</T>
           <Pressable onPress={() => setAnchor(today)} accessibilityRole="button" accessibilityLabel="Mergi la azi" style={styles.todayBtn}>
             <T v="overline" style={{ color: colors.primary }}>Azi</T>
           </Pressable>
         </View>
         {isPast ? <T v="label" style={{ fontStyle: 'italic' }}>Zi trecută — activitățile rămân accesibile.</T> : null}
-        <Divider style={{ marginTop: space.md, marginBottom: space.md }} />
+        <Divider style={{ marginTop: space.sm, marginBottom: space.sm }} />
 
-        {view === 'daily' ? <DayView date={anchor} now={now} /> : null}
+        {view === 'daily' ? <DayView date={anchor} now={now} dense /> : null}
         {view === 'agenda' ? <AgendaView days={week} today={today} tasks={tasks} categories={categories} tz={tz} onPress={(t) => sheet.open({ task: t })} /> : null}
         {view === 'weekly' ? (
           <WeekView
@@ -100,6 +100,6 @@ export default function PlannerScreen() {
 const styles = StyleSheet.create({
   top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: space.sm },
   nav: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
-  titleRow: { flexDirection: 'row', alignItems: 'center', marginTop: space.lg },
+  titleRow: { flexDirection: 'row', alignItems: 'center', marginTop: space.md },
   todayBtn: { minHeight: 44, minWidth: 44, alignItems: 'flex-end', justifyContent: 'center' },
 });

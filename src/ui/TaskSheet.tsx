@@ -8,11 +8,12 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ChevronLeft, ChevronRight, X } from 'lucide-react-native';
 import { useCollection, useProfile, useStore } from '@/data/StoreProvider';
 import type { ActionLogEntry } from '@/data/store';
-import { createTask, deleteTask, normalizeTime, postponeOneDay, setDone, taskToDraft, updateTask, ValidationError, type DraftErrors, type TaskDraft } from '@/domain/tasks';
-import { addDays, formatDuration, toLocalDate } from '@/domain/time';
+import { createTask, deleteTask, firstFreeSlot, postponeOneDay, setDone, taskToDraft, updateTask, ValidationError, type DraftErrors, type TaskDraft } from '@/domain/tasks';
+import { addDays, formatDuration, toLocalDate, toLocalTime } from '@/domain/time';
 import type { LocalDate, Task } from '@/domain/types';
 import { Button, T } from './components';
 import { longDate, weekdayName } from './format';
+import { DateOverlay, TimeField } from './pickers';
 import { categoryColor, colors, fonts, hairline, maxContentWidth, radius, space } from './theme';
 
 type OpenArgs = { task: Task } | { date: LocalDate; startTime?: string | null };
@@ -80,6 +81,7 @@ function Sheet({ args, onClose, notify }: { args: OpenArgs; onClose: () => void;
   const store = useStore();
   const profile = useProfile();
   const categories = useCollection('categories');
+  const allTasks = useCollection('tasks');
   const insets = useSafeAreaInsets();
   const tz = profile.timezone;
   const existing = 'task' in args ? store.get('tasks', args.task.id) : undefined;
@@ -95,7 +97,7 @@ function Sheet({ args, onClose, notify }: { args: OpenArgs; onClose: () => void;
           deadline: null,
         },
   );
-  const [timeText, setTimeText] = useState(d.startTime ?? '');
+  const [slotMsg, setSlotMsg] = useState<string | null>(null);
   const [customDur, setCustomDur] = useState(d.durationMinutes && !DURATIONS.includes(d.durationMinutes) ? String(d.durationMinutes) : '');
   const [errors, setErrors] = useState<DraftErrors>({});
   const [busy, setBusy] = useState(false);
@@ -117,14 +119,18 @@ function Sheet({ args, onClose, notify }: { args: OpenArgs; onClose: () => void;
   };
 
   const save = () => {
-    const time = timeText.trim() ? normalizeTime(timeText) : null;
-    if (timeText.trim() && !time) {
-      setErrors({ startTime: 'Ora nu e validă. Exemplu: 9:30 sau 14:00.' });
-      return;
-    }
-    const draft: TaskDraft = { ...d, startTime: time, durationMinutes: time ? (d.durationMinutes ?? 60) : d.durationMinutes };
+    const draft: TaskDraft = { ...d, durationMinutes: d.startTime ? (d.durationMinutes ?? 60) : d.durationMinutes };
     if (existing) return run(() => updateTask(store, existing, draft, tz), 'Salvat.');
     return run(() => createTask(store, draft, tz), 'Adăugat.');
+  };
+
+  const pickFreeSlot = () => {
+    const minutes = d.durationMinutes ?? 60;
+    const slot = firstFreeSlot(allTasks, d.date, tz, minutes, profile, new Date(), existing?.id);
+    if (slot) {
+      set({ startTime: slot, durationMinutes: minutes });
+      setSlotMsg(`Liber de la ${slot} pentru ${formatDuration(minutes)}.`);
+    } else setSlotMsg(`Nu mai e un interval liber de ${formatDuration(minutes)} în ziua aceasta.`);
   };
 
   const isEvent = d.kind === 'event';
@@ -166,22 +172,28 @@ function Sheet({ args, onClose, notify }: { args: OpenArgs; onClose: () => void;
             <Field label="Ziua" error={errors.date}>
               <View style={styles.stepper}>
                 <StepBtn label="Ziua anterioară" onPress={() => set({ date: addDays(d.date, -1) })} dir="l" />
-                <T v="body" style={{ flex: 1, textAlign: 'center' }}>{weekdayName(d.date)}, {longDate(d.date)}</T>
+                <DateOverlay value={d.date} onChange={(date) => set({ date })} label="Alege ziua">
+                  <T v="body" style={{ textAlign: 'center' }}>{weekdayName(d.date)}, {longDate(d.date)}</T>
+                </DateOverlay>
                 <StepBtn label="Ziua următoare" onPress={() => set({ date: addDays(d.date, 1) })} dir="r" />
               </View>
             </Field>
 
             <Field label="Ora de început" error={errors.startTime}>
-              <TextInput
-                value={timeText}
-                onChangeText={setTimeText}
-                onBlur={() => { const n = normalizeTime(timeText); if (n) setTimeText(n); }}
-                placeholder={isEvent ? 'HH:MM' : 'HH:MM — gol = fără oră'}
-                placeholderTextColor={colors.faint}
-                style={styles.input}
-                inputMode="numeric"
-                accessibilityLabel="Ora de început"
+              <TimeField
+                value={d.startTime ?? null}
+                label="Ora de început"
+                onChange={(v) => { setSlotMsg(null); set({ startTime: v, durationMinutes: v ? (d.durationMinutes ?? 60) : d.durationMinutes }); }}
               />
+              <View style={[styles.chips, { marginTop: space.sm }]}>
+                <Chip label="Primul interval liber" selected={false} onPress={pickFreeSlot} />
+                {d.date === toLocalDate(new Date(), tz) ? (
+                  <Chip label="Acum" selected={false} onPress={() => { setSlotMsg(null); const n = new Date(Math.ceil(Date.now() / 300000) * 300000); set({ startTime: toLocalTime(n, tz), durationMinutes: d.durationMinutes ?? 60 }); }} />
+                ) : null}
+                {!isEvent && d.startTime ? <Chip label="Fără oră" selected={false} onPress={() => { setSlotMsg(null); set({ startTime: null }); }} /> : null}
+              </View>
+              {slotMsg ? <T v="label" style={{ marginTop: 6, fontSize: 13 }} accessibilityLiveRegion="polite">{slotMsg}</T> : null}
+              {!d.startTime && !isEvent ? <T v="label" style={{ marginTop: 6, fontSize: 13 }}>Fără oră — apare la „Fără oră” în ziua aleasă.</T> : null}
             </Field>
 
             <Field label="Durată" error={errors.durationMinutes}>
@@ -217,7 +229,9 @@ function Sheet({ args, onClose, notify }: { args: OpenArgs; onClose: () => void;
             {d.deadline ? (
               <View style={[styles.stepper, { marginTop: space.sm }]}>
                 <StepBtn label="Termen cu o zi mai devreme" onPress={() => set({ deadline: addDays(d.deadline!, -1) })} dir="l" />
-                <T v="body" style={{ flex: 1, textAlign: 'center' }}>{weekdayName(d.deadline)}, {longDate(d.deadline)}</T>
+                <DateOverlay value={d.deadline} onChange={(deadline) => set({ deadline })} label="Alege termenul">
+                  <T v="body" style={{ textAlign: 'center' }}>{weekdayName(d.deadline)}, {longDate(d.deadline)}</T>
+                </DateOverlay>
                 <StepBtn label="Termen cu o zi mai târziu" onPress={() => set({ deadline: addDays(d.deadline!, 1) })} dir="r" />
               </View>
             ) : null}

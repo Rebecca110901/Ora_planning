@@ -53,8 +53,8 @@ export function AgendaView({ days, today, tasks, categories, tz, onPress }: {
 
 /* ---------- Weekly ---------- */
 
-const COL_W = 120;
-const WEEK_PX = 1.1;
+const COL_W = 88;
+const WEEK_PX = 0.8;
 
 export function WeekView({ days, today, tasks, categories, tz, dayStart, dayEnd, onPress, onEmpty }: {
   days: LocalDate[]; today: LocalDate; tasks: Task[]; categories: Category[]; tz: string; dayStart: string; dayEnd: string;
@@ -70,7 +70,7 @@ export function WeekView({ days, today, tasks, categories, tz, dayStart, dayEnd,
 
   return (
     <View style={{ flexDirection: 'row' }}>
-      <View style={{ width: 44, marginTop: 52 }}>
+      <View style={{ width: 30, marginTop: 46 }}>
         {hours.map((h, i) => (
           <T key={i} style={[styles.wHour, { top: h.top }]}>{h.label.slice(0, 2)}</T>
         ))}
@@ -110,8 +110,8 @@ export function WeekView({ days, today, tasks, categories, tz, dayStart, dayEnd,
                         borderLeftColor: categoryColor(c?.color), borderColor: conflictIds.has(b.task.id) ? colors.warning : 'transparent',
                       }]}
                     >
-                      {b.height >= 18 ? (
-                        <T numberOfLines={b.height > 40 ? 2 : 1} style={[styles.wTitle, b.task.status === 'done' && { color: colors.muted, textDecorationLine: 'line-through' }]}>{b.task.title}</T>
+                      {b.height >= 14 ? (
+                        <T numberOfLines={b.height > 30 ? 2 : 1} style={[styles.wTitle, b.task.status === 'done' && { color: colors.muted, textDecorationLine: 'line-through' }]}>{b.task.title}</T>
                       ) : null}
                     </Pressable>
                   );
@@ -206,20 +206,20 @@ export function MonthView({ year, month, weekStartsOn, today, selected, onSelect
 }
 
 const styles = StyleSheet.create({
-  aDay: { flexDirection: 'row', alignItems: 'center', paddingVertical: space.lg, gap: space.lg, paddingHorizontal: space.sm },
+  aDay: { flexDirection: 'row', alignItems: 'center', paddingVertical: space.md, gap: space.md, paddingHorizontal: space.sm },
   aToday: { backgroundColor: '#EFEBDF', borderRadius: radius.lg },
-  aNum: { ...lining, fontFamily: fonts.serifItalic, fontSize: 48, lineHeight: 54, width: 64, textAlign: 'center', color: colors.ink },
-  aWeekday: { fontFamily: fonts.serifItalic, fontSize: 28, lineHeight: 34, color: colors.ink },
-  aEntry: { flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: 30 },
+  aNum: { ...lining, fontFamily: fonts.serifItalic, fontSize: 30, lineHeight: 34, width: 44, textAlign: 'center', color: colors.ink },
+  aWeekday: { fontFamily: fonts.serifItalic, fontSize: 20, lineHeight: 24, color: colors.ink },
+  aEntry: { flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: 26 },
   vr: { width: 1, alignSelf: 'stretch', backgroundColor: colors.divider },
   dot: { width: 7, height: 7, borderRadius: 4 },
 
-  wHour: { ...lining, position: 'absolute', fontFamily: fonts.serifItalic, fontSize: 14, color: colors.muted, marginTop: -8 },
-  wHead: { height: 52, alignItems: 'center', justifyContent: 'center', borderRadius: radius.sm },
-  wNum: { ...lining, fontFamily: fonts.serifItalic, fontSize: 22, lineHeight: 24, color: colors.ink },
+  wHour: { ...lining, position: 'absolute', fontFamily: fonts.serifItalic, fontSize: 13, color: colors.muted, marginTop: -8 },
+  wHead: { height: 46, alignItems: 'center', justifyContent: 'center', borderRadius: radius.sm },
+  wNum: { ...lining, fontFamily: fonts.serifItalic, fontSize: 19, lineHeight: 22, color: colors.ink },
   wCell: { position: 'absolute', left: 0, right: 0, borderTopWidth: 1, borderTopColor: '#EEE8DD' },
   wBlock: { position: 'absolute', backgroundColor: '#F3EEE4', borderRadius: 6, borderLeftWidth: 3, borderWidth: 1, paddingHorizontal: 4, paddingVertical: 2, overflow: 'hidden' },
-  wTitle: { fontFamily: fonts.sansMedium, fontSize: 12, lineHeight: 14, color: colors.ink },
+  wTitle: { fontFamily: fonts.sansMedium, fontSize: 11, lineHeight: 13, color: colors.ink },
 
   mRow: { flexDirection: 'row' },
   mHead: { flex: 1, textAlign: 'center', paddingVertical: space.sm },

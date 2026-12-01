@@ -13,7 +13,7 @@ import { DayTimeline } from './DayTimeline';
 import { useTaskSheet } from './TaskSheet';
 import { categoryColor, colors, space } from './theme';
 
-export function DayView({ date, now }: { date: LocalDate; now: Date }) {
+export function DayView({ date, now, dense = false }: { date: LocalDate; now: Date; dense?: boolean }) {
   const store = useStore();
   const profile = useProfile();
   const tasks = useCollection('tasks');
@@ -71,6 +71,7 @@ export function DayView({ date, now }: { date: LocalDate; now: Date }) {
         now={now}
         onPressTask={(t) => sheet.open({ task: t })}
         onPressEmpty={(time) => sheet.open({ date, startTime: time })}
+        pxPerMinute={dense ? 1.1 : undefined}
       />
     </View>
   );

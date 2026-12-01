@@ -188,3 +188,36 @@ export function isOverdue(t: Task, now: Date): boolean {
   if (t.deadline && Date.parse(t.deadline) < now.getTime()) return true;
   return !!t.end && Date.parse(t.end) < now.getTime() && t.status !== 'in_progress';
 }
+
+/* ---------- Primul interval liber ---------- */
+
+/**
+ * Primul interval liber din fereastra zilei în care încape durata cerută.
+ * Pentru ziua curentă pornește de la ora actuală (rotunjită la 5 minute). Nu suprapune nimic.
+ */
+export function firstFreeSlot(
+  tasks: Task[],
+  date: LocalDate,
+  tz: string,
+  minutes: number,
+  window: { dayStart: LocalTime; dayEnd: LocalTime },
+  now: Date,
+  excludeId?: ID,
+): LocalTime | null {
+  const STEP = 5 * 60000;
+  let ws = localToInstant(date, window.dayStart, tz).getTime();
+  const we = localToInstant(date, window.dayEnd, tz).getTime();
+  if (toLocalDate(now, tz) === date) ws = Math.max(ws, Math.ceil(now.getTime() / STEP) * STEP);
+  const busy = tasks
+    .filter((t) => t.id !== excludeId && t.start && t.end && !t.deletedAt && !['cancelled', 'skipped'].includes(t.status))
+    .map((t) => ({ s: Date.parse(t.start!), e: Date.parse(t.end!) }))
+    .filter((b) => b.e > ws && b.s < we)
+    .sort((a, b) => a.s - b.s);
+  let cursor = ws;
+  for (const b of busy) {
+    if (b.s - cursor >= minutes * 60000) break;
+    cursor = Math.max(cursor, Math.ceil(b.e / STEP) * STEP);
+  }
+  if (we - cursor < minutes * 60000) return null;
+  return toLocalTime(new Date(cursor), tz);
+}

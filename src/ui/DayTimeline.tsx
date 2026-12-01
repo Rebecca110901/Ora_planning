@@ -16,7 +16,7 @@ export const PX_PER_MIN = 1.6;
 const TIME_COL = 58;
 const MIN_TOUCH = 44;
 
-export function DayTimeline({ tasks, categories, date, tz, dayStart, dayEnd, now, onPressTask, onPressEmpty }: {
+export function DayTimeline({ tasks, categories, date, tz, dayStart, dayEnd, now, onPressTask, onPressEmpty, pxPerMinute = PX_PER_MIN }: {
   tasks: Task[];
   categories: Category[];
   date: LocalDate;
@@ -26,11 +26,13 @@ export function DayTimeline({ tasks, categories, date, tz, dayStart, dayEnd, now
   now: Date;
   onPressTask: (t: Task) => void;
   onPressEmpty?: (time: string) => void;
+  pxPerMinute?: number;
 }) {
-  const L = layoutDay(tasks, date, tz, { pxPerMinute: PX_PER_MIN, dayStart, dayEnd });
+  const PPM = pxPerMinute;
+  const L = layoutDay(tasks, date, tz, { pxPerMinute: PPM, dayStart, dayEnd });
   const conflictIds = new Set(findConflicts(L.blocks.map((b) => b.task)).flatMap((c) => [c.a, c.b]));
   const isToday = toLocalDate(now, tz) === date;
-  const nowTop = isToday && now.getTime() >= L.windowStart && now.getTime() <= L.windowEnd ? ((now.getTime() - L.windowStart) / 60000) * PX_PER_MIN : null;
+  const nowTop = isToday && now.getTime() >= L.windowStart && now.getTime() <= L.windowEnd ? ((now.getTime() - L.windowStart) / 60000) * PPM : null;
   const cat = (id?: string) => categories.find((c) => c.id === id);
 
   return (
@@ -40,7 +42,7 @@ export function DayTimeline({ tasks, categories, date, tz, dayStart, dayEnd, now
           <T style={styles.hourLabel}>{h.label}</T>
           {onPressEmpty && i < L.hours.length - 1 ? (
             <Pressable
-              style={[styles.hourHit, { height: 60 * PX_PER_MIN }]}
+              style={[styles.hourHit, { height: 60 * PPM }]}
               onPress={() => onPressEmpty(h.label)}
               accessibilityRole="button"
               accessibilityLabel={`Adaugă la ${h.label}`}

@@ -131,3 +131,21 @@ describe('timeline proporțional', () => {
     expect(L.blocks[0].top).toBe(30);
   });
 });
+
+import { firstFreeSlot } from './tasks';
+describe('primul interval liber', () => {
+  it('găsește primul gol în care încape durata, fără suprapuneri', async () => {
+    const store = new Store(new MemoryAdapter());
+    await store.init();
+    await createTask(store, draft({ title: 'A', startTime: '07:00', durationMinutes: 60 }), TZ);
+    await createTask(store, draft({ title: 'B', startTime: '08:15', durationMinutes: 60 }), TZ);
+    const tasks = store.all('tasks');
+    const past = new Date('2026-11-01T00:00:00Z');
+    const w = { dayStart: '07:00', dayEnd: '23:00' };
+    expect(firstFreeSlot(tasks, '2026-12-01', TZ, 15, w, past)).toBe('08:00');
+    expect(firstFreeSlot(tasks, '2026-12-01', TZ, 30, w, past)).toBe('09:15');
+    expect(firstFreeSlot(tasks, '2026-12-01', TZ, 17 * 60, w, past)).toBeNull();
+    // azi: pornește de la ora curentă, rotunjită la 5 minute
+    expect(firstFreeSlot(tasks, '2026-12-01', TZ, 30, w, new Date('2026-12-01T10:02:00Z'))).toBe('12:05');
+  });
+});
