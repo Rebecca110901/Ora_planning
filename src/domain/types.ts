@@ -152,6 +152,8 @@ export interface Task extends BaseEntity {
   importantMonitoring?: boolean;
   /** Apariție calculată dintr-o recurență (nu e salvată ca atare). */
   virtual?: boolean;
+  /** Blocul unei rutine (pașii se deschid la atingere). */
+  routineId?: ID | null;
 }
 
 export interface ScheduleBlock extends BaseEntity {
@@ -178,6 +180,7 @@ export interface RecurrenceTemplate {
   fixed: boolean;
   startTime: LocalTime | null;
   durationMinutes: number | null;
+  routineId?: ID | null;
 }
 
 export interface Recurrence extends BaseEntity {
@@ -389,16 +392,27 @@ export type HabitType = 'check' | 'quantity' | 'duration' | 'frequency' | 'limit
 
 export interface Habit extends BaseEntity {
   title: string;
+  description?: string;
   type: HabitType;
   color: string;
   icon: string;
+  /** Ținta zilnică (cantitate/durată), maximul (limitare) sau — la frecvență — de câte ori pe săptămână. */
   target?: number | null;
   unit?: string | null;
+  /** Pasul butonului rapid, ex. +250 (ml). */
+  quickAdd?: number | null;
   frequency: { kind: 'daily' } | { kind: 'weekdays'; days: number[] } | { kind: 'per_week'; times: number };
   reminderTime?: LocalTime | null;
+  /** Mai multe remindere pe zi (ex. hidratare). */
+  reminderTimes?: LocalTime[];
   goalId?: ID | null;
+  /** Pentru tipul „rutină”: rutina a cărei finalizare înseamnă reușita zilei. */
+  routineId?: ID | null;
   pauses: { from: LocalDate; to: LocalDate; reason?: string }[];
   archived: boolean;
+  /** De când se urmărește (zilele de dinainte nu intră în statistici). */
+  startDate?: LocalDate;
+  order?: number;
 }
 
 export interface HabitLog extends BaseEntity {
@@ -407,6 +421,8 @@ export interface HabitLog extends BaseEntity {
   value: number; // bifă = 1; cantitate/durată = sumă
   status: 'done' | 'partial' | 'missed' | 'success_confirmed';
   note?: string;
+  /** Ce a contribuit deja (ex. „routine:<id>”), ca să nu se numere de două ori. */
+  sources?: string[];
 }
 
 export interface Routine extends BaseEntity {
@@ -414,6 +430,19 @@ export interface Routine extends BaseEntity {
   steps: { id: ID; title: string; minutes: number; habitId?: ID | null }[];
   timeOfDay: 'morning' | 'evening' | 'custom';
   reminderTime?: LocalTime | null;
+  /** Programare în Planner ca un singur bloc (prin recurență). */
+  startTime?: LocalTime | null;
+  weekdays?: number[];
+  recurrenceId?: ID | null;
+  archived?: boolean;
+}
+
+/** Pașii bifați dintr-o rutină într-o zi. */
+export interface RoutineLog extends BaseEntity {
+  routineId: ID;
+  date: LocalDate;
+  doneStepIds: ID[];
+  completedAt?: Instant | null;
 }
 
 /* ---------- Ciclu (date sensibile, criptate end-to-end) ---------- */
@@ -573,6 +602,7 @@ export interface Collections {
   habits: Habit;
   habitLogs: HabitLog;
   routines: Routine;
+  routineLogs: RoutineLog;
   cycleRecords: CycleRecord;
   symptomLogs: SymptomLog;
   notes: Note;

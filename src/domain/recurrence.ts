@@ -88,6 +88,7 @@ export function occurrenceTask(r: Recurrence, date: LocalDate): Task {
     occurrenceKey: date,
     postponeCount: 0,
     virtual: true,
+    ...(t.routineId ? { routineId: t.routineId } : {}),
   };
 }
 

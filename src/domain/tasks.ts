@@ -3,6 +3,7 @@
  * Aceleași funcții vor fi folosite de UI și de instrumentele lui Milo (etapa 2).
  */
 import type { Op, Store, Actor } from '@/data/store';
+import { completeRoutineOps, reopenRoutineOps } from './habits';
 import { materializeOps, skipOccurrence } from './recurrence';
 import { addDays, localToInstant, toLocalDate, toLocalTime } from './time';
 import type { ID, LocalDate, LocalTime, Task } from './types';
@@ -142,6 +143,13 @@ export async function updateTask(store: Store, t: Task, d: TaskDraft, tz: string
 export async function setDone(store: Store, t: Task, done: boolean, actor: Actor = 'user') {
   if (t.kind === 'event') throw new Error('O întâlnire nu se bifează ca realizată.');
   const status: Task['status'] = done ? 'done' : t.start ? 'planned' : 'unscheduled';
+  if (t.routineId && t.occurrenceKey) {
+    // Blocul unei rutine: finalizarea bifează pașii și obiceiurile legate, în același commit.
+    const { ops, real } = materializeOps(store, t);
+    ops.push({ type: 'patch', collection: 'tasks', id: real.id, changes: { status }, expectedVersion: t.virtual ? real.version : t.version });
+    ops.push(...(done ? completeRoutineOps(store, t.routineId, t.occurrenceKey, actor) : reopenRoutineOps(store, t.routineId, t.occurrenceKey)));
+    return store.commit({ actor, kind: done ? 'task.complete' : 'task.reopen', description: `${done ? 'Finalizat' : 'Redeschis'}: ${t.title}`, ops });
+  }
   return patchTask(store, t, { status }, done ? 'task.complete' : 'task.reopen', `${done ? 'Finalizat' : 'Redeschis'}: ${t.title}`, actor);
 }
 

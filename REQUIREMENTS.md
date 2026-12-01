@@ -113,7 +113,21 @@ Nicio cerință nu este eliminată; cele neimplementate rămân aici până la l
 | Reflecție Milo pe obiective | 🟡 | Buton care deschide conversația cu întrebarea pregătită; reflecțiile lunare/trimestriale automate — cu Weekly/Monthly Reset |
 | Conversație dedicată proiectului | 🟡 | „Discută cu Milo” deschide chatul principal cu proiectul menționat; Milo are contextul prin get_project |
 
-### Partea 2 — My habits + rutine — ⏳
+### Partea 2 — My habits + rutine
+| Cerință | Status | Note |
+|---|---|---|
+| My habits.: data (cu navigare pentru corecturi), inel zilnic realizate/datorate, listă cu interacțiune pe tip | ✅ | Ex. +250 ml, +5 min, bifă, „Zi fără” / „Am alunecat” |
+| Tipuri: bifare, cantitate, durată, de N ori/săptămână, limitare, renunțare, rutină | ✅ | Culoare, simbol, țintă, unitate, frecvență, remindere, obiectiv |
+| Săptămânalul nu e eșec zilnic; limitare/renunțare: succesul se confirmă; neînregistrat ≠ zero ≠ succes | ✅ | Testat |
+| Tracker lunar cu legendă (realizat, parțial, nerealizat, neînregistrat, pauză, viitor), zile reale, zi editabilă | ✅ | |
+| Statistici: consecvență, serie, cea mai bună, total, evoluție pe 8 săptămâni cu linie de țintă, explicația calculului | ✅ | Numitorul exclude zilele neprogramate, pauzele și zilele fără date |
+| Pauze (concediu, boală) fără penalizare și fără ruperea seriei | ✅ | |
+| Rutine: pași cu durată, ordine, checklist, progres, total; în planner ca un singur bloc, pașii se deschid la atingere | ✅ | Din Today/Planner sau din My habits |
+| Finalizarea rutinei actualizează obiceiurile legate fără dublare (și invers la debifare) | ✅ | Testat |
+| Remindere simple (inclusiv mai multe pe zi), fără reminder dacă e deja realizat sau pe pauză | ✅ | Prin notificările push existente |
+| Obiceiuri → obiective (consecvența la procent, zilele reușite la frecvență) | ✅ | |
+| Milo: get_habits, log_habit, create_habit, create_routine | ✅ | Crearea cere confirmare; înregistrarea doar pentru azi/trecut |
+| Recomandări de schimbare a orei/țintei bazate pe date | 🟡 | Milo are datele (get_habits) și le poate propune în conversație; schimbarea doar cu acordul ei |
 ### Partea 3 — Notes + Inbox + căutare globală — ⏳
 
 ## Etapa 4 — Viața zilnică

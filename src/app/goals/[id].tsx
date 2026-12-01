@@ -9,7 +9,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { useCollection, useProfile, useStore } from '@/data/StoreProvider';
 import type { ActionLogEntry } from '@/data/store';
 import {
-  addCheckpoint, addReview, deleteGoal, GOAL_STATUS_LABEL, goalProgress, goalTasks, linksOf, linkToGoal, MEASURE_LABEL, periodLabel,
+  addCheckpoint, addReview, deleteGoal, goalHabits, GOAL_STATUS_LABEL, goalProgress, goalTasks, linksOf, linkToGoal, MEASURE_LABEL, periodLabel,
   removeCheckpoint, setGoalCurrent, setGoalStatus, setLinkWeight, toggleCheckpoint, unlinkFromGoal,
 } from '@/domain/goals';
 import { computeProgress } from '@/domain/projects';
@@ -72,7 +72,8 @@ function Body({ g, onEdit }: { g: Goal; onEdit: () => void }) {
   const projects = useCollection('projects');
   const milestones = useCollection('milestones');
   const tasks = useCollection('tasks');
-  const data = { links: allLinks, projects, milestones, tasks };
+  const habits = useCollection('habits');
+  const data = { links: allLinks, projects, milestones, tasks, habits, habitLogs: useCollection('habitLogs'), today };
   const pr = goalProgress(g, data, tz);
   const links = linksOf(g, allLinks).filter((l) => l.targetType === 'project');
   const gTasks = goalTasks(g, tasks).filter((t) => t.status !== 'cancelled');
@@ -157,6 +158,15 @@ function Body({ g, onEdit }: { g: Goal; onEdit: () => void }) {
         <Button label="Leagă un proiect" variant="ghost" onPress={() => setLinking(true)} />
       </View>
       {g.measure !== 'percent' && links.length ? <T v="label" style={{ fontSize: 13, marginTop: 4 }}>Proiectele intră în calcul doar la măsura „Procent”; aici sunt legate ca mijloace.</T> : null}
+
+      <T v="meta" style={{ marginTop: space.xl, marginBottom: space.sm }}>Obiceiuri care contribuie</T>
+      {goalHabits(g, habits).length === 0 ? <T v="label">Niciunul. Le legi din editarea unui obicei, la „Servește obiectivul”.</T> : null}
+      {goalHabits(g, habits).map((h) => (
+        <Pressable key={h.id} onPress={() => router.push({ pathname: '/habits/[id]', params: { id: h.id } })} style={kitStyles.row} accessibilityRole="button">
+          <T v="body" style={{ flex: 1 }}>{h.title}</T>
+          <T v="label">{pr.contributions.find((c) => c.id === h.id)?.fraction != null ? `consecvență ${Math.round(pr.contributions.find((c) => c.id === h.id)!.fraction! * 100)}%` : ''}</T>
+        </Pressable>
+      ))}
 
       <T v="meta" style={{ marginTop: space.xl, marginBottom: space.sm }}>Sarcini care contribuie</T>
       {gTasks.length === 0 ? <T v="label">Niciuna. Le legi din detaliile unei activități, la „Contribuie la obiectivele”.</T> : null}

@@ -10,6 +10,8 @@ import type { ModuleId } from '@/domain/types';
 import { EditorialHeader, ListRow, Screen, T } from '@/ui/components';
 import { colors, space } from '@/ui/theme';
 import { longDate } from '@/ui/format';
+import { todayRing } from '@/domain/habits';
+import { toLocalDate } from '@/domain/time';
 
 const ICON: Record<ModuleId, React.ComponentType<{ size: number; color: string; strokeWidth: number }>> = {
   projects: FolderOpen, goals: Target, finance: Wallet, kitchen: UtensilsCrossed, shopping: ShoppingBag,
@@ -17,14 +19,17 @@ const ICON: Record<ModuleId, React.ComponentType<{ size: number; color: string; 
 };
 
 /** Modulele construite au ecran propriu; celelalte încă afișează pagina „în curând”. */
-const ROUTES: Partial<Record<ModuleId, '/projects' | '/goals'>> = { projects: '/projects', goals: '/goals' };
+const ROUTES: Partial<Record<ModuleId, '/projects' | '/goals' | '/habits'>> = { projects: '/projects', goals: '/goals', habits: '/habits' };
 
 export default function LifeScreen() {
   const profile = useProfile();
   const projects = useCollection('projects').filter((p) => !p.deletedAt && p.status === 'active');
   const goals = useCollection('goals').filter((g) => !g.deletedAt && g.status === 'active');
   const nextDeadline = projects.map((p) => p.deadline).filter((d): d is string => !!d).sort()[0];
+  const habitsAll = useCollection('habits').filter((h) => !h.deletedAt && !h.archived);
+  const ring = todayRing(habitsAll, useCollection('habitLogs'), toLocalDate(new Date(), profile.timezone), profile.weekStartsOn);
   const live: Partial<Record<ModuleId, string>> = {
+    habits: habitsAll.length ? `${habitsAll.length} ${habitsAll.length === 1 ? 'obicei' : 'obiceiuri'} · azi ${ring.done} din ${ring.due}` : 'Niciun obicei încă',
     projects: projects.length ? `${projects.length} ${projects.length === 1 ? 'proiect activ' : 'proiecte active'}${nextDeadline ? ` · următorul termen ${longDate(nextDeadline)}` : ''}` : 'Niciun proiect activ',
     goals: goals.length ? `${goals.length} ${goals.length === 1 ? 'obiectiv' : 'obiective'} în desfășurare` : 'Niciun obiectiv încă',
   };

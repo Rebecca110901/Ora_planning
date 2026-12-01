@@ -24,7 +24,7 @@ export default function GoalsScreen() {
   const tz = profile.timezone;
   const today = toLocalDate(new Date(), tz);
   const goals = useCollection('goals').filter((g) => !g.deletedAt);
-  const data = { links: useCollection('goalLinks'), projects: useCollection('projects'), milestones: useCollection('milestones'), tasks: useCollection('tasks') };
+  const data = { links: useCollection('goalLinks'), projects: useCollection('projects'), milestones: useCollection('milestones'), tasks: useCollection('tasks'), habits: useCollection('habits'), habitLogs: useCollection('habitLogs'), today };
   const [filter, setFilter] = useState<'all' | GoalPeriod>('all');
   const [creating, setCreating] = useState(false);
   const [showClosed, setShowClosed] = useState(false);

@@ -4,6 +4,7 @@
  */
 import { useEffect, useRef } from 'react';
 import { planNotifications, type PlannedNotification } from '@/domain/notifications';
+import { habitReminderItems } from '@/domain/habits';
 import { tasksWithOccurrences } from '@/domain/recurrence';
 import { addDays, toLocalDate } from '@/domain/time';
 import type { NotificationRecord } from '@/domain/types';
@@ -19,6 +20,7 @@ export function computePlan(store: Store, now = new Date()): PlannedNotification
   return planNotifications({
     tasks: tasksWithOccurrences(store.all('tasks'), store.all('recurrences'), today, addDays(today, 7)),
     categories: store.all('categories'), rituals: store.all('rituals'), permissions, profile, now,
+    habitReminders: habitReminderItems(store.all('habits'), store.all('habitLogs'), store.all('routines'), [today, addDays(today, 1), addDays(today, 2)], today),
   });
 }
 

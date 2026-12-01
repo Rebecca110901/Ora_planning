@@ -76,3 +76,16 @@ describe('unelte obiective', () => {
     expect(((await runTool('get_goal', { goal_id: id }, env())) as { result: string }).result).toMatch(/2\.000 din 10\.000/);
   });
 });
+
+describe('unelte obiceiuri', () => {
+  it('creează cu confirmare, înregistrează ce spune ea, refuză viitorul', async () => {
+    expect((await runTool('create_habit', { title: 'Apă', type: 'quantity', target: 2000, unit: 'ml' }, env())).status).toBe('needs_confirmation');
+    const c = await runTool('create_habit', { title: 'Apă', type: 'quantity', target: 2000, unit: 'ml', reminder_times: ['11:00'] }, env(), true);
+    const id = (c as { result: { habit_id: string } }).result.habit_id;
+    const r = await runTool('log_habit', { habit_id: id, action: 'add', value: 500 }, env());
+    expect(r.status).toBe('done');
+    expect((r as { result: string }).result).toMatch(/500 \/ 2\.000 ml/);
+    expect(await runTool('log_habit', { habit_id: id, action: 'add', value: 500, date: '2026-12-05' }, env())).toMatchObject({ status: 'error' });
+    expect(buildContext(store, store.all('profile')[0], NOW)).toMatch(/OBICEIURI AZI/);
+  });
+});

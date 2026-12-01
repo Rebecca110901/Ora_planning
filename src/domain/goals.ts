@@ -5,9 +5,10 @@
  */
 import { newId } from '@/data/ids';
 import type { Actor, Op, Store } from '@/data/store';
+import { habitStats } from './habits';
 import { computeProgress } from './projects';
 import { addDays, pad, toLocalDate } from './time';
-import type { Goal, GoalLink, GoalMeasure, ID, LocalDate, Milestone, Project, Task } from './types';
+import type { Goal, GoalLink, GoalMeasure, Habit, HabitLog, ID, LocalDate, Milestone, Project, Task } from './types';
 
 export const GOAL_CATEGORIES = ['Carieră', 'Finanțe', 'Dezvoltare', 'Sănătate', 'Viață personală', 'Relații', 'Casă', 'Altele'];
 
@@ -74,6 +75,15 @@ export interface GoalData {
   projects: Project[];
   milestones: Milestone[];
   tasks: Task[];
+  habits?: Habit[];
+  habitLogs?: HabitLog[];
+  /** ziua curentă (pentru consecvența obiceiurilor) */
+  today?: LocalDate;
+}
+
+/** Obiceiurile care servesc obiectivul (obicei.goalId). */
+export function goalHabits(goal: Goal, habits: Habit[] = []) {
+  return habits.filter((h) => h.goalId === goal.id && !h.deletedAt && !h.archived);
 }
 
 const clamp01 = (x: number) => Math.min(1, Math.max(0, x));
@@ -127,10 +137,13 @@ export function goalProgress(goal: Goal, data: GoalData, tz: string): GoalProgre
     case 'frequency': {
       if (!goal.target || goal.target <= 0) return { fraction: null, label: 'Setează de câte ori', formula: 'Realizări în perioadă ÷ ținta.', contributions: [] };
       const done = goalTasks(goal, data.tasks).filter((t) => t.status === 'done' && inGoalPeriod(goal, t, tz)).length;
-      const count = done + Math.max(0, goal.current ?? 0);
+      const hIds = new Set(goalHabits(goal, data.habits).map((h) => h.id));
+      const habitDays = (data.habitLogs ?? []).filter((l) => hIds.has(l.habitId) && !l.deletedAt && l.value > 0 && l.status !== 'missed'
+        && (!goal.periodStart || (l.date >= goal.periodStart && l.date <= (goal.periodEnd ?? l.date)))).length;
+      const count = done + habitDays + Math.max(0, goal.current ?? 0);
       return {
         fraction: clamp01(count / goal.target), label: `${count} din ${goal.target}${unit || ' ori'}`,
-        formula: 'Sarcinile legate, realizate în perioada obiectivului, plus înregistrările tale manuale, ÷ ținta. Obiceiurile se vor adăuga când apare My habits.',
+        formula: 'Sarcinile legate realizate în perioada obiectivului + zilele reușite ale obiceiurilor legate + înregistrările tale manuale, ÷ ținta.',
         contributions: [],
       };
     }
@@ -144,6 +157,10 @@ export function goalProgress(goal: Goal, data: GoalData, tz: string): GoalProgre
           contributions.push({ type: 'project', id: p.id, title: p.title, weight: Math.max(0, l.weight), fraction: computeProgress(p, data.milestones, data.tasks).fraction });
         }
       }
+      for (const h of goalHabits(goal, data.habits)) {
+        const st = data.today ? habitStats(h, data.habitLogs ?? [], data.today) : null;
+        contributions.push({ type: 'habit', id: h.id, title: h.title, weight: 1, fraction: st?.consistency ?? null });
+      }
       for (const t of goalTasks(goal, data.tasks)) {
         if (t.status === 'cancelled' || t.status === 'skipped') continue;
         contributions.push({ type: 'task', id: t.id, title: t.title, weight: 1, fraction: t.status === 'done' ? 1 : 0 });
@@ -154,7 +171,7 @@ export function goalProgress(goal: Goal, data: GoalData, tz: string): GoalProgre
         const f = measurable.reduce((s, c) => s + c.weight * c.fraction!, 0) / w;
         return {
           fraction: f, label: pct(f), contributions,
-          formula: 'Media ponderată a contribuțiilor: Σ (pondere × progres) ÷ Σ ponderi. Proiectele vin cu progresul lor; o sarcină legată valorează 0% sau 100%, cu pondere 1.' +
+          formula: 'Media ponderată a contribuțiilor: Σ (pondere × progres) ÷ Σ ponderi. Proiectele vin cu progresul lor; un obicei legat contribuie cu consecvența lui; o sarcină legată valorează 0% sau 100%, cu pondere 1.' +
             (contributions.length > measurable.length ? ' Proiectele fără date încă nu intră în calcul.' : ''),
         };
       }

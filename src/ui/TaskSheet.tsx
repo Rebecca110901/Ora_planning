@@ -19,6 +19,7 @@ import { DateOverlay, TimeField } from './pickers';
 import { FocusBar, MoveSheet } from './QuickSheets';
 import { activeSession, startFocus } from '@/domain/focus';
 import { dependencyViolation } from '@/domain/projects';
+import { RoutineSteps } from './habitsUi';
 import { categoryColor, colors, fonts, hairline, maxContentWidth, radius, space } from './theme';
 
 type OpenArgs = { task: Task } | { date: LocalDate; startTime?: string | null };
@@ -213,6 +214,12 @@ function Sheet({ args, onClose, notify }: { args: OpenArgs; onClose: () => void;
           </View>
 
           <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: space.lg }}>
+            {existing?.routineId && existing.occurrenceKey && store.get('routines', existing.routineId) ? (
+              <View style={[styles.recBox, { marginBottom: space.sm }]}>
+                <T v="meta" style={{ marginBottom: space.xs }}>Pașii rutinei</T>
+                <RoutineSteps r={store.get('routines', existing.routineId)!} date={existing.occurrenceKey} />
+              </View>
+            ) : null}
             {rec ? (
               <View style={styles.recBox}>
                 <T v="label" style={{ color: colors.ink }}>Se repetă {describeRule(rec.rule, rec.until)}.</T>

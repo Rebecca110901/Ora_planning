@@ -20,6 +20,10 @@ import {
 } from '../projects';
 import { createGoal, goalProgress, linkToGoal, MEASURE_LABEL, setGoalCurrent, setGoalStatus, toggleCheckpoint, updateGoal, validateGoal, type GoalDraft } from '../goals';
 import { dayIndicators } from '../today';
+import {
+  addToHabit, confirmSuccess, createHabit, createRoutine, DAY_STATE_LABEL, dayState, habitStats, markMissed, routineMinutes, setHabitValue,
+  todayValue, toggleHabit, validateHabit, type HabitDraft,
+} from '../habits';
 import type { GoalMeasure } from '../types';
 
 export interface ToolEnv {
@@ -271,6 +275,59 @@ export const TOOL_DEFS = [
         link_project_id: { type: 'string' },
       },
       required: ['goal_id'],
+    },
+  },
+  {
+    name: 'get_habits',
+    description: 'Obiceiurile și rutinele: id, tip, frecvență, starea pentru ziua dată (realizat/parțial/neînregistrat/pauză…), valoarea, consecvența și seria.',
+    input_schema: { type: 'object', properties: { date: { type: 'string', description: 'YYYY-MM-DD (implicit azi)' } } },
+  },
+  {
+    name: 'log_habit',
+    description: 'Înregistrează un obicei când utilizatoarea spune că l-a făcut (azi sau într-o zi trecută). action: done (bifă), add (adaugă value la cantitate/durată, ex. 500 ml), set (corectează valoarea), success (zi reușită la renunțare/limitare), missed (nerealizat). Nu presupui nimic ce nu a spus.',
+    input_schema: {
+      type: 'object',
+      properties: {
+        habit_id: { type: 'string' },
+        date: { type: 'string', description: 'YYYY-MM-DD (implicit azi)' },
+        action: { type: 'string', enum: ['done', 'add', 'set', 'success', 'missed'] },
+        value: { type: 'number' },
+      },
+      required: ['habit_id', 'action'],
+    },
+  },
+  {
+    name: 'create_habit',
+    description: 'Creează un obicei. type: check | quantity (target + unit, ex. 2000 ml) | duration (target în minute) | frequency (times_per_week) | limit (target = maxim) | quit. weekdays (0=duminică..6) pentru anumite zile. reminder_times HH:MM opțional. Cere confirmare.',
+    input_schema: {
+      type: 'object',
+      properties: {
+        title: { type: 'string' },
+        type: { type: 'string', enum: ['check', 'quantity', 'duration', 'frequency', 'limit', 'quit'] },
+        target: { type: 'number' },
+        unit: { type: 'string' },
+        quick_add: { type: 'number' },
+        times_per_week: { type: 'integer', minimum: 1, maximum: 7 },
+        weekdays: { type: 'array', items: { type: 'integer', minimum: 0, maximum: 6 } },
+        reminder_times: { type: 'array', items: { type: 'string' } },
+        goal_id: { type: 'string' },
+      },
+      required: ['title', 'type'],
+    },
+  },
+  {
+    name: 'create_routine',
+    description: 'Creează o rutină cu pași (titlu + minute). Cu start_time apare în planner ca un singur bloc, în zilele din weekdays (implicit zilnic). Verifică întâi ziua cu get_day ca să nu suprapui. Cere confirmare.',
+    input_schema: {
+      type: 'object',
+      properties: {
+        title: { type: 'string' },
+        time_of_day: { type: 'string', enum: ['morning', 'evening', 'custom'] },
+        steps: { type: 'array', items: { type: 'object', properties: { title: { type: 'string' }, minutes: { type: 'integer', minimum: 0, maximum: 240 } }, required: ['title', 'minutes'] } },
+        start_time: { type: 'string', description: 'HH:MM (opțional)' },
+        weekdays: { type: 'array', items: { type: 'integer', minimum: 0, maximum: 6 } },
+      },
+      required: ['title', 'steps'],
     },
   },
 ] as const;
@@ -634,6 +691,74 @@ export async function runTool(name: string, input: Record<string, unknown>, env:
         if (proj) await linkToGoal(store, store.get('goals', g.id)!, 'project', proj.id, 1, 'milo');
         return { status: 'done', result: 'ok', actionId: (e as { id?: string } | undefined)?.id ?? store.history(1)[0]?.id, summary };
       }
+      case 'get_habits': {
+        requireAccess(store, 'habits');
+        const date = input.date ? checkDate(input.date, 'date') : toLocalDate(now, tz);
+        return { status: 'done', result: describeHabits(store, date, profile, now), summary: '' };
+      }
+      case 'log_habit': {
+        requireAccess(store, 'habits');
+        const h = store.get('habits', String(input.habit_id));
+        if (!h || h.deletedAt) throw new Error('Obiceiul nu există (verifică id-ul cu get_habits).');
+        const today = toLocalDate(now, tz);
+        const date = input.date ? checkDate(input.date, 'date') : today;
+        if (date > today) throw new Error('Nu se înregistrează zile din viitor.');
+        const action = String(input.action);
+        const v = input.value != null ? Number(input.value) : NaN;
+        let e;
+        let what = '';
+        if (action === 'add') {
+          if (!Number.isFinite(v)) throw new Error('value lipsește.');
+          e = await addToHabit(store, h, date, v, 'milo'); what = `+${v}${h.unit ? ' ' + h.unit : ''}`;
+        } else if (action === 'set') {
+          if (!Number.isFinite(v)) throw new Error('value lipsește.');
+          e = await setHabitValue(store, h, date, v, 'milo'); what = `${v}${h.unit ? ' ' + h.unit : ''}`;
+        } else if (action === 'success') {
+          e = await confirmSuccess(store, h, date, 'milo'); what = 'zi reușită';
+        } else if (action === 'missed') {
+          e = await markMissed(store, h, date, 'milo'); what = 'nerealizat';
+        } else {
+          if (h.type === 'quantity' || h.type === 'duration') {
+            if (!h.target) throw new Error('Obiceiul nu are țintă.');
+            e = await setHabitValue(store, h, date, Math.max(h.target, store.all('habitLogs').find((l) => l.habitId === h.id && l.date === date && !l.deletedAt)?.value ?? 0), 'milo');
+          } else if (dayState(h, date, store.all('habitLogs'), today) === 'done') {
+            return { status: 'done', result: 'Era deja bifat.', summary: '' };
+          } else e = await toggleHabit(store, h, date, 'milo');
+          what = 'realizat';
+        }
+        return { status: 'done', result: describeHabits(store, date, profile, now), actionId: e?.id, summary: `${h.title}: ${what}${date !== today ? ` (${date})` : ''}.` };
+      }
+      case 'create_habit': {
+        requireAccess(store, 'habits');
+        const type = String(input.type) as HabitDraft['type'];
+        const weekdays = Array.isArray(input.weekdays) ? input.weekdays.map(Number).filter((n) => n >= 0 && n <= 6) : [];
+        const times = Array.isArray(input.reminder_times) ? input.reminder_times.map((t) => checkTime(t)) : [];
+        const d: HabitDraft = {
+          title: str(input.title) ?? '', type, color: 'sea', icon: ({ quantity: 'droplet', duration: 'book', frequency: 'dumbbell', limit: 'coffee', quit: 'ban' } as Record<string, string>)[type] ?? 'sparkles',
+          target: input.target != null ? Number(input.target) : null, unit: str(input.unit) ?? (type === 'duration' ? 'min' : null),
+          quickAdd: input.quick_add != null ? Number(input.quick_add) : type === 'quantity' ? 250 : type === 'duration' ? 5 : null,
+          frequency: type === 'frequency' ? { kind: 'per_week', times: Number(input.times_per_week ?? 3) } : weekdays.length ? { kind: 'weekdays', days: weekdays } : { kind: 'daily' },
+          reminderTimes: times, goalId: str(input.goal_id) ?? null,
+        };
+        const err = validateHabit(d);
+        if (err) throw new Error(err);
+        const summary = `Creez obiceiul „${d.title}” (${type}${d.target ? `, țintă ${d.target}${d.unit ? ' ' + d.unit : ''}` : ''}${times.length ? `, remindere ${times.join(', ')}` : ''}).`;
+        if (!confirmed) return { status: 'needs_confirmation', summary, reason: 'habit' };
+        const h = await createHabit(store, d, toLocalDate(now, tz), 'milo');
+        return { status: 'done', result: { habit_id: h.id }, actionId: store.history(1)[0]?.id, summary };
+      }
+      case 'create_routine': {
+        requireAccess(store, 'habits');
+        const steps = (Array.isArray(input.steps) ? input.steps as Record<string, unknown>[] : []).map((x) => ({ title: str(x.title) ?? '', minutes: Number(x.minutes ?? 5) }));
+        const startTime = input.start_time ? checkTime(input.start_time) : null;
+        const weekdays = Array.isArray(input.weekdays) && input.weekdays.length ? input.weekdays.map(Number) : [0, 1, 2, 3, 4, 5, 6];
+        const draft = { title: str(input.title) ?? '', timeOfDay: (['morning', 'evening', 'custom'].includes(String(input.time_of_day)) ? input.time_of_day : 'custom') as 'morning', steps, startTime, weekdays };
+        const total = routineMinutes(draft as never);
+        const summary = `Creez rutina „${draft.title}”: ${steps.map((x) => `${x.title} (${x.minutes} min)`).join(', ')} — ${total} min${startTime ? `, în planner la ${startTime}` : ''}.`;
+        if (!confirmed) return { status: 'needs_confirmation', summary, reason: 'routine' };
+        const r = await createRoutine(store, draft, toLocalDate(now, tz), tz, 'milo');
+        return { status: 'done', result: { routine_id: r.id }, actionId: store.history(1)[0]?.id, summary };
+      }
       default:
         return { status: 'error', message: `Instrument necunoscut: ${name}` };
     }
@@ -644,12 +769,12 @@ export async function runTool(name: string, input: Record<string, unknown>, env:
 
 /* ---------- Proiecte și obiective ---------- */
 
-function requireAccess(store: Store, module: 'projects' | 'goals') {
+function requireAccess(store: Store, module: 'projects' | 'goals' | 'habits') {
   const p = store.all('permissions')[0];
-  if (p && p.aiAccess[module] === false) throw new Error(`Utilizatoarea nu ți-a dat acces la ${module === 'projects' ? 'proiecte' : 'obiective'}.`);
+  if (p && p.aiAccess[module] === false) throw new Error(`Utilizatoarea nu ți-a dat acces la ${({ projects: 'proiecte', goals: 'obiective', habits: 'obiceiuri' })[module]}.`);
 }
 
-function hasAccess(store: Store, module: 'projects' | 'goals') {
+function hasAccess(store: Store, module: 'projects' | 'goals' | 'habits') {
   return store.all('permissions')[0]?.aiAccess[module] !== false;
 }
 
@@ -703,7 +828,7 @@ export function describeProject(store: Store, id: ID, profile: UserProfile, now:
 
 export function describeGoal(store: Store, id: ID, tz: string): string {
   const g = store.get('goals', id)!;
-  const data = { links: store.all('goalLinks'), projects: store.all('projects'), milestones: store.all('milestones'), tasks: store.all('tasks') };
+  const data = { links: store.all('goalLinks'), projects: store.all('projects'), milestones: store.all('milestones'), tasks: store.all('tasks'), habits: store.all('habits'), habitLogs: store.all('habitLogs'), today: toLocalDate(new Date(), tz) };
   const pr = goalProgress(g, data, tz);
   return [
     `OBIECTIV [${g.id}] „${g.title}” · ${g.category} · perioadă ${g.period}${g.periodStart ? ` (${g.periodStart}–${g.periodEnd})` : ''} · status=${g.status} · măsură ${g.measure}${g.target != null ? ` · țintă ${g.target}${g.unit ? ' ' + g.unit : ''}` : ''}`,
@@ -712,6 +837,21 @@ export function describeGoal(store: Store, id: ID, tz: string): string {
     ...(g.checkpoints ?? []).map((c) => `  etapă [${c.id}] „${c.title}” · ${c.done ? 'atinsă' : 'neatinsă'}`),
     ...(g.reviews ?? []).slice(-3).map((r) => `  revizuire ${r.date}: intenție „${r.intention}” → rezultat „${r.result}”`),
   ].join('\n');
+}
+
+export function describeHabits(store: Store, date: LocalDate, profile: UserProfile, now: Date): string {
+  const today = toLocalDate(now, profile.timezone);
+  const logs = store.all('habitLogs');
+  const hs = store.all('habits').filter((h) => !h.deletedAt && !h.archived);
+  const lines = hs.map((h) => {
+    const st = dayState(h, date, logs, today);
+    const tv = todayValue(h, logs, date);
+    const stats = habitStats(h, logs, today, profile.weekStartsOn, 30);
+    const freq = h.frequency.kind === 'per_week' ? `${h.frequency.times}×/săpt.` : h.frequency.kind === 'weekdays' ? `zilele ${h.frequency.days.join(',')}` : 'zilnic';
+    return `  [${h.id}] „${h.title}” · ${h.type} · ${freq} · ${date}: ${DAY_STATE_LABEL[st]}${tv.label ? ` (${tv.label})` : ''} · consecvență 30z ${stats.consistency == null ? 'fără date' : Math.round(stats.consistency * 100) + '%'} · serie ${stats.streak} ${stats.streakUnit}${h.reminderTimes?.length ? ` · remindere ${h.reminderTimes.join(',')}` : ''}`;
+  });
+  const rs = store.all('routines').filter((r) => !r.deletedAt && !r.archived).map((r) => `  RUTINĂ [${r.id}] „${r.title}” · ${r.steps.length} pași, ${routineMinutes(r)} min${r.startTime ? ` · în planner la ${r.startTime}` : ''}`);
+  return [`OBICEIURI (${date}):`, ...(lines.length ? lines : ['  niciunul']), ...rs].join('\n');
 }
 
 function plansContext(store: Store, profile: UserProfile, now: Date): string {
@@ -730,10 +870,16 @@ function plansContext(store: Store, profile: UserProfile, now: Date): string {
   if (hasAccess(store, 'goals')) {
     const gs = store.all('goals').filter((g) => !g.deletedAt && (g.status === 'active' || g.status === 'paused'));
     if (gs.length) {
-      const data = { links: store.all('goalLinks'), projects: store.all('projects'), milestones: store.all('milestones'), tasks: store.all('tasks') };
+      const data = { links: store.all('goalLinks'), projects: store.all('projects'), milestones: store.all('milestones'), tasks: store.all('tasks'), habits: store.all('habits'), habitLogs: store.all('habitLogs'), today: toLocalDate(new Date(), tz) };
       out.push('OBIECTIVE (detalii cu get_goal):');
       for (const g of gs.slice(0, 15)) out.push(`  [${g.id}] „${g.title}” · ${g.category} · ${goalProgress(g, data, tz).label}`);
     }
+  }
+  if (hasAccess(store, 'habits') && store.all('habits').some((h) => !h.deletedAt && !h.archived)) {
+    const today = toLocalDate(now, tz);
+    const logs = store.all('habitLogs');
+    const hs = store.all('habits').filter((h) => !h.deletedAt && !h.archived);
+    out.push(`OBICEIURI AZI (detalii cu get_habits): ${hs.map((h) => `[${h.id}] ${h.title}: ${DAY_STATE_LABEL[dayState(h, today, logs, today)]}`).join('; ')}`);
   }
   return out.join('\n');
 }

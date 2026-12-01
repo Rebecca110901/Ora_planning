@@ -41,6 +41,8 @@ export function planNotifications(opts: {
   profile: UserProfile;
   now: Date;
   days?: number;
+  /** Remindere de obiceiuri/rutine, deja filtrate (nu includ ce e realizat sau pe pauză). */
+  habitReminders?: { key: string; date: LocalDate; time: LocalTime; title: string; body: string; url: string }[];
 }): PlannedNotification[] {
   const { tasks, categories, rituals, permissions, profile, now } = opts;
   const tz = profile.timezone;
@@ -152,6 +154,10 @@ export function planNotifications(opts: {
     const before = out.length;
     push(p);
     if (out.length > before) perDay.set(d, n + 1);
+  }
+
+  for (const r of opts.habitReminders ?? []) {
+    push({ key: r.key, fireAt: localToInstant(r.date, r.time, tz).toISOString(), title: r.title, body: r.body, url: r.url, kind: 'reminder' });
   }
 
   // deduplicare după cheie, ordonat cronologic
