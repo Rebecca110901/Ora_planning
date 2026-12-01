@@ -186,13 +186,13 @@ export function MonthView({ year, month, weekStartsOn, today, selected, onSelect
         <View style={styles.legendItem}><TriangleAlert size={12} color={colors.warning} strokeWidth={2} /><T v="label" style={{ fontSize: 12 }}>suprapunere</T></View>
       </View>
 
-      <T v="heading" style={{ marginTop: space.xl, marginBottom: space.sm }}>{weekdayName(selected)}, {parts(selected).d}</T>
+      <T v="heading" style={{ marginTop: space.lg, marginBottom: space.xs, fontSize: 22, lineHeight: 26 }}>{weekdayName(selected)}, {parts(selected).d}</T>
       {selItems.length === 0 ? <T v="label" style={{ fontStyle: 'italic' }}>Nimic planificat.</T> : null}
       {selItems.map((t) => (
         <Pressable key={t.id} onPress={() => onPress(t)} accessibilityRole="button" style={styles.selRow}>
           <T style={styles.selTime}>{t.start ? hhmm(t.start, tz) : '—'}</T>
           <View style={[styles.dot, { backgroundColor: categoryColor(categories.find((c) => c.id === t.categoryId)?.color) }]} />
-          <T v="itemTitle" style={[{ flex: 1 }, t.status === 'done' && { color: colors.muted, textDecorationLine: 'line-through' }]} numberOfLines={1}>{t.title}</T>
+          <T v="itemTitle" style={[{ flex: 1, fontSize: 18, lineHeight: 22 }, t.status === 'done' && { color: colors.muted, textDecorationLine: 'line-through' }]} numberOfLines={1}>{t.title}</T>
         </Pressable>
       ))}
       {deadlinesOn(selected).map((t) => (
@@ -222,17 +222,17 @@ const styles = StyleSheet.create({
   wTitle: { fontFamily: fonts.sansMedium, fontSize: 11, lineHeight: 13, color: colors.ink },
 
   mRow: { flexDirection: 'row' },
-  mHead: { flex: 1, textAlign: 'center', paddingVertical: space.sm },
-  mCell: { flex: 1, aspectRatio: 0.9, alignItems: 'center', paddingTop: 6, borderRadius: radius.sm, margin: 1 },
+  mHead: { flex: 1, textAlign: 'center', paddingVertical: space.xs },
+  mCell: { flex: 1, height: 44, alignItems: 'center', paddingTop: 3, borderRadius: radius.sm, margin: 1 },
   mSel: { backgroundColor: colors.primary },
-  mNum: { ...lining, fontFamily: fonts.serifItalic, fontSize: 20, lineHeight: 24, color: colors.ink },
-  mDots: { flexDirection: 'row', gap: 3, marginTop: 4, alignItems: 'center' },
-  mDot: { width: 5, height: 5, borderRadius: 3 },
+  mNum: { ...lining, fontFamily: fonts.serifItalic, fontSize: 17, lineHeight: 20, color: colors.ink },
+  mDots: { flexDirection: 'row', gap: 2, marginTop: 3, alignItems: 'center' },
+  mDot: { width: 4, height: 4, borderRadius: 2 },
   mMore: { fontSize: 10, color: colors.muted, lineHeight: 10 },
-  mDeadline: { position: 'absolute', top: 5, right: 5, width: 7, height: 7, borderRadius: 4, borderWidth: 1.5, borderColor: colors.warning },
-  mConflict: { position: 'absolute', bottom: 4, right: 4 },
-  legend: { flexDirection: 'row', gap: space.lg, marginTop: space.md, flexWrap: 'wrap' },
+  mDeadline: { position: 'absolute', top: 4, right: 4, width: 6, height: 6, borderRadius: 4, borderWidth: 1.5, borderColor: colors.warning },
+  mConflict: { position: 'absolute', bottom: 2, right: 3 },
+  legend: { flexDirection: 'row', gap: space.lg, marginTop: space.sm, flexWrap: 'wrap' },
   legendItem: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  selRow: { flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 52, borderBottomWidth: 1, borderBottomColor: colors.divider },
-  selTime: { ...lining, width: 52, fontFamily: fonts.serifItalic, fontSize: 18, color: colors.ink },
+  selRow: { flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 44, borderBottomWidth: 1, borderBottomColor: colors.divider },
+  selTime: { ...lining, width: 48, fontFamily: fonts.serifItalic, fontSize: 16, color: colors.ink },
 });
