@@ -1,0 +1,78 @@
+import { beforeEach, describe, expect, it } from 'vitest';
+import { MemoryAdapter } from '@/data/adapters/memory';
+import { ensureDefaults } from '@/data/defaults';
+import { Store } from '@/data/store';
+import { buildContext, runTool } from './tools';
+
+const TZ = 'Europe/Bucharest';
+const NOW = new Date('2026-12-01T09:00:00Z');
+let store: Store;
+beforeEach(async () => {
+  store = new Store(new MemoryAdapter());
+  await store.init();
+  await ensureDefaults(store);
+  const p = store.all('profile')[0];
+  await store.commit({ actor: 'system', kind: 'x', description: 'x', ops: [{ type: 'patch', collection: 'profile', id: p.id, changes: { timezone: TZ } }] });
+});
+const env = () => ({ store, profile: store.all('profile')[0], now: NOW });
+
+const plan = {
+  title: 'Concurs', deadline: '2026-12-20',
+  milestones: [
+    { title: 'Legislație', tasks: [{ title: 'Legea 672', estimated_minutes: 120 }, { title: 'Norme', estimated_minutes: 90, sequential: true }] },
+    { title: 'Simulări', depends_on_previous: true, tasks: [{ title: 'Test 1', estimated_minutes: 60 }] },
+  ],
+};
+
+describe('unelte proiecte', () => {
+  it('planul cere confirmare, raportează încadrarea și apoi creează totul', async () => {
+    const r = await runTool('create_project_plan', plan, env());
+    expect(r.status).toBe('needs_confirmation');
+    expect((r as { summary: string }).summary).toMatch(/2 etape.*3 sarcini/);
+    expect((r as { summary: string }).summary).toMatch(/timp liber până la termen/);
+    expect(store.all('projects')).toHaveLength(0);
+    const ok = await runTool('create_project_plan', plan, env(), true);
+    expect(ok.status).toBe('done');
+    expect(store.all('tasks').filter((t) => t.projectId)).toHaveLength(3);
+    expect(buildContext(store, store.all('profile')[0], NOW)).toMatch(/PROIECTE[\s\S]*Concurs/);
+  });
+
+  it('move_task refuză programarea înaintea dependenței', async () => {
+    await runTool('create_project_plan', plan, env(), true);
+    const norme = store.all('tasks').find((t) => t.title === 'Norme')!;
+    const r = await runTool('move_task', { task_id: norme.id, date: '2026-12-02', start_time: '10:00' }, env());
+    expect(r).toMatchObject({ status: 'error' });
+    expect((r as { message: string }).message).toMatch(/depinde de „Legea 672”/);
+  });
+
+  it('termenul proiectului nu se schimbă fără confirmare', async () => {
+    await runTool('create_project_plan', plan, env(), true);
+    const p = store.all('projects')[0];
+    expect((await runTool('update_project', { project_id: p.id, deadline: '2027-01-10' }, env())).status).toBe('needs_confirmation');
+    expect(store.get('projects', p.id)!.deadline).toBe('2026-12-20');
+    expect((await runTool('update_project', { project_id: p.id, purpose: 'Postul' }, env())).status).toBe('done');
+  });
+
+  it('plan imposibil e semnalat', async () => {
+    const r = await runTool('create_project_plan', { title: 'Mare', deadline: '2026-12-02', milestones: [{ title: 'Tot', tasks: Array.from({ length: 30 }, (_, i) => ({ title: `T${i}`, estimated_minutes: 120 })) }] }, env());
+    expect((r as { summary: string }).summary).toMatch(/ATENȚIE: efortul estimat/);
+  });
+
+  it('respectă lipsa accesului la proiecte', async () => {
+    const perm = store.all('permissions')[0];
+    await store.commit({ actor: 'user', kind: 'x', description: 'x', ops: [{ type: 'patch', collection: 'permissions', id: perm.id, changes: { aiAccess: { ...perm.aiAccess, projects: false } } }] });
+    expect(await runTool('create_project_plan', plan, env(), true)).toMatchObject({ status: 'error' });
+  });
+});
+
+describe('unelte obiective', () => {
+  it('progresul raportat se salvează; ținta cere confirmare', async () => {
+    const c = await runTool('create_goal', { title: 'Fond de urgență', category: 'Finanțe', period: 'year', measure: 'savings', target: 10000 }, env(), true);
+    const id = (c as { result: { goal_id: string } }).result.goal_id;
+    expect((await runTool('update_goal', { goal_id: id, current: 2000 }, env())).status).toBe('done');
+    expect(store.get('goals', id)!.current).toBe(2000);
+    expect((await runTool('update_goal', { goal_id: id, target: 20000 }, env())).status).toBe('needs_confirmation');
+    expect(store.get('goals', id)!.target).toBe(10000);
+    expect(((await runTool('get_goal', { goal_id: id }, env())) as { result: string }).result).toMatch(/2\.000 din 10\.000/);
+  });
+});

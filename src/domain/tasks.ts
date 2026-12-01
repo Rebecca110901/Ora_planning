@@ -19,6 +19,9 @@ export interface TaskDraft {
   startTime?: LocalTime | null;
   durationMinutes?: number | null;
   deadline?: LocalDate | null;
+  /** Legături opționale (doar dacă sunt prezente în draft se scriu). */
+  projectId?: ID | null;
+  goalIds?: ID[];
 }
 
 export type DraftErrors = Partial<Record<keyof TaskDraft, string>>;
@@ -70,6 +73,8 @@ export function draftToFields(d: TaskDraft, tz: string): Partial<Task> {
     allDayDate: scheduled ? null : d.date,
     estimatedMinutes: d.durationMinutes ?? null,
     deadline: d.deadline ? localToInstant(d.deadline, '23:59', tz).toISOString() : null,
+    ...('projectId' in d ? { projectId: d.projectId ?? null } : {}),
+    ...('goalIds' in d ? { goalIds: d.goalIds ?? [] } : {}),
   };
 }
 
@@ -85,6 +90,8 @@ export function taskToDraft(t: Task, tz: string): TaskDraft {
     startTime: t.start ? toLocalTime(t.start, tz) : null,
     durationMinutes: t.start && t.end ? Math.round((Date.parse(t.end) - Date.parse(t.start)) / 60000) : (t.estimatedMinutes ?? null),
     deadline: t.deadline ? toLocalDate(t.deadline, tz) : null,
+    projectId: t.projectId ?? null,
+    goalIds: t.goalIds ?? [],
   };
 }
 
@@ -122,6 +129,8 @@ export async function updateTask(store: Store, t: Task, d: TaskDraft, tz: string
   const errors = validateDraft(d);
   if (Object.keys(errors).length) throw new ValidationError(errors);
   const fields = draftToFields(d, tz);
+  // Mutată în alt proiect → nu mai aparține etapei vechi.
+  if (fields.projectId !== undefined && fields.projectId !== (t.projectId ?? null)) fields.milestoneId = null;
   // Statusul „planificat/neprogramat” urmează existența orei; restul statusurilor se păstrează.
   const status: Task['status'] =
     t.status === 'planned' || t.status === 'unscheduled' || t.status === 'postponed'

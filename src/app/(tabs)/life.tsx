@@ -9,17 +9,28 @@ import { GROUP_TITLES, MODULES, type ModuleInfo } from '@/domain/modules';
 import type { ModuleId } from '@/domain/types';
 import { EditorialHeader, ListRow, Screen, T } from '@/ui/components';
 import { colors, space } from '@/ui/theme';
+import { longDate } from '@/ui/format';
 
 const ICON: Record<ModuleId, React.ComponentType<{ size: number; color: string; strokeWidth: number }>> = {
   projects: FolderOpen, goals: Target, finance: Wallet, kitchen: UtensilsCrossed, shopping: ShoppingBag,
   habits: Sprout, cycle: Flower2, notes: BookOpen, inbox: Inbox,
 };
 
+/** Modulele construite au ecran propriu; celelalte încă afișează pagina „în curând”. */
+const ROUTES: Partial<Record<ModuleId, '/projects' | '/goals'>> = { projects: '/projects', goals: '/goals' };
+
 export default function LifeScreen() {
   const profile = useProfile();
+  const projects = useCollection('projects').filter((p) => !p.deletedAt && p.status === 'active');
+  const goals = useCollection('goals').filter((g) => !g.deletedAt && g.status === 'active');
+  const nextDeadline = projects.map((p) => p.deadline).filter((d): d is string => !!d).sort()[0];
+  const live: Partial<Record<ModuleId, string>> = {
+    projects: projects.length ? `${projects.length} ${projects.length === 1 ? 'proiect activ' : 'proiecte active'}${nextDeadline ? ` · următorul termen ${longDate(nextDeadline)}` : ''}` : 'Niciun proiect activ',
+    goals: goals.length ? `${goals.length} ${goals.length === 1 ? 'obiectiv' : 'obiective'} în desfășurare` : 'Niciun obiectiv încă',
+  };
   const counts: Record<ModuleId, number> = {
-    projects: useCollection('projects').filter((p) => p.status === 'active').length,
-    goals: useCollection('goals').filter((g) => g.status === 'active').length,
+    projects: projects.length,
+    goals: goals.length,
     finance: useCollection('transactions').length,
     kitchen: useCollection('recipes').length,
     shopping: useCollection('shoppingItems').filter((i) => !i.checked).length,
@@ -49,8 +60,8 @@ export default function LifeScreen() {
                   key={m.id}
                   icon={<Icon size={22} color={colors.ink} strokeWidth={1.4} />}
                   title={m.title}
-                  summary={summary(m, counts[m.id])}
-                  onPress={() => router.push({ pathname: '/module/[id]', params: { id: m.id } })}
+                  summary={live[m.id] ?? summary(m, counts[m.id])}
+                  onPress={() => (ROUTES[m.id] ? router.push(ROUTES[m.id]!) : router.push({ pathname: '/module/[id]', params: { id: m.id } }))}
                 />
               );
             })}

@@ -14,6 +14,13 @@ import { tasksForDay } from '../today';
 import type { AutonomyLevel, Category, ID, LocalDate, MemoryItem, RepeatRule, Task, UserProfile } from '../types';
 import { activeMemories, forget, memoryContext, remember } from '../memory';
 import { tasksWithOccurrences } from '../recurrence';
+import {
+  addProjectTask, blockersFor, computeProgress, createProjectPlan, dependencyViolation, nextStep, projectHealth, projectMilestones,
+  projectTasks, setProjectStatus, taskEffort, updateProject, validateProject, type ProjectPlan,
+} from '../projects';
+import { createGoal, goalProgress, linkToGoal, MEASURE_LABEL, setGoalCurrent, setGoalStatus, toggleCheckpoint, updateGoal, validateGoal, type GoalDraft } from '../goals';
+import { dayIndicators } from '../today';
+import type { GoalMeasure } from '../types';
 
 export interface ToolEnv {
   store: Store;
@@ -152,6 +159,119 @@ export const TOOL_DEFS = [
     name: 'forget',
     description: 'Șterge o amintire când utilizatoarea cere „uită asta”, „nu mai ține cont” sau când informația nu mai e adevărată.',
     input_schema: { type: 'object', properties: { memory_id: { type: 'string' } }, required: ['memory_id'] },
+  },
+  {
+    name: 'get_project',
+    description: 'Detaliile unui proiect: etape (cu ponderi, date, dependențe), sarcini (id, efort estimat, status, programare, ce le blochează), progres, sănătate (planificat vs efectiv, capacitate până la termen), riscuri și următorul pas.',
+    input_schema: { type: 'object', properties: { project_id: { type: 'string' } }, required: ['project_id'] },
+  },
+  {
+    name: 'create_project_plan',
+    description: 'Creează un proiect complet: etape (cu pondere și dată) și sarcini cu efort estimat. Folosește-l când utilizatoarea vrea să spargi un obiectiv/proiect în pași. Sarcinile se creează neprogramate; apoi le poți programa cu move_task, verificând ziua. Cere întotdeauna confirmare și raportează dacă efortul total încape până la termen.',
+    input_schema: {
+      type: 'object',
+      properties: {
+        title: { type: 'string' },
+        purpose: { type: 'string' },
+        start_date: { type: 'string', description: 'YYYY-MM-DD' },
+        deadline: { type: 'string', description: 'YYYY-MM-DD (opțional)' },
+        category_id: { type: 'string' },
+        goal_id: { type: 'string', description: 'Opțional: obiectivul la care contribuie' },
+        milestones: {
+          type: 'array',
+          items: {
+            type: 'object',
+            properties: {
+              title: { type: 'string' },
+              due_date: { type: 'string', description: 'YYYY-MM-DD' },
+              weight: { type: 'number', description: 'Importanța relativă (implicit 1)' },
+              depends_on_previous: { type: 'boolean', description: 'Începe doar după etapa anterioară' },
+              tasks: {
+                type: 'array',
+                items: {
+                  type: 'object',
+                  properties: {
+                    title: { type: 'string' },
+                    estimated_minutes: { type: 'integer', minimum: 5, maximum: 1440 },
+                    sequential: { type: 'boolean', description: 'Depinde de sarcina anterioară din aceeași etapă' },
+                  },
+                  required: ['title'],
+                },
+              },
+            },
+            required: ['title', 'tasks'],
+          },
+        },
+      },
+      required: ['title', 'milestones'],
+    },
+  },
+  {
+    name: 'add_project_task',
+    description: 'Adaugă o sarcină neprogramată într-un proiect existent (opțional într-o etapă și cu dependențe). Pentru a o programa, folosește apoi move_task.',
+    input_schema: {
+      type: 'object',
+      properties: {
+        project_id: { type: 'string' },
+        title: { type: 'string' },
+        milestone_id: { type: 'string' },
+        estimated_minutes: { type: 'integer', minimum: 5, maximum: 1440 },
+        depends_on: { type: 'array', items: { type: 'string' }, description: 'id-uri de sarcini' },
+      },
+      required: ['project_id', 'title'],
+    },
+  },
+  {
+    name: 'update_project',
+    description: 'Modifică un proiect: titlu, scop, termen sau status (active | paused | done | archived | abandoned). Termenul și statusul cer confirmare; nu muți niciodată un termen fără acordul ei.',
+    input_schema: {
+      type: 'object',
+      properties: {
+        project_id: { type: 'string' },
+        title: { type: 'string' },
+        purpose: { type: 'string' },
+        deadline: { type: 'string', description: 'YYYY-MM-DD; șir gol = fără termen' },
+        status: { type: 'string', enum: ['active', 'paused', 'done', 'archived', 'abandoned'] },
+      },
+      required: ['project_id'],
+    },
+  },
+  {
+    name: 'get_goal',
+    description: 'Detaliile unui obiectiv: măsură, țintă, progres și formula, proiecte legate, etape, revizuiri.',
+    input_schema: { type: 'object', properties: { goal_id: { type: 'string' } }, required: ['goal_id'] },
+  },
+  {
+    name: 'create_goal',
+    description: 'Creează un obiectiv. measure: percent | savings (cu target în RON) | milestones | frequency (cu target = de câte ori) | qualitative. period: year | quarter | month | ongoing. Cere confirmare.',
+    input_schema: {
+      type: 'object',
+      properties: {
+        title: { type: 'string' },
+        description: { type: 'string' },
+        category: { type: 'string', description: 'Carieră, Finanțe, Dezvoltare, Sănătate, Viață personală, Relații, Casă, Altele' },
+        period: { type: 'string', enum: ['year', 'quarter', 'month', 'ongoing'] },
+        measure: { type: 'string', enum: ['percent', 'savings', 'milestones', 'frequency', 'qualitative'] },
+        target: { type: 'number' },
+      },
+      required: ['title', 'category', 'period', 'measure'],
+    },
+  },
+  {
+    name: 'update_goal',
+    description: 'Actualizează un obiectiv: current (progresul raportat de ea: procent, sumă economisită sau număr de ori), checkpoint_id (bifează/debifează o etapă), target sau status. Schimbarea țintei sau a statusului cere confirmare. link_project_id leagă un proiect de obiectiv (cere confirmare).',
+    input_schema: {
+      type: 'object',
+      properties: {
+        goal_id: { type: 'string' },
+        current: { type: 'number' },
+        checkpoint_id: { type: 'string' },
+        target: { type: 'number' },
+        status: { type: 'string', enum: ['active', 'paused', 'done', 'archived', 'abandoned'] },
+        link_project_id: { type: 'string' },
+      },
+      required: ['goal_id'],
+    },
   },
 ] as const;
 
@@ -300,6 +420,8 @@ export async function runTool(name: string, input: Record<string, unknown>, env:
         const date = checkDate(input.date, 'date');
         const time = checkTime(input.start_time);
         const minutes = t.start && t.end ? Math.round((Date.parse(t.end) - Date.parse(t.start)) / 60000) : (t.estimatedMinutes ?? 60);
+        const dep = t.projectId ? dependencyViolation(t, localToInstant(date, time, tz), store.all('tasks'), store.all('milestones'), tz) : null;
+        if (dep) throw new Error(`${dep} Programeaz-o după ce se termină dependența.`);
         const clash = overlapsWith(store, date, time, minutes, tz, t.id);
         const summary = `Mut „${t.title}” ${t.start ? `de la ${toLocalDate(t.start, tz)} ${toLocalTime(t.start, tz)} ` : ''}la ${WD[weekday(date)]} ${date}, ${time}.`;
         const needs = t.fixed || t.kind === 'event' || clash.length > 0 || policy(store, 'task.move_flexible_overdue') === 'confirm';
@@ -381,12 +503,239 @@ export async function runTool(name: string, input: Record<string, unknown>, env:
         const e = await forget(store, m, 'milo', now);
         return { status: 'done', result: 'ok', actionId: e.id, summary: 'Am șters amintirea.' };
       }
+      case 'get_project': {
+        requireAccess(store, 'projects');
+        const p = store.get('projects', String(input.project_id));
+        if (!p || p.deletedAt) throw new Error('Proiectul nu există.');
+        return { status: 'done', result: describeProject(store, p.id, profile, now), summary: '' };
+      }
+      case 'create_project_plan': {
+        requireAccess(store, 'projects');
+        const title = str(input.title);
+        if (!title) throw new Error('Titlul lipsește.');
+        const rawMs = Array.isArray(input.milestones) ? input.milestones as Record<string, unknown>[] : [];
+        if (!rawMs.length) throw new Error('Un plan are nevoie de cel puțin o etapă.');
+        const plan: ProjectPlan = {
+          title, purpose: str(input.purpose),
+          startDate: input.start_date ? checkDate(input.start_date, 'start_date') : toLocalDate(now, tz),
+          deadline: input.deadline ? checkDate(input.deadline, 'deadline') : null,
+          categoryId: checkCategory(store, input.category_id),
+          milestones: rawMs.map((m) => ({
+            title: str(m.title) ?? '',
+            dueDate: m.due_date ? checkDate(m.due_date, 'due_date') : null,
+            weight: m.weight != null ? Number(m.weight) : 1,
+            dependsOnPrevious: !!m.depends_on_previous,
+            tasks: (Array.isArray(m.tasks) ? m.tasks as Record<string, unknown>[] : []).map((t) => ({
+              title: str(t.title) ?? '', estimatedMinutes: t.estimated_minutes != null ? Number(t.estimated_minutes) : null, sequential: !!t.sequential,
+            })),
+          })),
+        };
+        const err = validateProject(plan);
+        if (err) throw new Error(err);
+        if (plan.deadline && plan.deadline < toLocalDate(now, tz)) throw new Error('Termenul este în trecut.');
+        const goal = input.goal_id ? store.get('goals', String(input.goal_id)) : undefined;
+        if (input.goal_id && !goal) throw new Error('Obiectivul nu există.');
+        const nTasks = plan.milestones.reduce((n, m) => n + m.tasks.length, 0);
+        const effort = plan.milestones.reduce((n, m) => n + m.tasks.reduce((k, t) => k + (t.estimatedMinutes ?? 30), 0), 0);
+        let fit = '';
+        if (plan.deadline) {
+          const cap = capacityUntil(store, profile, toLocalDate(now, tz), plan.deadline);
+          fit = effort > cap
+            ? ` ATENȚIE: efortul estimat (${formatDuration(effort)}) depășește timpul liber până la termen (~${Math.round(cap / 60)}h).`
+            : ` Efort estimat ${formatDuration(effort)}; timp liber până la termen ~${Math.round(cap / 60)}h.`;
+        }
+        const summary = `Creez proiectul „${title}”${plan.deadline ? ` (termen ${plan.deadline})` : ''}: ${plan.milestones.length} etape (${plan.milestones.map((m) => m.title).join(', ')}), ${nTasks} sarcini neprogramate${goal ? `, legat de obiectivul „${goal.title}”` : ''}.${fit}`;
+        if (!confirmed) return { status: 'needs_confirmation', summary, reason: 'plan' };
+        const p = await createProjectPlan(store, plan, 'milo');
+        if (goal) await linkToGoal(store, goal, 'project', p.id, 1, 'milo');
+        return { status: 'done', result: { project_id: p.id, details: describeProject(store, p.id, profile, now) }, actionId: store.history(1)[0]?.id, summary };
+      }
+      case 'add_project_task': {
+        requireAccess(store, 'projects');
+        const p = store.get('projects', String(input.project_id));
+        if (!p || p.deletedAt) throw new Error('Proiectul nu există.');
+        const title = str(input.title);
+        if (!title) throw new Error('Titlul lipsește.');
+        const milestoneId = str(input.milestone_id) ?? null;
+        if (milestoneId && store.get('milestones', milestoneId)?.projectId !== p.id) throw new Error('Etapa nu aparține proiectului.');
+        const deps = Array.isArray(input.depends_on) ? input.depends_on.map(String) : [];
+        for (const d of deps) if (!store.get('tasks', d)) throw new Error(`Sarcina ${d} nu există.`);
+        const summary = `Adaug în „${p.title}”: „${title}”${input.estimated_minutes ? ` (~${formatDuration(Number(input.estimated_minutes))})` : ''}.`;
+        if (!confirmed && policy(store, 'task.create_simple') === 'confirm') return { status: 'needs_confirmation', summary, reason: 'policy' };
+        const t = await addProjectTask(store, p, { title, milestoneId, estimatedMinutes: input.estimated_minutes != null ? Number(input.estimated_minutes) : null, dependsOn: deps }, 'milo');
+        return { status: 'done', result: { task_id: t.id }, actionId: store.history(1)[0]?.id, summary };
+      }
+      case 'update_project': {
+        requireAccess(store, 'projects');
+        const p = store.get('projects', String(input.project_id));
+        if (!p || p.deletedAt) throw new Error('Proiectul nu există.');
+        const changes: Record<string, unknown> = {};
+        if (input.title !== undefined) changes.title = str(input.title) ?? p.title;
+        if (input.purpose !== undefined) changes.purpose = str(input.purpose);
+        let big = false;
+        if (input.deadline !== undefined) {
+          const nd = input.deadline === '' || input.deadline === null ? null : checkDate(input.deadline, 'deadline');
+          if (nd !== (p.deadline ?? null)) { changes.deadline = nd; big = true; }
+        }
+        const status = input.status ? String(input.status) as typeof p.status : undefined;
+        if (status && status !== p.status) big = true;
+        const summary = `Modific proiectul „${p.title}”${'deadline' in changes ? ` — termen nou: ${changes.deadline ?? 'fără termen'}` : ''}${status && status !== p.status ? ` — status: ${status}` : ''}.`;
+        if (!confirmed && big) return { status: 'needs_confirmation', summary, reason: 'deadline' };
+        let e;
+        if (Object.keys(changes).length) e = await updateProject(store, p, changes, 'milo');
+        if (status && status !== p.status) e = await setProjectStatus(store, store.get('projects', p.id)!, status, 'milo');
+        return { status: 'done', result: 'ok', actionId: e?.id, summary };
+      }
+      case 'get_goal': {
+        requireAccess(store, 'goals');
+        const g = store.get('goals', String(input.goal_id));
+        if (!g || g.deletedAt) throw new Error('Obiectivul nu există.');
+        return { status: 'done', result: describeGoal(store, g.id, tz), summary: '' };
+      }
+      case 'create_goal': {
+        requireAccess(store, 'goals');
+        const d: GoalDraft = {
+          title: str(input.title) ?? '', description: str(input.description), category: str(input.category) ?? 'Altele',
+          period: (['year', 'quarter', 'month', 'ongoing'].includes(String(input.period)) ? input.period : 'ongoing') as GoalDraft['period'],
+          measure: (['percent', 'savings', 'milestones', 'frequency', 'qualitative'].includes(String(input.measure)) ? input.measure : 'qualitative') as GoalMeasure,
+          target: input.target != null ? Number(input.target) : null,
+        };
+        d.unit = d.measure === 'savings' ? 'RON' : d.measure === 'frequency' ? 'ori' : null;
+        const err = validateGoal(d);
+        if (err) throw new Error(err);
+        const summary = `Creez obiectivul „${d.title}” (${d.category}, ${MEASURE_LABEL[d.measure].toLowerCase()}${d.target ? `, țintă ${d.target}` : ''}).`;
+        if (!confirmed) return { status: 'needs_confirmation', summary, reason: 'goal' };
+        const g = await createGoal(store, d, toLocalDate(now, tz), 'milo');
+        return { status: 'done', result: { goal_id: g.id }, actionId: store.history(1)[0]?.id, summary };
+      }
+      case 'update_goal': {
+        requireAccess(store, 'goals');
+        const g = store.get('goals', String(input.goal_id));
+        if (!g || g.deletedAt) throw new Error('Obiectivul nu există.');
+        const parts: string[] = [];
+        let big = false;
+        if (input.current != null) parts.push(`progres: ${Number(input.current)}`);
+        const cp = input.checkpoint_id ? (g.checkpoints ?? []).find((c) => c.id === String(input.checkpoint_id)) : undefined;
+        if (input.checkpoint_id && !cp) throw new Error('Etapa nu există în acest obiectiv.');
+        if (cp) parts.push(`etapa „${cp.title}” ${cp.done ? 'redeschisă' : 'bifată'}`);
+        if (input.target != null && Number(input.target) !== g.target) { parts.push(`țintă nouă: ${Number(input.target)}`); big = true; }
+        if (input.status && input.status !== g.status) { parts.push(`status: ${String(input.status)}`); big = true; }
+        const proj = input.link_project_id ? store.get('projects', String(input.link_project_id)) : undefined;
+        if (input.link_project_id && !proj) throw new Error('Proiectul nu există.');
+        if (proj) { parts.push(`leg proiectul „${proj.title}”`); big = true; }
+        if (!parts.length) throw new Error('Nimic de modificat.');
+        const summary = `Actualizez obiectivul „${g.title}”: ${parts.join('; ')}.`;
+        if (!confirmed && (big || policy(store, 'goal.change') === 'never')) return { status: 'needs_confirmation', summary, reason: 'goal' };
+        let e;
+        if (input.current != null) e = await setGoalCurrent(store, store.get('goals', g.id)!, Number(input.current), 'milo');
+        if (cp) e = await toggleCheckpoint(store, store.get('goals', g.id)!, cp.id);
+        if (input.target != null && Number(input.target) !== g.target) e = await updateGoal(store, store.get('goals', g.id)!, { target: Number(input.target) }, 'milo');
+        if (input.status && input.status !== g.status) e = await setGoalStatus(store, store.get('goals', g.id)!, String(input.status) as typeof g.status, undefined, 'milo');
+        if (proj) await linkToGoal(store, store.get('goals', g.id)!, 'project', proj.id, 1, 'milo');
+        return { status: 'done', result: 'ok', actionId: (e as { id?: string } | undefined)?.id ?? store.history(1)[0]?.id, summary };
+      }
       default:
         return { status: 'error', message: `Instrument necunoscut: ${name}` };
     }
   } catch (err) {
     return { status: 'error', message: (err as Error).message };
   }
+}
+
+/* ---------- Proiecte și obiective ---------- */
+
+function requireAccess(store: Store, module: 'projects' | 'goals') {
+  const p = store.all('permissions')[0];
+  if (p && p.aiAccess[module] === false) throw new Error(`Utilizatoarea nu ți-a dat acces la ${module === 'projects' ? 'proiecte' : 'obiective'}.`);
+}
+
+function hasAccess(store: Store, module: 'projects' | 'goals') {
+  return store.all('permissions')[0]?.aiAccess[module] !== false;
+}
+
+/** Timpul liber real (din program) între două zile, inclusiv. Max. 120 de zile. */
+function capacityUntil(store: Store, profile: UserProfile, from: LocalDate, to: LocalDate) {
+  const tasks = tasksWithOccurrences(store.all('tasks'), store.all('recurrences'), from, to);
+  const blocks = store.all('scheduleBlocks');
+  let sum = 0;
+  for (let i = 0, d = from; d <= to && i < 120; i++, d = addDays(d, 1)) sum += dayIndicators(tasks, blocks, d, profile).freeMinutes;
+  return sum;
+}
+
+function freeFn(store: Store, profile: UserProfile, now: Date) {
+  const today = toLocalDate(now, profile.timezone);
+  const tasks = tasksWithOccurrences(store.all('tasks'), store.all('recurrences'), today, addDays(today, 120));
+  const blocks = store.all('scheduleBlocks');
+  return (d: LocalDate) => dayIndicators(tasks, blocks, d, profile).freeMinutes;
+}
+
+const pct = (x: number | null) => (x == null ? 'fără date' : `${Math.round(x * 100)}%`);
+
+export function describeProject(store: Store, id: ID, profile: UserProfile, now: Date): string {
+  const tz = profile.timezone;
+  const p = store.get('projects', id)!;
+  const ms = projectMilestones(store.all('milestones'), id);
+  const all = store.all('tasks');
+  const tks = projectTasks(all, id);
+  const prog = computeProgress(p, store.all('milestones'), all);
+  const h = projectHealth(p, store.all('milestones'), all, now, tz, p.status === 'active' ? freeFn(store, profile, now) : undefined);
+  const next = nextStep(p, store.all('milestones'), all);
+  const lines = [
+    `PROIECT [${p.id}] „${p.title}” · status=${p.status}${p.deadline ? ` · termen ${p.deadline}` : ' · fără termen'}${p.purpose ? ` · scop: ${p.purpose}` : ''}`,
+    `Progres ${pct(prog.fraction)} (${prog.tasksDone}/${prog.tasksTotal} sarcini, efort ${formatDuration(prog.effortDone)} din ${formatDuration(prog.effortTotal)}). ${h.label}`,
+    h.capacityMinutes != null ? `Efort rămas ${formatDuration(h.remainingMinutes)}; timp liber până la termen ~${Math.round(h.capacityMinutes / 60)}h; ritm necesar ~${formatDuration(h.minutesPerDay ?? 0)}/zi.` : '',
+    h.risks.length ? `Riscuri: ${h.risks.join(' ')}` : '',
+    next ? `Următorul pas: [${next.id}] „${next.title}”` : '',
+    ...ms.map((m) => {
+      const st = prog.stages.find((x) => x.milestoneId === m.id);
+      const deps = m.dependsOn.map((d) => ms.find((x) => x.id === d)?.title).filter(Boolean);
+      return `ETAPĂ [${m.id}] „${m.title}” · pondere ${m.weight}${m.dueDate ? ` · până pe ${m.dueDate}` : ''} · ${pct(st?.fraction ?? null)}${deps.length ? ` · după: ${deps.join(', ')}` : ''}`;
+    }),
+    ...tks.map((t) => {
+      const b = t.status !== 'done' ? blockersFor(t, all, store.all('milestones')) : [];
+      const m = ms.find((x) => x.id === t.milestoneId);
+      const when = t.start ? `programată ${toLocalDate(t.start, tz)} ${toLocalTime(t.start, tz)}` : t.allDayDate ? `în ziua ${t.allDayDate}` : 'neprogramată';
+      return `  SARCINĂ [${t.id}] „${t.title}”${m ? ` (${m.title})` : ''} · ~${formatDuration(taskEffort(t))} · status=${t.status} · ${when}${b.length ? ` · BLOCATĂ de: ${b.map((x) => x.title).join(', ')}` : ''}`;
+    }),
+  ];
+  return lines.filter(Boolean).join('\n');
+}
+
+export function describeGoal(store: Store, id: ID, tz: string): string {
+  const g = store.get('goals', id)!;
+  const data = { links: store.all('goalLinks'), projects: store.all('projects'), milestones: store.all('milestones'), tasks: store.all('tasks') };
+  const pr = goalProgress(g, data, tz);
+  return [
+    `OBIECTIV [${g.id}] „${g.title}” · ${g.category} · perioadă ${g.period}${g.periodStart ? ` (${g.periodStart}–${g.periodEnd})` : ''} · status=${g.status} · măsură ${g.measure}${g.target != null ? ` · țintă ${g.target}${g.unit ? ' ' + g.unit : ''}` : ''}`,
+    `Progres: ${pr.label}. Formula: ${pr.formula}`,
+    ...pr.contributions.map((c) => `  ${c.type} [${c.id}] „${c.title}” · pondere ${c.weight} · ${pct(c.fraction)}`),
+    ...(g.checkpoints ?? []).map((c) => `  etapă [${c.id}] „${c.title}” · ${c.done ? 'atinsă' : 'neatinsă'}`),
+    ...(g.reviews ?? []).slice(-3).map((r) => `  revizuire ${r.date}: intenție „${r.intention}” → rezultat „${r.result}”`),
+  ].join('\n');
+}
+
+function plansContext(store: Store, profile: UserProfile, now: Date): string {
+  const out: string[] = [];
+  const tz = profile.timezone;
+  if (hasAccess(store, 'projects')) {
+    const ps = store.all('projects').filter((p) => !p.deletedAt && (p.status === 'active' || p.status === 'paused'));
+    if (ps.length) {
+      out.push('PROIECTE (detalii cu get_project):');
+      for (const p of ps.slice(0, 15)) {
+        const prog = computeProgress(p, store.all('milestones'), store.all('tasks'));
+        out.push(`  [${p.id}] „${p.title}” · ${p.status}${p.deadline ? ` · termen ${p.deadline}` : ''} · ${pct(prog.fraction)}`);
+      }
+    }
+  }
+  if (hasAccess(store, 'goals')) {
+    const gs = store.all('goals').filter((g) => !g.deletedAt && (g.status === 'active' || g.status === 'paused'));
+    if (gs.length) {
+      const data = { links: store.all('goalLinks'), projects: store.all('projects'), milestones: store.all('milestones'), tasks: store.all('tasks') };
+      out.push('OBIECTIVE (detalii cu get_goal):');
+      for (const g of gs.slice(0, 15)) out.push(`  [${g.id}] „${g.title}” · ${g.category} · ${goalProgress(g, data, tz).label}`);
+    }
+  }
+  return out.join('\n');
 }
 
 /** Contextul minim trimis lui Milo la fiecare mesaj: data, categoriile, următoarele 7 zile. */
@@ -402,6 +751,7 @@ export function buildContext(store: Store, profile: UserProfile, now: Date): str
     `PROGRAMUL URMĂTOARELOR 7 ZILE (id-urile se folosesc în instrumente; „rec_…” = apariție recurentă):`,
     ...days,
     `Durate: ${formatDuration(60)} = 60 minute. Pentru alte zile folosește get_day.`,
+    plansContext(store, profile, now),
     memoryContext(store.all('memory'), now),
-  ].join('\n');
+  ].filter(Boolean).join('\n');
 }

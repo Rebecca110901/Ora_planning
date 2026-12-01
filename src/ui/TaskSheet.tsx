@@ -11,13 +11,14 @@ import type { ActionLogEntry } from '@/data/store';
 import { createTask, deleteTask, firstFreeSlot, postponeOneDay, setActualMinutes, setDone, taskToDraft, updateTask, validateDraft, ValidationError, type DraftErrors, type TaskDraft } from '@/domain/tasks';
 import { convertToRecurrence, createRecurrence, deleteRecurrence, describeRule, updateRecurrence } from '@/domain/recurrence';
 import { useTasksInRange } from '@/data/useTasks';
-import { addDays, formatDuration, toLocalDate, toLocalTime, weekday } from '@/domain/time';
+import { addDays, formatDuration, localToInstant, toLocalDate, toLocalTime, weekday } from '@/domain/time';
 import type { LocalDate, RecurrenceTemplate, RepeatRule, Task } from '@/domain/types';
 import { Button, T } from './components';
 import { longDate, weekdayName } from './format';
 import { DateOverlay, TimeField } from './pickers';
 import { FocusBar, MoveSheet } from './QuickSheets';
 import { activeSession, startFocus } from '@/domain/focus';
+import { dependencyViolation } from '@/domain/projects';
 import { categoryColor, colors, fonts, hairline, maxContentWidth, radius, space } from './theme';
 
 type OpenArgs = { task: Task } | { date: LocalDate; startTime?: string | null };
@@ -136,6 +137,9 @@ function Sheet({ args, onClose, notify }: { args: OpenArgs; onClose: () => void;
   const [errors, setErrors] = useState<DraftErrors>({});
   const [busy, setBusy] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [depWarn, setDepWarn] = useState<string | null>(null);
+  const projects = useCollection('projects').filter((p) => !p.deletedAt && (p.status === 'active' || p.status === 'paused' || p.id === d.projectId));
+  const goals = useCollection('goals').filter((g) => !g.deletedAt && (g.status === 'active' || d.goalIds?.includes(g.id)));
   const set = (p: Partial<TaskDraft>) => setD((x) => ({ ...x, ...p }));
 
   const run = async (fn: () => Promise<ActionLogEntry | { actionId: string }>, msg: string) => {
@@ -152,10 +156,15 @@ function Sheet({ args, onClose, notify }: { args: OpenArgs; onClose: () => void;
     }
   };
 
-  const save = () => {
+  const save = (allowDeps = false) => {
     const draft: TaskDraft = { ...d, durationMinutes: d.startTime ? (d.durationMinutes ?? 60) : d.durationMinutes };
     const errs = validateDraft(draft);
     if (Object.keys(errs).length) return setErrors(errs);
+    // O sarcină blocată nu se programează înainte de dependența ei, decât dacă o confirmi explicit.
+    if (existing && !existing.virtual && draft.startTime && !allowDeps) {
+      const v = dependencyViolation(existing, localToInstant(draft.date, draft.startTime, tz), store.all('tasks'), store.all('milestones'), tz);
+      if (v) return setDepWarn(v);
+    }
     const template: RecurrenceTemplate = {
       kind: draft.kind, title: draft.title.trim(), description: draft.description?.trim() || undefined, categoryId: draft.categoryId,
       isPriority: draft.isPriority, fixed: draft.kind === 'event' ? true : draft.fixed, startTime: draft.startTime ?? null, durationMinutes: draft.durationMinutes ?? null,
@@ -322,6 +331,27 @@ function Sheet({ args, onClose, notify }: { args: OpenArgs; onClose: () => void;
               </View>
             </Field>
 
+            {projects.length ? (
+              <Field label="Proiect">
+                <View style={styles.chips}>
+                  <Chip label="Niciunul" selected={!d.projectId} onPress={() => set({ projectId: null })} />
+                  {projects.map((p) => (
+                    <Chip key={p.id} label={p.title} selected={d.projectId === p.id} onPress={() => set({ projectId: d.projectId === p.id ? null : p.id })} />
+                  ))}
+                </View>
+              </Field>
+            ) : null}
+            {goals.length ? (
+              <Field label="Contribuie la obiectivele">
+                <View style={styles.chips}>
+                  {goals.map((g) => {
+                    const on = !!d.goalIds?.includes(g.id);
+                    return <Chip key={g.id} label={g.title} selected={on} onPress={() => set({ goalIds: on ? (d.goalIds ?? []).filter((x) => x !== g.id) : [...(d.goalIds ?? []), g.id] })} />;
+                  })}
+                </View>
+              </Field>
+            ) : null}
+
             <ToggleRow label="Prioritate" hint="Intră în „Priorități” de pe Today." value={d.isPriority} onChange={(isPriority) => set({ isPriority })} />
             {!isEvent ? (
               <ToggleRow label="Fixă" hint="Nu va fi mutată automat la replanificare." value={d.fixed} onChange={(fixed) => set({ fixed })} />
@@ -406,7 +436,16 @@ function Sheet({ args, onClose, notify }: { args: OpenArgs; onClose: () => void;
             ) : null}
           </ScrollView>
 
-          <Button label={existing ? 'Salvează' : 'Adaugă'} onPress={save} disabled={busy} />
+          {depWarn ? (
+            <View style={[styles.recBox, { marginBottom: space.sm }]} accessibilityLiveRegion="polite">
+              <T v="label" style={{ color: colors.ink }}>{depWarn}</T>
+              <View style={[styles.actions, { marginTop: space.sm }]}>
+                <Button label="Programează oricum" variant="ghost" onPress={() => { setDepWarn(null); save(true); }} />
+                <Button label="Renunț" variant="ghost" onPress={() => setDepWarn(null)} />
+              </View>
+            </View>
+          ) : null}
+          <Button label={existing ? 'Salvează' : 'Adaugă'} onPress={() => save()} disabled={busy} />
         </View>
       </KeyboardAvoidingView>
     </Modal>

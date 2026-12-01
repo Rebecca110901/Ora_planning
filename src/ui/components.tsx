@@ -28,12 +28,12 @@ export function Screen({ children, scroll = true, bottomInset = 120 }: { childre
 }
 
 /** Antet editorial: supratitlu cu spațiere + titlu serif italic mare. */
-export function EditorialHeader({ overline, title, right, compact, script }: { overline?: string; title: string; right?: ReactNode; compact?: boolean; script?: boolean }) {
+export function EditorialHeader({ overline, title, right, compact, script, small }: { overline?: string; title: string; right?: ReactNode; compact?: boolean; script?: boolean; small?: boolean }) {
   return (
     <View style={[styles.header, compact && { marginBottom: space.md }]}>
       <View style={{ flex: 1 }}>
         {overline ? <T v="overline" style={{ marginBottom: space.xs }}>{overline}</T> : null}
-        <T v="display" accessibilityRole="header" style={script ? { fontFamily: fonts.script, fontSize: 68, lineHeight: 76, marginTop: -4 } : undefined}>{title}</T>
+        <T v="display" accessibilityRole="header" style={script ? { fontFamily: fonts.script, fontSize: 68, lineHeight: 76, marginTop: -4 } : small ? { fontSize: 38, lineHeight: 43 } : undefined}>{title}</T>
       </View>
       {right ? <View style={styles.headerRight}>{right}</View> : null}
     </View>

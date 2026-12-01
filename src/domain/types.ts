@@ -206,6 +206,13 @@ export interface Project extends BaseEntity {
   budgetEnabled: boolean;
   budgetMinor?: Minor;
   currency?: CurrencyCode;
+  /** Cheltuieli/rezervări introduse manual (până la legătura cu Finance, etapa 4). */
+  expenses?: { id: ID; title: string; amountMinor: Minor; date: LocalDate; kind: 'spent' | 'reserved' }[];
+  /** Resurse introduse explicit: notițe, linkuri. */
+  resources?: { id: ID; kind: 'link' | 'note'; title: string; url?: string | null; text?: string | null; createdAt: Instant }[];
+  /** Riscuri notate de utilizatoare (pe lângă cele calculate). */
+  risks?: string;
+  archivedAt?: Instant | null;
 }
 
 export interface Milestone extends BaseEntity {
@@ -229,8 +236,17 @@ export interface Goal extends BaseEntity {
   periodEnd?: LocalDate | null;
   measure: GoalMeasure;
   target?: number | null;
+  /** Valoarea curentă introdusă manual (procent, sumă economisită, număr de ori). */
+  current?: number | null;
+  unit?: string | null;
+  /** Etape proprii ale obiectivului (măsura „milestones”). */
+  checkpoints?: { id: ID; title: string; done: boolean; doneAt?: Instant | null }[];
   status: 'active' | 'paused' | 'done' | 'archived' | 'abandoned';
   reflection?: string;
+  /** Revizuiri: intenție vs rezultat. */
+  reviews?: { id: ID; date: LocalDate; intention: string; result: string; note?: string }[];
+  /** De ce a fost abandonat (abandon asumat). */
+  statusNote?: string | null;
 }
 
 export interface GoalLink extends BaseEntity {

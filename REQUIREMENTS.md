@@ -95,7 +95,26 @@ Nicio cerință nu este eliminată; cele neimplementate rămân aici până la l
 | Voce | 🟡 | Dictarea din tastatura iPhone funcționează; conversația vocală — etapa 6 |
 
 ## Etapa 3 — Organizare
-Projects (Overview/Roadmap/Tasks/Resources/Budget, ponderi, sănătate proiect) · Goals (fără Vision Board) · Notes · Inbox/Brain Dump + „Organizează cu AI” · Habit Tracker (toate tipurile, tracker lunar, pauze) · Rutine · Căutare globală. — ⏳
+### Partea 1 — Projects + Goals
+| Cerință | Status | Note |
+|---|---|---|
+| My projects.: active / termen apropiat / finalizate; listă cu status, termen, progres, următor pas, semnal de risc; arhivă | ✅ | |
+| Detaliu: Overview, Roadmap, Tasks, Resources, Budget (opțional) | ✅ | Resurse: linkuri și notițe; fotografii/documente odată cu atașamentele din Notes |
+| Progres după efort (durata estimată), nu după bife; ponderi explicite, editabile; formula afișată | ✅ | Testat: schimbarea ponderii recalculează |
+| Sănătate: planificat vs efectiv, capacitate reală până la termen (din program), ritm necesar, ipoteze; „fără date” când lipsesc | ✅ | Plan imposibil → avertizare + opțiuni |
+| Dependențe (sarcini și etape), fără cicluri; sarcina blocată nu se programează înaintea dependenței | ✅ | Manual: avertizare + „Programează oricum”; Milo: refuzat |
+| Finalizarea din Today actualizează proiectul și obiectivul | ✅ | Totul e calculat la citire, nu copiat |
+| Buget: buget, cheltuit, rezervat, rămas | 🟡 | Evidență manuală; legătura cu tranzacțiile — etapa 4 |
+| My goals.: perioadă, total/în desfășurare/realizate, pe categorii; Vision Board exclus | ✅ | |
+| Măsuri: procent (din proiecte/sarcini cu ponderi sau manual), economii, etape, frecvență, calitativ (fără procent) | ✅ | Economiile automat din Finance — etapa 4; frecvența din obiceiuri — partea 2 |
+| O sarcină poate contribui la mai multe obiective; ștergerea legăturii nu șterge proiectul | ✅ | Legare din detaliile activității |
+| Revizuiri (intenție vs rezultat); realizat / pauză / arhivă / abandon asumat cu notă | ✅ | |
+| Milo: get_project, create_project_plan (etape + sarcini + efort, cu verificare de capacitate), add_project_task, update_project, get_goal, create_goal, update_goal | ✅ | Termene, ținte, statusuri și planuri cer confirmare; acces per modul respectat |
+| Reflecție Milo pe obiective | 🟡 | Buton care deschide conversația cu întrebarea pregătită; reflecțiile lunare/trimestriale automate — cu Weekly/Monthly Reset |
+| Conversație dedicată proiectului | 🟡 | „Discută cu Milo” deschide chatul principal cu proiectul menționat; Milo are contextul prin get_project |
+
+### Partea 2 — My habits + rutine — ⏳
+### Partea 3 — Notes + Inbox + căutare globală — ⏳
 
 ## Etapa 4 — Viața zilnică
 Finance (reguli transfer/credit/tichete/comun, obligații, prognoză) · My kitchen + Cookbook + inventar opțional · Shopping + shopping mode · Bonuri (OCR ca propunere, o singură tranzacție). — ⏳

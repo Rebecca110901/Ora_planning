@@ -72,6 +72,10 @@ export default function RootLayout() {
           <Stack.Screen name="categories" />
           <Stack.Screen name="memory" />
           <Stack.Screen name="notifications" />
+          <Stack.Screen name="projects/index" />
+          <Stack.Screen name="projects/[id]" />
+          <Stack.Screen name="goals/index" />
+          <Stack.Screen name="goals/[id]" />
         </Stack>
         </TaskSheetProvider>
         <UpdateBanner />
