@@ -29,7 +29,13 @@ export async function sb(path: string, init: RequestInit & { prefer?: string } =
   const url = `${process.env.SUPABASE_URL!.replace(/\/$/, '')}/rest/v1/${path}`;
   const headers: Record<string, string> = { apikey: process.env.SUPABASE_SECRET_KEY!, 'content-type': 'application/json' };
   if (init.prefer) headers.prefer = init.prefer;
-  const r = await fetch(url, { ...init, headers });
+  let r: Response;
+  try {
+    r = await fetch(url, { ...init, headers });
+  } catch (e) {
+    const host = (() => { try { return new URL(url).host; } catch { return 'URL invalid'; } })();
+    throw new Error(`nu pot contacta ${host}: ${(e as Error).message}`);
+  }
   if (!r.ok) throw new Error(`Supabase ${r.status}: ${(await r.text()).slice(0, 200)}`);
   const text = await r.text();
   return text ? JSON.parse(text) : null;

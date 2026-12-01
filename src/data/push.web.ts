@@ -56,9 +56,9 @@ async function api(path: string, body: unknown) {
   const code = getAccessCode();
   if (!code) throw new Error('Conectează-l întâi pe Milo (codul de acces).');
   const r = await fetch(`${BASE}/api/push/${path}`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-ora-code': code }, body: JSON.stringify(body) });
-  const j = (await r.json().catch(() => ({}))) as { message?: string; publicKey?: string };
+  const j = (await r.json().catch(() => ({}))) as { message?: string; detail?: string; publicKey?: string };
   if (r.status === 503) throw Object.assign(new Error(j.message ?? 'Notificările nu sunt configurate pe server.'), { code: 'not_configured' });
-  if (!r.ok) throw new Error(j.message ?? `Eroare ${r.status}`);
+  if (!r.ok) throw new Error(j.message ? (j.detail ? `${j.message} (${j.detail})` : j.message) : `Eroare ${r.status}`);
   return j;
 }
 
