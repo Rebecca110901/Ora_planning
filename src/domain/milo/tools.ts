@@ -24,6 +24,7 @@ import { capture } from '../inbox';
 import { createNote } from '../notes';
 import { searchAll, SOURCE_LABEL } from '../search';
 import { newId } from '@/data/ids';
+import { predictNext, saveDayLog, settings as cycleSettings, SYMPTOMS, today as cycleToday } from '../cycle';
 import { createRecipe, kitchenProfile, parseIngredient, planMeal, recipeMinutes, weekMeals } from '../kitchen';
 import { activeLists, addItems, defaultList, fmtQty, listItems, listTotals } from '../shopping';
 import {
@@ -457,6 +458,16 @@ export const TOOL_DEFS = [
       },
       required: ['title', 'servings', 'ingredients', 'steps'],
     },
+  },
+  {
+    name: 'get_cycle',
+    description: 'Doar dacă ea ți-a dat acces separat la datele ciclului: ziua ciclului, faza orientativă, estimarea următoarei menstruații și ultimul check-in. Altfel întoarce eroare — atunci nu insiști.',
+    input_schema: { type: 'object', properties: {} },
+  },
+  {
+    name: 'log_cycle_day',
+    description: 'Doar cu acces separat: înregistrează check-in-ul de azi când ea spune cum se simte (energie 1–5, simptome din listă: crampe, balonare, oboseală, cefalee, acnee, pofte, dureri de spate, sensibilitate, somn dificil; flux: none/light/moderate/heavy/spotting). Nu faci deducții medicale.',
+    input_schema: { type: 'object', properties: { energy: { type: 'integer', minimum: 1, maximum: 5 }, symptoms: { type: 'array', items: { type: 'string' } }, flow: { type: 'string', enum: ['none', 'light', 'moderate', 'heavy', 'spotting'] }, note: { type: 'string' } } },
   },
 ] as const;
 
@@ -1032,6 +1043,23 @@ export async function runTool(name: string, input: Record<string, unknown>, env:
         if (!confirmed) return { status: 'needs_confirmation', summary, reason: 'recipe' };
         const r = await createRecipe(store, d, 'milo');
         return { status: 'done', result: { recipe_id: r.id }, actionId: store.history(1)[0]?.id, summary };
+      }
+      case 'get_cycle': {
+        if (store.all('permissions')[0]?.aiAccess.cycle !== true) throw new Error('Nu ai acces la datele ciclului. Ea îl poate da din My cycle › Confidențialitate.');
+        const today = toLocalDate(now, tz);
+        const recs = store.all('cycleRecords');
+        const t = cycleToday(recs, today, cycleSettings(store));
+        const p = predictNext(recs);
+        const last = store.all('symptomLogs').filter((l) => !l.deletedAt).sort((a, b) => b.date.localeCompare(a.date))[0];
+        return { status: 'done', result: `Ziua ciclului: ${t.cycleDay ?? 'necunoscută'}; faza (orientativă, nu diagnostic): ${t.phase}; ${p ? `următoarea estimată ${p.next} (${p.earliest}–${p.latest})` : 'fără estimare'}; ultimul check-in: ${last ? `${last.date}${last.energy ? `, energie ${last.energy}/5` : ''}${last.symptoms.length ? `, ${last.symptoms.map((x) => x.name).join(', ')}` : ''}` : 'niciunul'}. Nu presupune scăderea productivității după fază.`, summary: '' };
+      }
+      case 'log_cycle_day': {
+        if (store.all('permissions')[0]?.aiAccess.cycle !== true) throw new Error('Nu ai acces la datele ciclului.');
+        const sym = (Array.isArray(input.symptoms) ? input.symptoms.map(String) : []).filter((x) => SYMPTOMS.includes(x)).map((name) => ({ name }));
+        const energy = input.energy != null ? Math.min(5, Math.max(1, Math.round(Number(input.energy)))) as 1 : undefined;
+        const flow = ['none', 'light', 'moderate', 'heavy', 'spotting'].includes(String(input.flow)) ? String(input.flow) as 'none' : undefined;
+        await saveDayLog(store, toLocalDate(now, tz), { ...(energy ? { energy } : {}), ...(sym.length ? { symptoms: sym } : {}), ...(flow ? { flow } : {}), ...(str(input.note) ? { note: str(input.note) } : {}) });
+        return { status: 'done', result: 'ok', actionId: store.history(1)[0]?.id, summary: 'Am notat check-in-ul de azi (privat).' };
       }
       default:
         return { status: 'error', message: `Instrument necunoscut: ${name}` };

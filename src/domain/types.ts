@@ -505,6 +505,18 @@ export interface CycleRecord extends BaseEntity {
   periodEnd?: LocalDate | null;
 }
 
+/** Setările modulului Cycle (o singură înregistrare). */
+export interface CycleSettings extends BaseEntity {
+  /** fereastra fertilă estimată — implicit oprită */
+  fertilityPredictions: boolean;
+  /** notificare discretă înainte de menstruația estimată */
+  notifyBeforePeriod: boolean;
+  /** check-in zilnic opțional */
+  checkInTime?: LocalTime | null;
+  /** text discret pe ecranul blocat */
+  discreetNotifications: boolean;
+}
+
 export interface SymptomLog extends BaseEntity {
   date: LocalDate;
   flow?: 'none' | 'light' | 'moderate' | 'heavy' | 'spotting' | null;
@@ -691,6 +703,7 @@ export interface Collections {
   routines: Routine;
   routineLogs: RoutineLog;
   cycleRecords: CycleRecord;
+  cycleSettings: CycleSettings;
   symptomLogs: SymptomLog;
   notes: Note;
   inbox: InboxItem;
@@ -706,4 +719,4 @@ export interface Collections {
 export type CollectionName = keyof Collections;
 
 /** Colecții sensibile: izolate de Milo/căutare/notificări fără permisiune; criptate E2E la sincronizare. */
-export const SENSITIVE_COLLECTIONS: readonly CollectionName[] = ['cycleRecords', 'symptomLogs'];
+export const SENSITIVE_COLLECTIONS: readonly CollectionName[] = ['cycleRecords', 'symptomLogs', 'cycleSettings'];

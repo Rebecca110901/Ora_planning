@@ -20,7 +20,7 @@ const ICON: Record<ModuleId, React.ComponentType<{ size: number; color: string; 
 };
 
 /** Modulele construite au ecran propriu; celelalte încă afișează pagina „în curând”. */
-const ROUTES: Partial<Record<ModuleId, '/projects' | '/goals' | '/habits' | '/notes' | '/inbox' | '/finance' | '/shopping' | '/kitchen'>> = { projects: '/projects', goals: '/goals', habits: '/habits', notes: '/notes', inbox: '/inbox', finance: '/finance', shopping: '/shopping', kitchen: '/kitchen' };
+const ROUTES: Partial<Record<ModuleId, '/projects' | '/goals' | '/habits' | '/notes' | '/inbox' | '/finance' | '/shopping' | '/kitchen' | '/cycle'>> = { projects: '/projects', goals: '/goals', habits: '/habits', notes: '/notes', inbox: '/inbox', finance: '/finance', shopping: '/shopping', kitchen: '/kitchen', cycle: '/cycle' };
 
 export default function LifeScreen() {
   const profile = useProfile();
@@ -98,7 +98,7 @@ export default function LifeScreen() {
 }
 
 function summary(m: ModuleInfo, count: number) {
-  if (m.id === 'cycle') return 'Privat · se deschide în etapa 5';
+  if (m.id === 'cycle') return 'Privat — doar pe acest telefon';
   if (count === 0) return `Gol · se construiește în etapa ${m.stage}`;
   return `${count} înregistrări`;
 }

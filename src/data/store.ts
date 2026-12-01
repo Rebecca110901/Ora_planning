@@ -243,6 +243,26 @@ export class Store {
     return undoEntry;
   }
 
+  /**
+   * Șterge definitiv istoricul (valorile vechi din jurnal) pentru colecțiile date — folosit la ștergerea
+   * datelor sensibile, ca să nu rămână copii în jurnalul de acțiuni. Acțiunile respective nu mai pot fi anulate.
+   */
+  async purgeHistory(collections: CollectionName[]) {
+    const set = new Set(collections);
+    const touched: ActionLogEntry[] = [];
+    for (const a of this.actions) {
+      if (!a.changes.some((c) => set.has(c.collection))) continue;
+      a.changes = a.changes.map((c) => (set.has(c.collection) ? { ...c, before: null, after: null } : c));
+      if (a.changes.every((c) => set.has(c.collection))) {
+        a.description = 'Înregistrare privată (ștearsă)';
+        a.undoneBy = a.undoneBy ?? 'purged';
+      }
+      touched.push(a);
+    }
+    if (touched.length) await this.adapter.persist([], touched);
+    return touched.length;
+  }
+
   /** Șterge doar datele demo (sintetice), fără a atinge datele reale. */
   async removeDemoData(): Promise<number> {
     const ops: Op[] = [];

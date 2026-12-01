@@ -4,6 +4,7 @@
  */
 import { useEffect, useRef } from 'react';
 import { planNotifications, type PlannedNotification } from '@/domain/notifications';
+import { cycleReminderItems, settings as cycleSettings } from '@/domain/cycle';
 import { budgetStatus, financeReminderItems } from '@/domain/finance';
 import { habitReminderItems } from '@/domain/habits';
 import { tasksWithOccurrences } from '@/domain/recurrence';
@@ -23,6 +24,7 @@ export function computePlan(store: Store, now = new Date()): PlannedNotification
     categories: store.all('categories'), rituals: store.all('rituals'), permissions, profile, now,
     extraReminders: [
       ...habitReminderItems(store.all('habits'), store.all('habitLogs'), store.all('routines'), [today, addDays(today, 1), addDays(today, 2)], today),
+      ...cycleReminderItems(store.all('cycleRecords'), store.all('symptomLogs'), cycleSettings(store), today),
       ...financeReminderItems(store.all('obligations'), budgetStatus(store.all('budgets'), store.all('transactions'), store.all('obligations'), today.slice(0, 7)), store.all('financeCategories'), today, permissions.proactive.finance !== false),
     ],
   });
@@ -39,7 +41,7 @@ async function logDelivered(store: Store, now: Date) {
     actor: 'system', kind: 'chat.notification', description: 'Notificări primite',
     ops: due.map((p) => ({
       type: 'put' as const, collection: 'notifications' as const,
-      record: { ...store.base('system'), kind: p.kind === 'reminder' ? 'reminder' : p.kind, title: p.title, body: p.body, url: p.url, fireAt: p.fireAt, taskId: p.taskId ?? null, dedupKey: p.key, status: 'delivered', sensitive: false } as NotificationRecord,
+      record: { ...store.base('system'), kind: p.kind === 'reminder' ? 'reminder' : p.kind, title: p.title, body: p.body, url: p.url, fireAt: p.fireAt, taskId: p.taskId ?? null, dedupKey: p.key, status: 'delivered', sensitive: p.key.startsWith('cycle:') } as NotificationRecord,
     })),
   });
 }
