@@ -1,0 +1,99 @@
+/**
+ * Configurația inițială a unui utilizator nou. Nu conține date personale.
+ */
+import type { Category, Permissions, Ritual, UserProfile } from '@/domain/types';
+import type { Op, Store } from './store';
+
+export const DEFAULT_CATEGORIES: Pick<Category, 'name' | 'color' | 'icon'>[] = [
+  { name: 'Muncă', color: 'softBlue', icon: 'briefcase' },
+  { name: 'Carieră', color: 'lavender', icon: 'laptop' },
+  { name: 'Dezvoltare personală', color: 'lavender', icon: 'book-open' },
+  { name: 'Casă & meniu', color: 'sage', icon: 'utensils' },
+  { name: 'Administrativ', color: 'warmGold', icon: 'clipboard' },
+  { name: 'Viață personală', color: 'dustyRose', icon: 'flower' },
+  { name: 'Sănătate & mișcare', color: 'sage', icon: 'activity' },
+];
+
+/** Autonomia C (cap. 15.1). Cheile sunt tipuri de acțiuni validate de instrumentele lui Milo. */
+export const DEFAULT_AUTONOMY: Permissions['autonomy'] = {
+  'task.create_simple': 'auto',
+  'shopping.add_item': 'auto',
+  'inbox.classify': 'auto',
+  'estimate.duration': 'auto',
+  'task.schedule_new': 'auto_inform',
+  'task.move_flexible_overdue': 'auto_inform',
+  'task.postponed_repeatedly': 'confirm',
+  'task.move_others': 'confirm',
+  'plan.reorganize': 'confirm',
+  'budget.change': 'confirm',
+  'goal.change': 'confirm',
+  'milestone.change': 'confirm',
+  'deadline.change': 'confirm',
+  'deadline.change_external': 'never',
+  'event.cancel_important': 'confirm',
+  'record.delete_permanent': 'confirm',
+  'payment.execute': 'never',
+  'data.unauthorized': 'never',
+};
+
+export const DEFAULT_RITUALS: Pick<Ritual, 'kind' | 'enabled' | 'time' | 'weekday'>[] = [
+  { kind: 'morning', enabled: true, time: '07:00', weekday: null },
+  { kind: 'midday', enabled: true, time: null, weekday: null }, // doar când e necesar
+  { kind: 'evening', enabled: true, time: '22:00', weekday: null }, // 22:00, nu 21:30
+  { kind: 'weekly', enabled: true, time: '19:00', weekday: 0 },
+  { kind: 'monthly', enabled: true, time: null, weekday: null }, // ora: nedecisă
+  { kind: 'quarterly', enabled: true, time: null, weekday: null }, // ora: nedecisă
+];
+
+export function deviceTimezone(): string {
+  try {
+    return Intl.DateTimeFormat().resolvedOptions().timeZone || 'Europe/Bucharest';
+  } catch {
+    return 'Europe/Bucharest';
+  }
+}
+
+/** Creează profilul, permisiunile, categoriile și ritualurile implicite, dacă lipsesc. */
+export async function ensureDefaults(store: Store) {
+  if (store.all('profile').length > 0) return;
+  const ops: Op[] = [];
+  const profile: UserProfile = {
+    ...store.base('system'),
+    locale: 'ro',
+    timezone: deviceTimezone(),
+    weekStartsOn: 1,
+    dayStart: '07:00',
+    dayEnd: '23:00',
+    workSchedule: [],
+    palette: 'warm_olive',
+    appearance: 'light',
+    miloName: 'Milo',
+    hiddenModules: [],
+    moduleOrder: ['projects', 'goals', 'finance', 'kitchen', 'shopping', 'habits', 'cycle', 'notes', 'inbox'],
+    aiMonthlyBudgetUsd: 10,
+  };
+  ops.push({ type: 'put', collection: 'profile', record: profile });
+
+  const permissions: Permissions = {
+    ...store.base('system'),
+    autonomy: { ...DEFAULT_AUTONOMY },
+    aiAccess: {
+      projects: true, goals: true, finance: true, kitchen: true, shopping: true,
+      habits: true, notes: true, inbox: true,
+      cycle: false, // permisiune separată, implicit refuzată
+    },
+    proactive: { kitchen: true, finance: true, projects: true, habits: true, wellbeing: true },
+    maxUnsolicitedPerDay: 3,
+    quietHours: { start: '22:30', end: '07:00' },
+  };
+  ops.push({ type: 'put', collection: 'permissions', record: permissions });
+
+  DEFAULT_CATEGORIES.forEach((c, i) =>
+    ops.push({ type: 'put', collection: 'categories', record: { ...store.base('system'), ...c, order: i } as Category }),
+  );
+  DEFAULT_RITUALS.forEach((r) =>
+    ops.push({ type: 'put', collection: 'rituals', record: { ...store.base('system'), ...r } as Ritual }),
+  );
+
+  await store.commit({ actor: 'system', kind: 'setup.defaults', description: 'Configurare inițială', ops, idempotencyKey: 'setup.defaults' });
+}

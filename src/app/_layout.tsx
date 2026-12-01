@@ -1,18 +1,64 @@
-import { DarkTheme, DefaultTheme, ThemeProvider } from 'expo-router';
+import { useFonts } from 'expo-font';
+import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
-import { useColorScheme } from 'react-native';
+import { StatusBar } from 'expo-status-bar';
+import { useEffect } from 'react';
+import { ActivityIndicator, View } from 'react-native';
+import {
+  CormorantGaramond_500Medium,
+  CormorantGaramond_500Medium_Italic,
+  CormorantGaramond_600SemiBold_Italic,
+} from '@expo-google-fonts/cormorant-garamond';
+import { DMSans_400Regular, DMSans_500Medium, DMSans_600SemiBold } from '@expo-google-fonts/dm-sans';
+import { StoreProvider } from '@/data/StoreProvider';
+import { Button, EmptyState } from '@/ui/components';
+import { Logo } from '@/ui/brand';
+import { colors } from '@/ui/theme';
 
-import { AnimatedSplashOverlay } from '@/components/animated-icon';
-import AppTabs from '@/components/app-tabs';
+SplashScreen.preventAutoHideAsync().catch(() => undefined);
 
-SplashScreen.preventAutoHideAsync();
+export default function RootLayout() {
+  const [loaded, error] = useFonts({
+    CormorantGaramond_500Medium,
+    CormorantGaramond_500Medium_Italic,
+    CormorantGaramond_600SemiBold_Italic,
+    DMSans_400Regular,
+    DMSans_500Medium,
+    DMSans_600SemiBold,
+  });
 
-export default function TabLayout() {
-  const colorScheme = useColorScheme();
+  useEffect(() => {
+    if (loaded || error) SplashScreen.hideAsync().catch(() => undefined);
+  }, [loaded, error]);
+
+  if (!loaded && !error) return <View style={{ flex: 1, backgroundColor: colors.surface }} />;
+
   return (
-    <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
-      <AnimatedSplashOverlay />
-      <AppTabs />
-    </ThemeProvider>
+    <View style={{ flex: 1, backgroundColor: colors.surface }}>
+      <StatusBar style="dark" />
+      <StoreProvider
+        fallback={
+          <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surface, gap: 16 }}>
+            <Logo size={48} descriptor />
+            <ActivityIndicator color={colors.primary} accessibilityLabel="Se încarcă datele" />
+          </View>
+        }
+        errorView={(message, retry) => (
+          <View style={{ flex: 1, justifyContent: 'center', backgroundColor: colors.surface }}>
+            <EmptyState
+              title="Datele nu au putut fi deschise."
+              body={`Nimic nu a fost șters. Detalii: ${message}`}
+              action={<Button label="Încearcă din nou" onPress={retry} />}
+            />
+          </View>
+        )}
+      >
+        <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.surface } }}>
+          <Stack.Screen name="(tabs)" />
+          <Stack.Screen name="settings" options={{ presentation: 'modal' }} />
+          <Stack.Screen name="module/[id]" />
+        </Stack>
+      </StoreProvider>
+    </View>
   );
 }

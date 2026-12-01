@@ -1,14 +1,16 @@
 {
   "expo": {
-    "name": "ora",
-    "slug": "ora",
+    "name": "Ora",
+    "slug": "ora-planning",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "ora",
-    "userInterfaceStyle": "automatic",
+    "userInterfaceStyle": "light",
     "ios": {
-      "icon": "./assets/expo.icon"
+      "icon": "./assets/expo.icon",
+      "supportsTablet": true,
+      "bundleIdentifier": "app.oraplanning.ora"
     },
     "android": {
       "adaptiveIcon": {
@@ -20,19 +22,26 @@
       "predictiveBackGestureEnabled": false
     },
     "web": {
-      "output": "server",
-      "favicon": "./assets/images/favicon.png"
+      "output": "single",
+      "favicon": "./assets/images/favicon.png",
+      "name": "Ora Planning",
+      "shortName": "Ora",
+      "themeColor": "#FAF7F1",
+      "backgroundColor": "#FAF7F1",
+      "display": "standalone",
+      "lang": "ro"
     },
     "plugins": [
       "expo-router",
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#208AEF",
+          "backgroundColor": "#FAF7F1",
           "image": "./assets/images/splash-icon.png",
           "imageWidth": 76
         }
-      ]
+      ],
+      "expo-sqlite"
     ],
     "experiments": {
       "typedRoutes": true,

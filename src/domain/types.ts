@@ -1,0 +1,523 @@
+/**
+ * Ora Planning — model de date (spec cap. 19).
+ *
+ * Convenții:
+ * - Momentele în timp sunt ISO 8601 UTC (`Instant`), însoțite de fusul orar al utilizatorului din profil.
+ * - Datele calendaristice locale (Cycle, Habit, zile all-day) sunt `LocalDate` = "YYYY-MM-DD".
+ * - Sumele sunt întregi în subunități (bani/cenți) + monedă explicită — fără virgulă mobilă.
+ * - Orice entitate are id stabil, createdAt/updatedAt, versiune și soft delete.
+ * - `isDemo` marchează datele sintetice, care pot fi șterse fără a atinge datele reale.
+ */
+
+export type ID = string;
+export type Instant = string; // ISO UTC, ex. 2026-12-01T10:00:00.000Z
+export type LocalDate = string; // YYYY-MM-DD
+export type LocalTime = string; // HH:mm
+export type CurrencyCode = string; // ISO 4217, ex. RON
+export type Minor = number; // sumă întreagă în subunități
+
+export type Source =
+  | 'manual'
+  | 'milo'
+  | 'demo'
+  | 'import'
+  | 'recipe'
+  | 'meal_plan'
+  | 'inventory'
+  | 'conversation'
+  | 'receipt'
+  | 'routine'
+  | 'system';
+
+export interface BaseEntity {
+  id: ID;
+  createdAt: Instant;
+  updatedAt: Instant;
+  version: number;
+  deletedAt?: Instant | null;
+  source: Source;
+  isDemo?: boolean;
+}
+
+/* ---------- Profil & preferințe ---------- */
+
+export interface WorkWindow {
+  weekday: number; // 0 = duminică … 6 = sâmbătă
+  start: LocalTime;
+  end: LocalTime;
+}
+
+export type PaletteId = 'warm_olive' | 'dusty_rose' | 'soft_mocha' | 'soft_blue' | 'lavender' | 'dark_editorial';
+
+export interface UserProfile extends BaseEntity {
+  displayName?: string;
+  locale: 'ro' | 'en';
+  timezone: string; // IANA, ex. Europe/Bucharest
+  weekStartsOn: 0 | 1;
+  dayStart: LocalTime; // intervalul zilei folosit pentru „timp liber”
+  dayEnd: LocalTime;
+  workSchedule: WorkWindow[];
+  palette: PaletteId;
+  appearance: 'light' | 'dark' | 'auto';
+  miloName: string;
+  hiddenModules: ModuleId[];
+  moduleOrder: ModuleId[];
+  aiMonthlyBudgetUsd: number;
+}
+
+export type ModuleId =
+  | 'projects'
+  | 'goals'
+  | 'finance'
+  | 'kitchen'
+  | 'shopping'
+  | 'habits'
+  | 'cycle'
+  | 'notes'
+  | 'inbox';
+
+/** Permisiuni pe domeniu (autonomia C, cap. 15.1) — utilizatorul le poate ajusta. */
+export type AutonomyLevel = 'auto' | 'auto_inform' | 'confirm' | 'never';
+
+export interface Permissions extends BaseEntity {
+  autonomy: Record<string, AutonomyLevel>;
+  aiAccess: Record<ModuleId, boolean>; // cycle implicit false
+  proactive: Record<string, boolean>;
+  maxUnsolicitedPerDay: number;
+  quietHours: { start: LocalTime; end: LocalTime };
+}
+
+/* ---------- Categorii ---------- */
+
+export interface Category extends BaseEntity {
+  name: string;
+  color: string; // token sau hex
+  icon: string; // nume icon liniar
+  order: number;
+}
+
+/* ---------- Task / Event ---------- */
+
+export type TaskKind = 'task' | 'event'; // eveniment = angajament în timp, nu se „bifează”
+export type TaskStatus =
+  | 'inbox'
+  | 'unscheduled'
+  | 'planned'
+  | 'in_progress'
+  | 'done'
+  | 'postponed'
+  | 'skipped'
+  | 'cancelled';
+export type Priority = 'none' | 'low' | 'medium' | 'high';
+
+export interface ChecklistItem {
+  id: ID;
+  text: string;
+  done: boolean;
+}
+
+export interface Task extends BaseEntity {
+  kind: TaskKind;
+  title: string;
+  description?: string;
+  categoryId?: ID;
+  status: TaskStatus;
+  isPriority: boolean;
+  priority: Priority;
+  /** Termen-limită — separat de intervalul de execuție. */
+  deadline?: Instant | null;
+  deadlineIsExternal?: boolean; // Milo nu îl poate schimba
+  /** Fix = nu se mută automat; flexibil = poate fi replanificat. */
+  fixed: boolean;
+  start?: Instant | null;
+  end?: Instant | null;
+  allDay?: boolean;
+  allDayDate?: LocalDate | null;
+  estimatedMinutes?: number | null;
+  actualMinutes?: number | null; // doar din timer / confirmare
+  recurrenceId?: ID | null;
+  occurrenceKey?: string | null; // pentru excepții la recurențe
+  projectId?: ID | null;
+  milestoneId?: ID | null;
+  goalIds?: ID[];
+  dependsOn?: ID[];
+  checklist?: ChecklistItem[];
+  shoppingListId?: ID | null;
+  postponeCount: number;
+  reminderMinutesBefore?: number | null;
+  importantMonitoring?: boolean;
+}
+
+export interface ScheduleBlock extends BaseEntity {
+  kind: 'break' | 'travel' | 'focus' | 'group' | 'protected';
+  title?: string;
+  start: Instant;
+  end: Instant;
+  taskIds: ID[];
+  locked: boolean;
+}
+
+export interface Recurrence extends BaseEntity {
+  rule: string; // RFC 5545 RRULE
+  anchorStart: Instant;
+  timezone: string;
+  exceptions: { occurrenceKey: string; type: 'skip' | 'override'; taskId?: ID }[];
+  templateTaskId: ID;
+}
+
+/* ---------- Proiecte & obiective ---------- */
+
+export type ProjectStatus = 'active' | 'paused' | 'done' | 'archived' | 'abandoned';
+
+export interface Project extends BaseEntity {
+  title: string;
+  purpose?: string;
+  description?: string;
+  status: ProjectStatus;
+  startDate?: LocalDate | null;
+  deadline?: LocalDate | null;
+  categoryId?: ID;
+  goalIds?: ID[];
+  budgetEnabled: boolean;
+  budgetMinor?: Minor;
+  currency?: CurrencyCode;
+}
+
+export interface Milestone extends BaseEntity {
+  projectId: ID;
+  title: string;
+  dueDate?: LocalDate | null;
+  weight: number; // pondere explicită, editabilă
+  dependsOn: ID[];
+  done: boolean;
+  order: number;
+}
+
+export type GoalMeasure = 'percent' | 'savings' | 'milestones' | 'frequency' | 'qualitative';
+
+export interface Goal extends BaseEntity {
+  title: string;
+  description?: string;
+  category: string;
+  period: 'year' | 'quarter' | 'month' | 'ongoing';
+  periodStart?: LocalDate | null;
+  periodEnd?: LocalDate | null;
+  measure: GoalMeasure;
+  target?: number | null;
+  status: 'active' | 'paused' | 'done' | 'archived' | 'abandoned';
+  reflection?: string;
+}
+
+export interface GoalLink extends BaseEntity {
+  goalId: ID;
+  targetType: 'project' | 'habit' | 'task' | 'saving_goal';
+  targetId: ID;
+  weight: number;
+}
+
+/* ---------- Finanțe ---------- */
+
+export interface Account extends BaseEntity {
+  name: string;
+  type: 'cash' | 'bank' | 'card' | 'credit_card' | 'meal_voucher' | 'savings';
+  currency: CurrencyCode;
+  openingBalanceMinor: Minor;
+  scope: 'personal' | 'couple' | 'shared';
+}
+
+export interface Transaction extends BaseEntity {
+  type: 'income' | 'expense' | 'transfer' | 'refund';
+  accountId: ID;
+  toAccountId?: ID | null; // pentru transfer
+  amountMinor: Minor; // întotdeauna pozitiv; semnul derivă din tip
+  currency: CurrencyCode;
+  date: LocalDate;
+  categoryId?: ID;
+  merchant?: string;
+  note?: string;
+  receiptId?: ID | null;
+  obligationId?: ID | null;
+  refundOfId?: ID | null;
+  sharedSplit?: { mineMinor: Minor } | null;
+}
+
+export interface Budget extends BaseEntity {
+  categoryId: ID;
+  month: string; // YYYY-MM
+  limitMinor: Minor;
+  currency: CurrencyCode;
+}
+
+export interface Obligation extends BaseEntity {
+  title: string;
+  amountMinor: Minor;
+  currency: CurrencyCode;
+  dueDate: LocalDate;
+  recurrenceRule?: string | null;
+  accountId?: ID;
+  status: 'pending' | 'paid' | 'cancelled';
+  paidTransactionId?: ID | null;
+}
+
+export interface SavingGoal extends BaseEntity {
+  title: string;
+  targetMinor: Minor;
+  currency: CurrencyCode;
+  deadline?: LocalDate | null;
+  accountId?: ID;
+}
+
+/* ---------- Bucătărie & cumpărături ---------- */
+
+export interface Ingredient {
+  id: ID;
+  name: string;
+  quantity: number | null;
+  unit: string | null;
+  note?: string;
+}
+
+export interface Recipe extends BaseEntity {
+  title: string;
+  servings: number;
+  ingredients: Ingredient[];
+  steps: string[];
+  prepMinutes?: number;
+  cookMinutes?: number;
+  estimatedCostMinor?: Minor | null;
+  currency?: CurrencyCode;
+  imageUri?: string | null;
+  sourceUrl?: string | null;
+  tags: string[];
+  rating?: number | null;
+  notes?: string;
+}
+
+export interface MealPlan extends BaseEntity {
+  date: LocalDate;
+  meal: string; // „prânz”, „cină”, configurabil
+  recipeId?: ID | null;
+  title?: string;
+  servings: number;
+  cookTaskId?: ID | null;
+  prepared: boolean;
+}
+
+export interface ShoppingList extends BaseEntity {
+  title: string;
+  store?: string;
+  archived: boolean;
+}
+
+export interface ShoppingItem extends BaseEntity {
+  listId: ID;
+  name: string;
+  quantity?: number | null;
+  unit?: string | null;
+  category?: string;
+  note?: string;
+  checked: boolean;
+  estimatedPriceMinor?: Minor | null;
+  actualPriceMinor?: Minor | null;
+  origin: { type: Source; refId?: ID }[];
+}
+
+export interface Receipt extends BaseEntity {
+  imageUri?: string | null;
+  merchant?: string;
+  date?: LocalDate;
+  totalMinor?: Minor;
+  currency?: CurrencyCode;
+  status: 'proposed' | 'confirmed' | 'rejected';
+  transactionId?: ID | null;
+  listId?: ID | null;
+  contentHash?: string; // previne importul dublu
+}
+
+export interface InventoryItem extends BaseEntity {
+  name: string;
+  quantity?: number | null;
+  unit?: string | null;
+  confidence: 'confirmed' | 'unconfirmed';
+  expiresOn?: LocalDate | null;
+}
+
+/* ---------- Obiceiuri & rutine ---------- */
+
+export type HabitType = 'check' | 'quantity' | 'duration' | 'frequency' | 'limit' | 'quit' | 'routine';
+
+export interface Habit extends BaseEntity {
+  title: string;
+  type: HabitType;
+  color: string;
+  icon: string;
+  target?: number | null;
+  unit?: string | null;
+  frequency: { kind: 'daily' } | { kind: 'weekdays'; days: number[] } | { kind: 'per_week'; times: number };
+  reminderTime?: LocalTime | null;
+  goalId?: ID | null;
+  pauses: { from: LocalDate; to: LocalDate; reason?: string }[];
+  archived: boolean;
+}
+
+export interface HabitLog extends BaseEntity {
+  habitId: ID;
+  date: LocalDate;
+  value: number; // bifă = 1; cantitate/durată = sumă
+  status: 'done' | 'partial' | 'missed' | 'success_confirmed';
+  note?: string;
+}
+
+export interface Routine extends BaseEntity {
+  title: string;
+  steps: { id: ID; title: string; minutes: number; habitId?: ID | null }[];
+  timeOfDay: 'morning' | 'evening' | 'custom';
+  reminderTime?: LocalTime | null;
+}
+
+/* ---------- Ciclu (date sensibile, criptate end-to-end) ---------- */
+
+export interface CycleRecord extends BaseEntity {
+  periodStart: LocalDate;
+  periodEnd?: LocalDate | null;
+}
+
+export interface SymptomLog extends BaseEntity {
+  date: LocalDate;
+  flow?: 'none' | 'light' | 'moderate' | 'heavy' | 'spotting' | null;
+  energy?: 1 | 2 | 3 | 4 | 5 | null;
+  mood?: string | null;
+  symptoms: { name: string; intensity?: 1 | 2 | 3 }[];
+  note?: string;
+}
+
+/* ---------- Notițe & Inbox ---------- */
+
+export interface Note extends BaseEntity {
+  title: string;
+  body: string; // markdown
+  tags: string[];
+  pinned: boolean;
+  archived: boolean;
+  projectId?: ID | null;
+  goalId?: ID | null;
+}
+
+export interface InboxItem extends BaseEntity {
+  text: string;
+  captureMode: 'text' | 'voice' | 'conversation';
+  status: 'open' | 'organized' | 'dismissed';
+  proposal?: { targetType: string; payload: unknown; proposedDate?: LocalDate | null } | null;
+  resultRef?: { type: string; id: ID } | null;
+}
+
+/* ---------- Milo ---------- */
+
+export interface Conversation extends BaseEntity {
+  title: string;
+  context: 'main' | 'project' | 'finance' | 'kitchen' | 'goals';
+  contextRefId?: ID | null;
+}
+
+export interface Message extends BaseEntity {
+  conversationId: ID;
+  role: 'user' | 'milo';
+  text: string;
+  actionIds: ID[];
+  links: { type: string; id: ID }[];
+}
+
+export interface MemoryItem extends BaseEntity {
+  content: string;
+  kind: 'permanent' | 'dynamic' | 'temporary' | 'learned';
+  provenance: string;
+  basis: 'declared' | 'observed' | 'inferred';
+  confidence?: number | null;
+  expiresAt?: Instant | null;
+  sensitive: boolean;
+  enabled: boolean;
+  supersededById?: ID | null;
+}
+
+/* ---------- Notificări, ritualuri, focus ---------- */
+
+export interface NotificationRecord extends BaseEntity {
+  kind: 'reminder' | 'ritual' | 'proactive' | 'warning';
+  title: string;
+  body: string;
+  fireAt: Instant;
+  taskId?: ID | null;
+  taskVersion?: number | null; // invalidare când sarcina se schimbă
+  dedupKey: string;
+  status: 'scheduled' | 'delivered' | 'read' | 'cancelled';
+  sensitive: boolean;
+}
+
+export interface Ritual extends BaseEntity {
+  kind: 'morning' | 'midday' | 'evening' | 'weekly' | 'monthly' | 'quarterly';
+  enabled: boolean;
+  time?: LocalTime | null;
+  weekday?: number | null;
+}
+
+export interface FocusSession extends BaseEntity {
+  taskId: ID;
+  startedAt: Instant;
+  pausedMs: number;
+  pausedAt?: Instant | null;
+  endedAt?: Instant | null;
+}
+
+/* ---------- Propuneri, jurnal, sincronizare ---------- */
+
+export interface ExternalMapping extends BaseEntity {
+  provider: 'apple_calendar' | 'apple_reminders' | 'apple_health';
+  externalId: string;
+  internalType: string;
+  internalId: ID;
+  externalVersion?: string;
+}
+
+/** Hartă colecție → tip, folosită de stocare. */
+export interface Collections {
+  profile: UserProfile;
+  permissions: Permissions;
+  categories: Category;
+  tasks: Task;
+  scheduleBlocks: ScheduleBlock;
+  recurrences: Recurrence;
+  projects: Project;
+  milestones: Milestone;
+  goals: Goal;
+  goalLinks: GoalLink;
+  accounts: Account;
+  transactions: Transaction;
+  budgets: Budget;
+  obligations: Obligation;
+  savingGoals: SavingGoal;
+  recipes: Recipe;
+  mealPlans: MealPlan;
+  shoppingLists: ShoppingList;
+  shoppingItems: ShoppingItem;
+  receipts: Receipt;
+  inventory: InventoryItem;
+  habits: Habit;
+  habitLogs: HabitLog;
+  routines: Routine;
+  cycleRecords: CycleRecord;
+  symptomLogs: SymptomLog;
+  notes: Note;
+  inbox: InboxItem;
+  conversations: Conversation;
+  messages: Message;
+  memory: MemoryItem;
+  notifications: NotificationRecord;
+  rituals: Ritual;
+  focusSessions: FocusSession;
+  externalMappings: ExternalMapping;
+}
+
+export type CollectionName = keyof Collections;
+
+/** Colecții sensibile: izolate de Milo/căutare/notificări fără permisiune; criptate E2E la sincronizare. */
+export const SENSITIVE_COLLECTIONS: readonly CollectionName[] = ['cycleRecords', 'symptomLogs'];
