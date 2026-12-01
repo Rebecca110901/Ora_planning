@@ -243,3 +243,27 @@ export function firstFreeSlot(
   if (we - cursor < minutes * 60000) return null;
   return toLocalTime(new Date(cursor), tz);
 }
+
+/** Până la `limit` intervale libere în care încape durata (pentru propuneri). */
+export function freeSlots(
+  tasks: Task[],
+  date: LocalDate,
+  tz: string,
+  minutes: number,
+  window: { dayStart: LocalTime; dayEnd: LocalTime },
+  now: Date,
+  limit = 3,
+  after?: LocalTime,
+): { start: LocalTime; end: LocalTime }[] {
+  const out: { start: LocalTime; end: LocalTime }[] = [];
+  let from = after ?? window.dayStart;
+  for (let i = 0; i < limit; i++) {
+    const s = firstFreeSlot(tasks, date, tz, minutes, { dayStart: from, dayEnd: window.dayEnd }, now);
+    if (!s) break;
+    const endD = new Date(localToInstant(date, s, tz).getTime() + minutes * 60000);
+    out.push({ start: s, end: toLocalTime(endD, tz) });
+    from = toLocalTime(endD, tz);
+    if (from <= s) break;
+  }
+  return out;
+}

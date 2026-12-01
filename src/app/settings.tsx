@@ -17,7 +17,7 @@ export default function SettingsScreen() {
   const [msg, setMsg] = useState<string | null>(null);
   const [confirmReset, setConfirmReset] = useState(false);
   const hasDemo = useStoreSelect((s) => s.hasDemoData());
-  const history = useStoreSelect((s) => s.history(15));
+  const history = useStoreSelect((s) => s.history(60).filter((a) => !a.kind.startsWith('chat.')).slice(0, 15));
 
   const run = async (fn: () => Promise<unknown>, ok: string) => {
     try {

@@ -1,0 +1,195 @@
+/**
+ * Bucla agentului (spec cap. 15, 20): ascultă → context minim → model → instrumente validate
+ * → propuneri care așteaptă confirmare → răspuns bazat pe rezultatele reale.
+ */
+import type { Store } from '@/data/store';
+import { newId } from '@/data/ids';
+import { toLocalDate } from '../time';
+import type { ActionProposal, Conversation, ID, Message, UsageRecord, UserProfile } from '../types';
+import { buildContext, runTool, TOOL_DEFS } from './tools';
+
+export type Block =
+  | { type: 'text'; text: string }
+  | { type: 'tool_use'; id: string; name: string; input: Record<string, unknown> }
+  | { type: 'tool_result'; tool_use_id: string; content: string; is_error?: boolean }
+  | { type: string; [k: string]: unknown };
+
+export interface ApiTurn {
+  role: 'user' | 'assistant';
+  content: string | Block[];
+}
+
+export interface ModelResponse {
+  content: Block[];
+  stop_reason: string;
+  usage?: { input_tokens?: number; output_tokens?: number; cache_read_input_tokens?: number; cache_creation_input_tokens?: number };
+}
+
+export interface ModelClient {
+  send(req: { model: 'sonnet' | 'haiku'; context: string; messages: ApiTurn[]; tools: unknown[] }): Promise<ModelResponse>;
+}
+
+export class MiloError extends Error {}
+
+/* ---------- Cost ---------- */
+
+/** USD per milion de tokeni (platform.claude.com/docs/en/about-claude/pricing). */
+const PRICES = {
+  sonnet: { input: 2, output: 10, cacheRead: 0.1, cacheWrite: 2.5 },
+  haiku: { input: 0.1, output: 0.5, cacheRead: 0.01, cacheWrite: 0.125 },
+};
+
+export function usageCost(u: UsageRecord): number {
+  const p = PRICES[u.model];
+  return (u.input * p.input + u.output * p.output + u.cacheRead * p.cacheRead + u.cacheWrite * p.cacheWrite) / 1_000_000;
+}
+
+export function monthSpend(messages: Message[], now: Date, tz: string): number {
+  const month = toLocalDate(now, tz).slice(0, 7);
+  return messages
+    .filter((m) => m.usage && toLocalDate(m.createdAt, tz).slice(0, 7) === month)
+    .reduce((s, m) => s + m.usage!.reduce((a, u) => a + usageCost(u), 0), 0);
+}
+
+/* ---------- Conversații ---------- */
+
+export async function ensureMainConversation(store: Store): Promise<Conversation> {
+  const existing = store.all('conversations').find((c) => c.context === 'main');
+  if (existing) return existing;
+  const c: Conversation = { ...store.base('system'), title: 'Milo', context: 'main', contextRefId: null };
+  await store.commit({ actor: 'system', kind: 'chat.conversation', description: 'Conversație nouă', ops: [{ type: 'put', collection: 'conversations', record: c }], idempotencyKey: 'chat.main' });
+  return store.all('conversations').find((x) => x.context === 'main')!;
+}
+
+export function conversationMessages(store: Store, conversationId: ID): Message[] {
+  return store.all('messages').filter((m) => m.conversationId === conversationId).sort((a, b) => a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id));
+}
+
+/** Istoricul trimis modelului: ultimele perechi complete, cu turele de instrumente păstrate. */
+export function buildHistory(messages: Message[], maxPairs = 6): ApiTurn[] {
+  const pairs: ApiTurn[][] = [];
+  for (let i = 0; i < messages.length - 1; i++) {
+    const u = messages[i];
+    const m = messages[i + 1];
+    if (u.role !== 'user' || m.role !== 'milo' || m.error || !m.apiTurns?.length) continue;
+    pairs.push([{ role: 'user', content: u.text }, ...(m.apiTurns as ApiTurn[])]);
+    i++;
+  }
+  return pairs.slice(-maxPairs).flat();
+}
+
+const MAX_STEPS = 6;
+
+export async function runTurn(opts: {
+  store: Store;
+  profile: UserProfile;
+  client: ModelClient;
+  conversationId: ID;
+  text: string;
+  now?: Date;
+}): Promise<Message> {
+  const { store, profile, client, conversationId } = opts;
+  const now = opts.now ?? new Date();
+  const text = opts.text.trim();
+  if (!text) throw new MiloError('Mesaj gol.');
+
+  const spent = monthSpend(store.all('messages'), now, profile.timezone);
+  if (spent >= profile.aiMonthlyBudgetUsd) {
+    throw new MiloError(`Ai atins limita lunară pentru Milo (${profile.aiMonthlyBudgetUsd} USD). Funcțiile manuale merg în continuare; limita se resetează la începutul lunii.`);
+  }
+
+  const history = buildHistory(conversationMessages(store, conversationId));
+  const userMsg: Message = { ...store.base('manual'), conversationId, role: 'user', text, actionIds: [], links: [] };
+  await store.commit({ actor: 'user', kind: 'chat.message', description: 'Mesaj către Milo', ops: [{ type: 'put', collection: 'messages', record: userMsg }] });
+
+  const turns: ApiTurn[] = [];
+  const proposals: ActionProposal[] = [];
+  const actionIds: ID[] = [];
+  const usage: UsageRecord[] = [];
+  let finalText = '';
+  let error: string | null = null;
+
+  try {
+    let messages: ApiTurn[] = [...history, { role: 'user', content: text }];
+    for (let step = 0; step < MAX_STEPS; step++) {
+      const res = await client.send({ model: 'sonnet', context: buildContext(store, profile, new Date(now.getTime())), messages, tools: TOOL_DEFS as unknown as unknown[] });
+      usage.push({
+        model: 'sonnet',
+        input: res.usage?.input_tokens ?? 0,
+        output: res.usage?.output_tokens ?? 0,
+        cacheRead: res.usage?.cache_read_input_tokens ?? 0,
+        cacheWrite: res.usage?.cache_creation_input_tokens ?? 0,
+      });
+      const assistant: ApiTurn = { role: 'assistant', content: res.content };
+      turns.push(assistant);
+      messages = [...messages, assistant];
+      const texts = res.content.filter((b): b is { type: 'text'; text: string } => b.type === 'text').map((b) => b.text);
+      if (texts.length) finalText = texts.join('\n').trim();
+
+      const uses = res.content.filter((b): b is { type: 'tool_use'; id: string; name: string; input: Record<string, unknown> } => b.type === 'tool_use');
+      if (res.stop_reason !== 'tool_use' || uses.length === 0) break;
+
+      const results: Block[] = [];
+      for (const u of uses) {
+        const out = await runTool(u.name, u.input ?? {}, { store, profile, now });
+        let content: string;
+        if (out.status === 'done') {
+          if (out.actionId) actionIds.push(out.actionId);
+          content = JSON.stringify({ ok: true, result: out.result, summary: out.summary || undefined });
+        } else if (out.status === 'needs_confirmation') {
+          const p: ActionProposal = { id: newId(), tool: u.name, input: u.input ?? {}, summary: out.summary, status: 'pending' };
+          proposals.push(p);
+          content = JSON.stringify({ ok: false, needs_user_confirmation: true, proposal: out.summary, reason: out.reason, note: 'NU a fost executat. Utilizatoarea vede un buton de confirmare. Explică pe scurt propunerea și nu pretinde că s-a făcut.' });
+        } else {
+          content = JSON.stringify({ ok: false, error: out.message });
+        }
+        results.push({ type: 'tool_result', tool_use_id: u.id, content, is_error: out.status === 'error' || undefined });
+      }
+      const toolTurn: ApiTurn = { role: 'user', content: results };
+      turns.push(toolTurn);
+      messages = [...messages, toolTurn];
+      if (step === MAX_STEPS - 1) finalText = finalText || 'Am făcut ce am putut în pașii disponibili; spune-mi dacă mai e ceva de ajustat.';
+    }
+    // Ultima tură trimisă modelului trebuie să fie a asistentului, ca istoricul să rămână valid.
+    if (turns.length && turns[turns.length - 1].role === 'user') {
+      turns.push({ role: 'assistant', content: [{ type: 'text', text: finalText || 'Gata.' }] });
+    }
+    if (!finalText) finalText = proposals.length ? 'Am pregătit o propunere — confirmă dacă e în regulă.' : 'Gata.';
+  } catch (e) {
+    error = (e as Error).message || 'Milo nu a putut răspunde.';
+  }
+
+  const miloMsg: Message = {
+    ...store.base('milo'), conversationId, role: 'milo',
+    text: error ? '' : finalText, error, actionIds, links: [], proposals,
+    apiTurns: error ? undefined : turns, usage,
+  };
+  await store.commit({ actor: 'milo', kind: 'chat.message', description: 'Răspuns Milo', ops: [{ type: 'put', collection: 'messages', record: miloMsg }] });
+  return miloMsg;
+}
+
+/** Confirmarea/refuzul unei propuneri. Execuția trece din nou prin validare. */
+export async function resolveProposal(store: Store, profile: UserProfile, messageId: ID, proposalId: ID, accept: boolean) {
+  const m = store.get('messages', messageId);
+  const p = m?.proposals?.find((x) => x.id === proposalId);
+  if (!m || !p) throw new MiloError('Propunerea nu mai există.');
+  if (p.status !== 'pending') throw new MiloError('Propunerea a fost deja rezolvată.');
+  let updated: ActionProposal;
+  let actionId: string | undefined;
+  if (!accept) updated = { ...p, status: 'rejected' };
+  else {
+    const out = await runTool(p.tool, p.input, { store, profile, now: new Date() }, true);
+    if (out.status === 'done') {
+      actionId = out.actionId;
+      updated = { ...p, status: 'confirmed', actionId: actionId ?? null };
+    } else {
+      updated = { ...p, status: 'failed', error: out.status === 'error' ? out.message : 'Necesită din nou confirmare.' };
+    }
+  }
+  const latest = store.get('messages', messageId)!;
+  await store.commit({
+    actor: 'user', kind: 'chat.proposal', description: accept ? 'Propunere confirmată' : 'Propunere refuzată',
+    ops: [{ type: 'patch', collection: 'messages', id: messageId, changes: { proposals: latest.proposals!.map((x) => (x.id === proposalId ? updated : x)) } }],
+  });
+  return { proposal: updated, actionId };
+}

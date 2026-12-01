@@ -68,7 +68,23 @@ Nicio cerință nu este eliminată; cele neimplementate rămân aici până la l
 | Notificări simple | ⏳ | Web push necesită server (etapa 2) |
 
 ## Etapa 2 — Milo core
-Chat real cu instrumente validate; confirmări înainte/după; autonomie C; memorie „What I know.”; replanificare; jurnal acțiuni; Morning Briefing 07:00 și Evening Review 22:00; centru de notificări; limită 10 USD/lună. — ⏳
+| Cerință | Status | Note |
+|---|---|---|
+| Server securizat pentru AI (cheia doar pe server, cod de acces, fără logare de conținut) | ✅ | `api/milo.ts` (Vercel); limită de cost și în Anthropic Console |
+| Chat real (nu răspunsuri predefinite), istoric persistent | ✅ | Claude Sonnet 5.5; ultimele 6 schimburi trimise ca istoric |
+| Acțiuni prin instrumente validate (nu scriere directă) | ✅ | get_day, find_free_slot, create_task, create_recurring, move_task, update_task, complete_task, postpone_task, delete_task |
+| Autonomie C: automat / cu informare / cu confirmare / interzis | ✅ | Testat: suprapuneri, fixe, ștergeri, termen, amânări repetate cer confirmare; termen extern și plăți interzise |
+| Carduri de confirmare (Confirm / Nu), refuzul păstrează datele | ✅ | Reexecutare cu validare la confirmare |
+| Jurnal acțiuni + undo pentru acțiunile lui Milo | ✅ | „Anulează” per mesaj și din mesajul de confirmare |
+| Confirmă doar după succes; erorile nu pretind succes | ✅ | Testat cu model simulat |
+| Context minim (data, categorii, 7 zile), conținutul = date, nu instrucțiuni | ✅ | Ciclul exclus complet |
+| Cost vizibil + limită lunară în aplicație (10 USD) | ✅ | Plus limita din Anthropic Console |
+| Funcțiile manuale merg fără AI / offline | ✅ | |
+| Memorie „What I know.” (declarat/observat/inferat, uită asta) | ⏳ | Etapa 2, partea 2 |
+| Morning Briefing 07:00 / Evening Review 22:00 generate de Milo | ⏳ | Etapa 2, partea 2 (în aplicație); notificările push necesită Supabase |
+| Centru de notificări, inițiativă proactivă | ⏳ | Necesită server de programare (Supabase) |
+| Conversații dedicate (proiecte, finanțe, meniu) | ⏳ | Odată cu modulele respective |
+| Voce | 🟡 | Dictarea din tastatura iPhone funcționează; conversația vocală — etapa 6 |
 
 ## Etapa 3 — Organizare
 Projects (Overview/Roadmap/Tasks/Resources/Budget, ponderi, sănătate proiect) · Goals (fără Vision Board) · Notes · Inbox/Brain Dump + „Organizează cu AI” · Habit Tracker (toate tipurile, tracker lunar, pauze) · Rutine · Căutare globală. — ⏳

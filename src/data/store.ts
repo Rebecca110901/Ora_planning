@@ -67,6 +67,7 @@ export class Store {
   private listeners = new Set<Listener>();
   private queue: Promise<unknown> = Promise.resolve();
   ready = false;
+  private lastBase = 0;
 
   constructor(
     private adapter: StorageAdapter,
@@ -116,7 +117,10 @@ export class Store {
 
   /** Creează baza unei entități noi. */
   base(source: BaseEntity['source'], extra?: Partial<BaseEntity>): BaseEntity {
-    const t = this.now().toISOString();
+    // ceas monoton: entitățile create în aceeași milisecundă își păstrează ordinea
+    const ms = Math.max(this.now().getTime(), this.lastBase + 1);
+    this.lastBase = ms;
+    const t = new Date(ms).toISOString();
     return { id: newId(), createdAt: t, updatedAt: t, version: 1, deletedAt: null, source, ...extra };
   }
 

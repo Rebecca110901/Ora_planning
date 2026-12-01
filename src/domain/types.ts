@@ -443,12 +443,35 @@ export interface Conversation extends BaseEntity {
   contextRefId?: ID | null;
 }
 
+export interface ActionProposal {
+  id: ID;
+  tool: string;
+  input: Record<string, unknown>;
+  summary: string;
+  status: 'pending' | 'confirmed' | 'rejected' | 'failed';
+  actionId?: ID | null;
+  error?: string | null;
+}
+
+export interface UsageRecord {
+  model: 'sonnet' | 'haiku';
+  input: number;
+  output: number;
+  cacheRead: number;
+  cacheWrite: number;
+}
+
 export interface Message extends BaseEntity {
   conversationId: ID;
   role: 'user' | 'milo';
   text: string;
   actionIds: ID[];
   links: { type: string; id: ID }[];
+  /** Turele brute (tool_use / tool_result) — pentru continuitatea conversației cu modelul. */
+  apiTurns?: unknown[];
+  proposals?: ActionProposal[];
+  usage?: UsageRecord[];
+  error?: string | null;
 }
 
 export interface MemoryItem extends BaseEntity {
