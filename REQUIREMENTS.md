@@ -38,17 +38,31 @@ Nicio cerință nu este eliminată; cele neimplementate rămân aici până la l
 | Lint | ⛔ | Configurarea ESLint cere acces de rețea indisponibil aici; tipurile sunt verificate cu `tsc` |
 
 ## Etapa 1 — Planning core
-| Cerință | Status |
-|---|---|
-| Today: timeline proporțional (30/60/120 = 1:2:4), goluri la scară, linia orei curente | ⏳ |
-| Bottom sheet detalii/editare; swipe dreapta/stânga, long press + alternative prin butoane | ⏳ |
-| Sarcini fără oră, grupare sarcini mici, start/pauză/stop, durată efectivă manuală | ⏳ |
-| Planner Daily / Weekly / Monthly | ⏳ |
-| Planner Agenda | 🟡 citește date reale, navigare săptămâni; fără editare |
-| CRUD task/event, fix/flexibil, deadline separat de execuție | ⏳ |
-| Recurențe + excepții | ⏳ |
-| Conflicte vizibile, filtre, căutare | ⏳ |
-| Notificări simple | ⏳ (web push necesită server — etapa 2) |
+| Cerință | Status | Note |
+|---|---|---|
+| Today: timeline proporțional (30/60/120 = 1:2:4), goluri la scară | ✅ | Testat automat; blocurile scurte păstrează scara, zona de atingere se extinde la 44 px |
+| Linia orei curente | ✅ | |
+| Autoscroll la ora curentă | ⏳ | Opțional în spec |
+| Bottom sheet: titlu, zi, oră, durată, categorie, prioritate, fix/flexibil, termen, descriere | ✅ | |
+| Checklist, legături proiect/obiectiv, reminder în bottom sheet | ⏳ | Odată cu modulele respective (etapele 2–3) |
+| Finalizare / redeschidere / amânare / ștergere prin butoane + „Anulează” | ✅ | Undo din mesajul de confirmare |
+| Swipe dreapta (finalizat), swipe stânga (amânare), long press (mutare) | ⏳ | Alternativele prin butoane există deja |
+| Sarcini fără oră, marcate separat | ✅ | Cu bifă rapidă |
+| Gruparea sarcinilor mici într-un bloc comun | ⏳ | |
+| Start / pauză / stop + durată efectivă manuală | ⏳ | |
+| Eveniment vs sarcină (evenimentul nu se bifează) | ✅ | Testat |
+| Fix vs flexibil (fixele nu se amână automat) | ✅ | Testat |
+| Termen-limită separat de execuție, neschimbat la replanificare | ✅ | Testat |
+| Conflicte vizibile (Today, Weekly, Monthly, mesajul zilei) | ✅ | Testat |
+| Restanțe marcate | ✅ | |
+| Planner Daily (navigare zile, zi trecută marcată) | ✅ | Același component ca Today |
+| Planner Agenda | ✅ | |
+| Planner Weekly (grilă orară, blocuri proporționale, atingere pe oră = adăugare) | ✅ | Pe iPhone: derulare orizontală |
+| Planner Monthly (marcaje, termene, conflicte, detaliile zilei selectate) | ✅ | |
+| Sincronizare între perspective | ✅ | O singură sursă de date |
+| Recurențe + excepții (o apariție vs toate) | ⏳ | Următoarea parte a etapei 1 |
+| Filtre pe categorii/proiecte, căutare | ⏳ | |
+| Notificări simple | ⏳ | Web push necesită server (etapa 2) |
 
 ## Etapa 2 — Milo core
 Chat real cu instrumente validate; confirmări înainte/după; autonomie C; memorie „What I know.”; replanificare; jurnal acțiuni; Morning Briefing 07:00 și Evening Review 22:00; centru de notificări; limită 10 USD/lună. — ⏳

@@ -1,0 +1,142 @@
+/**
+ * Timeline-ul zilei, proporțional cu durata reală (30/60/120 min → 1:2:4).
+ * Blocurile foarte scurte păstrează scara; zona de atingere se extinde fără a deforma graficul.
+ */
+import { Bookmark, Check, TriangleAlert } from 'lucide-react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { findConflicts, isOverdue } from '@/domain/tasks';
+import { formatDuration, toLocalDate } from '@/domain/time';
+import { layoutDay } from '@/domain/timeline';
+import type { Category, LocalDate, Task } from '@/domain/types';
+import { T } from './components';
+import { hhmm } from './format';
+import { categoryColor, colors, fonts, lining, radius, space } from './theme';
+
+export const PX_PER_MIN = 1.6;
+const TIME_COL = 58;
+const MIN_TOUCH = 44;
+
+export function DayTimeline({ tasks, categories, date, tz, dayStart, dayEnd, now, onPressTask, onPressEmpty }: {
+  tasks: Task[];
+  categories: Category[];
+  date: LocalDate;
+  tz: string;
+  dayStart: string;
+  dayEnd: string;
+  now: Date;
+  onPressTask: (t: Task) => void;
+  onPressEmpty?: (time: string) => void;
+}) {
+  const L = layoutDay(tasks, date, tz, { pxPerMinute: PX_PER_MIN, dayStart, dayEnd });
+  const conflictIds = new Set(findConflicts(L.blocks.map((b) => b.task)).flatMap((c) => [c.a, c.b]));
+  const isToday = toLocalDate(now, tz) === date;
+  const nowTop = isToday && now.getTime() >= L.windowStart && now.getTime() <= L.windowEnd ? ((now.getTime() - L.windowStart) / 60000) * PX_PER_MIN : null;
+  const cat = (id?: string) => categories.find((c) => c.id === id);
+
+  return (
+    <View style={{ height: L.height + 24, marginTop: space.sm }}>
+      {L.hours.map((h, i) => (
+        <View key={i} style={[styles.hourRow, { top: h.top }]} pointerEvents="box-none">
+          <T style={styles.hourLabel}>{h.label}</T>
+          {onPressEmpty && i < L.hours.length - 1 ? (
+            <Pressable
+              style={[styles.hourHit, { height: 60 * PX_PER_MIN }]}
+              onPress={() => onPressEmpty(h.label)}
+              accessibilityRole="button"
+              accessibilityLabel={`Adaugă la ${h.label}`}
+            />
+          ) : null}
+          <View style={styles.hourLine} pointerEvents="none" />
+        </View>
+      ))}
+
+      <View style={styles.blocksArea} pointerEvents="box-none">
+      {L.blocks.map((b) => {
+        const t = b.task;
+        const c = cat(t.categoryId);
+        const color = categoryColor(c?.color);
+        const done = t.status === 'done';
+        const overdue = isOverdue(t, now);
+        const conflict = conflictIds.has(t.id);
+        const minutes = Math.round((b.endMs - b.startMs) / 60000);
+        const compact = b.height < 64;
+        const padV = Math.max(0, (MIN_TOUCH - b.height) / 2);
+        const widthPct = 100 / b.lanes;
+        const status = done ? 'finalizat' : overdue ? 'restant' : '';
+        return (
+          <Pressable
+            key={t.id}
+            onPress={() => onPressTask(t)}
+            hitSlop={{ top: padV, bottom: padV }}
+            accessibilityRole="button"
+            accessibilityLabel={`${hhmm(t.start!, tz)}, ${formatDuration(minutes)}, ${t.title}${c ? `, ${c.name}` : ''}${t.isPriority ? ', prioritate' : ''}${status ? `, ${status}` : ''}${conflict ? ', se suprapune cu altă activitate' : ''}`}
+            accessibilityHint="Deschide detaliile"
+            style={({ pressed }) => [
+              styles.block,
+              {
+                top: b.top,
+                height: Math.max(b.height - 2, 2),
+                left: `${(b.lane * widthPct).toFixed(3)}%` as `${number}%`,
+                width: `${widthPct.toFixed(3)}%` as `${number}%`,
+                opacity: pressed ? 0.7 : 1,
+              },
+            ]}
+          >
+            <View style={[styles.inner, { backgroundColor: t.kind === 'event' ? '#F1EEE6' : '#F6F2EA', borderColor: conflict ? colors.warning : 'transparent' }]}>
+              <View style={[styles.catLine, { backgroundColor: color }]} />
+              <View style={{ flex: 1, justifyContent: compact ? 'center' : 'flex-start', paddingVertical: compact ? 0 : 6 }}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                  <T
+                    numberOfLines={1}
+                    style={[styles.title, compact && { fontSize: 16, lineHeight: 19 }, done && { color: colors.muted, textDecorationLine: 'line-through' }]}
+                  >
+                    {t.title}
+                  </T>
+                  {compact ? <T style={styles.metaInline}>{formatDuration(minutes)}</T> : null}
+                </View>
+                {!compact ? (
+                  <T style={styles.meta} numberOfLines={1}>
+                    {hhmm(t.start!, tz)} · {formatDuration(minutes)}{c ? ` · ${c.name}` : ''}{t.kind === 'event' ? ' · eveniment' : ''}
+                  </T>
+                ) : null}
+              </View>
+              <View style={styles.marks}>
+                {conflict ? <TriangleAlert size={16} color={colors.warning} strokeWidth={1.6} /> : null}
+                {overdue && !compact ? <T style={[styles.metaInline, { color: colors.warning }]}>Restant</T> : null}
+                {t.isPriority ? <Bookmark size={16} color={colors.primary} fill={colors.primary} strokeWidth={1.4} /> : null}
+                {done ? <View style={styles.check}><Check size={12} color={colors.onPrimary} strokeWidth={2.4} /></View> : null}
+              </View>
+            </View>
+          </Pressable>
+        );
+      })}
+      </View>
+
+      {nowTop !== null ? (
+        <View style={[styles.now, { top: nowTop }]} pointerEvents="none" accessibilityLabel={`Acum, ${hhmm(now.toISOString(), tz)}`}>
+          <View style={styles.nowDot} />
+          <View style={styles.nowLine} />
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  hourRow: { position: 'absolute', left: 0, right: 0, flexDirection: 'row', alignItems: 'flex-start' },
+  hourLabel: { ...lining, width: TIME_COL, fontFamily: fonts.serifItalic, fontSize: 17, lineHeight: 18, color: colors.muted, marginTop: -9 },
+  hourLine: { flex: 1, height: 1, backgroundColor: colors.divider, opacity: 0.7 },
+  hourHit: { position: 'absolute', left: TIME_COL, right: 0, top: 0 },
+  block: { position: 'absolute', paddingRight: 2 },
+  blocksArea: { position: 'absolute', left: TIME_COL, right: 0, top: 0, bottom: 0 },
+  inner: { flex: 1, flexDirection: 'row', borderRadius: radius.sm, overflow: 'hidden', borderWidth: 1, paddingRight: space.sm, gap: space.sm },
+  catLine: { width: 3 },
+  title: { ...lining, fontFamily: fonts.serifItalic, fontSize: 19, lineHeight: 23, color: colors.ink, flexShrink: 1 },
+  meta: { fontFamily: fonts.sans, fontSize: 12, lineHeight: 16, color: colors.muted, marginTop: 2 },
+  metaInline: { fontFamily: fonts.sansMedium, fontSize: 11, color: colors.muted, letterSpacing: 0.5 },
+  marks: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  check: { width: 20, height: 20, borderRadius: 10, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' },
+  now: { position: 'absolute', left: TIME_COL - 5, right: 0, flexDirection: 'row', alignItems: 'center', marginTop: -4 },
+  nowDot: { width: 9, height: 9, borderRadius: 5, backgroundColor: colors.warning },
+  nowLine: { flex: 1, height: 1.5, backgroundColor: colors.warning },
+});

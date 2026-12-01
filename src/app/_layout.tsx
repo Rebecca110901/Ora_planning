@@ -11,6 +11,7 @@ import {
 } from '@expo-google-fonts/cormorant-garamond';
 import { DMSans_400Regular, DMSans_500Medium, DMSans_600SemiBold } from '@expo-google-fonts/dm-sans';
 import { StoreProvider } from '@/data/StoreProvider';
+import { TaskSheetProvider } from '@/ui/TaskSheet';
 import { Button, EmptyState } from '@/ui/components';
 import { Logo } from '@/ui/brand';
 import { colors } from '@/ui/theme';
@@ -53,11 +54,13 @@ export default function RootLayout() {
           </View>
         )}
       >
+        <TaskSheetProvider>
         <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.surface } }}>
           <Stack.Screen name="(tabs)" />
           <Stack.Screen name="settings" options={{ presentation: 'modal' }} />
           <Stack.Screen name="module/[id]" />
         </Stack>
+        </TaskSheetProvider>
       </StoreProvider>
     </View>
   );

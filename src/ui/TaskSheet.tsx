@@ -1,0 +1,350 @@
+/**
+ * Bottom sheet pentru creare/editare activitate + mesaj de confirmare cu „Anulează” (undo).
+ * Oferă alternative prin butoane pentru toate gesturile (finalizare, amânare, ștergere).
+ */
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
+import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Switch, TextInput, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { ChevronLeft, ChevronRight, X } from 'lucide-react-native';
+import { useCollection, useProfile, useStore } from '@/data/StoreProvider';
+import type { ActionLogEntry } from '@/data/store';
+import { createTask, deleteTask, normalizeTime, postponeOneDay, setDone, taskToDraft, updateTask, ValidationError, type DraftErrors, type TaskDraft } from '@/domain/tasks';
+import { addDays, formatDuration, toLocalDate } from '@/domain/time';
+import type { LocalDate, Task } from '@/domain/types';
+import { Button, T } from './components';
+import { longDate, weekdayName } from './format';
+import { categoryColor, colors, fonts, hairline, maxContentWidth, radius, space } from './theme';
+
+type OpenArgs = { task: Task } | { date: LocalDate; startTime?: string | null };
+
+interface SheetApi {
+  open: (args: OpenArgs) => void;
+  notify: (message: string, undoActionId?: string) => void;
+}
+
+const Ctx = createContext<SheetApi | null>(null);
+export const useTaskSheet = () => {
+  const c = useContext(Ctx);
+  if (!c) throw new Error('useTaskSheet în afara TaskSheetProvider');
+  return c;
+};
+
+const DURATIONS = [15, 30, 45, 60, 90, 120, 180];
+
+export function TaskSheetProvider({ children }: { children: ReactNode }) {
+  const store = useStore();
+  const [args, setArgs] = useState<OpenArgs | null>(null);
+  const [toast, setToast] = useState<{ message: string; undo?: string } | null>(null);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const notify = useCallback((message: string, undo?: string) => {
+    if (timer.current) clearTimeout(timer.current);
+    setToast({ message, undo });
+    timer.current = setTimeout(() => setToast(null), 6000);
+  }, []);
+
+  useEffect(() => () => { if (timer.current) clearTimeout(timer.current); }, []);
+
+  return (
+    <Ctx.Provider value={{ open: setArgs, notify }}>
+      {children}
+      {args ? <Sheet args={args} onClose={() => setArgs(null)} notify={notify} /> : null}
+      {toast ? (
+        <View style={styles.toastWrap} pointerEvents="box-none">
+          <View style={styles.toast} accessibilityLiveRegion="polite">
+            <T v="body" style={{ color: colors.onPrimary, flex: 1 }}>{toast.message}</T>
+            {toast.undo ? (
+              <Pressable
+                accessibilityRole="button"
+                onPress={async () => {
+                  try {
+                    await store.undo(toast.undo!);
+                    notify('Anulat.');
+                  } catch (e) {
+                    notify((e as Error).message);
+                  }
+                }}
+                style={styles.toastBtn}
+              >
+                <T v="button" style={{ color: colors.onPrimary, fontFamily: fonts.sansSemi }}>Anulează</T>
+              </Pressable>
+            ) : null}
+          </View>
+        </View>
+      ) : null}
+    </Ctx.Provider>
+  );
+}
+
+function Sheet({ args, onClose, notify }: { args: OpenArgs; onClose: () => void; notify: SheetApi['notify'] }) {
+  const store = useStore();
+  const profile = useProfile();
+  const categories = useCollection('categories');
+  const insets = useSafeAreaInsets();
+  const tz = profile.timezone;
+  const existing = 'task' in args ? store.get('tasks', args.task.id) : undefined;
+
+  const [d, setD] = useState<TaskDraft>(() =>
+    existing
+      ? taskToDraft(existing, tz)
+      : {
+          kind: 'task', title: '', isPriority: false, fixed: false,
+          date: 'date' in args ? args.date : toLocalDate(new Date(), tz),
+          startTime: 'date' in args ? (args.startTime ?? null) : null,
+          durationMinutes: 'date' in args && args.startTime ? 60 : null,
+          deadline: null,
+        },
+  );
+  const [timeText, setTimeText] = useState(d.startTime ?? '');
+  const [customDur, setCustomDur] = useState(d.durationMinutes && !DURATIONS.includes(d.durationMinutes) ? String(d.durationMinutes) : '');
+  const [errors, setErrors] = useState<DraftErrors>({});
+  const [busy, setBusy] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const set = (p: Partial<TaskDraft>) => setD((x) => ({ ...x, ...p }));
+
+  const run = async (fn: () => Promise<ActionLogEntry | { actionId: string }>, msg: string) => {
+    setBusy(true);
+    try {
+      const r = await fn();
+      notify(msg, 'actionId' in r ? r.actionId : r.id);
+      onClose();
+    } catch (e) {
+      if (e instanceof ValidationError) setErrors(e.errors);
+      else setErrors({ title: (e as Error).message });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const save = () => {
+    const time = timeText.trim() ? normalizeTime(timeText) : null;
+    if (timeText.trim() && !time) {
+      setErrors({ startTime: 'Ora nu e validă. Exemplu: 9:30 sau 14:00.' });
+      return;
+    }
+    const draft: TaskDraft = { ...d, startTime: time, durationMinutes: time ? (d.durationMinutes ?? 60) : d.durationMinutes };
+    if (existing) return run(() => updateTask(store, existing, draft, tz), 'Salvat.');
+    return run(() => createTask(store, draft, tz), 'Adăugat.');
+  };
+
+  const isEvent = d.kind === 'event';
+
+  return (
+    <Modal transparent animationType="slide" visible onRequestClose={onClose}>
+      <Pressable style={styles.backdrop} onPress={onClose} accessibilityLabel="Închide" accessibilityRole="button" />
+      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.sheetWrap} pointerEvents="box-none">
+        <View style={[styles.sheet, { paddingBottom: insets.bottom + space.lg }]} accessibilityViewIsModal>
+          <View style={styles.grabber} />
+          <View style={styles.head}>
+            <T v="heading">{existing ? 'Editează' : 'Activitate nouă'}</T>
+            <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel="Închide" style={styles.iconBtn}>
+              <X size={22} color={colors.ink} strokeWidth={1.5} />
+            </Pressable>
+          </View>
+
+          <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: space.lg }}>
+            <Segmented
+              value={d.kind}
+              options={[{ value: 'task', label: 'Sarcină' }, { value: 'event', label: 'Eveniment' }]}
+              onChange={(v) => set({ kind: v as Task['kind'] })}
+            />
+            <T v="label" style={styles.hint}>{isEvent ? 'Întâlnire sau angajament fix — nu se bifează ca realizat.' : 'Ceva de făcut — se poate bifa și replanifica.'}</T>
+
+            <Field label="Titlu" error={errors.title}>
+              <TextInput
+                value={d.title}
+                onChangeText={(title) => set({ title })}
+                placeholder="Ex.: Recapitulare audit"
+                placeholderTextColor={colors.faint}
+                style={styles.input}
+                autoFocus={!existing}
+                maxLength={200}
+                accessibilityLabel="Titlu"
+              />
+            </Field>
+
+            <Field label="Ziua" error={errors.date}>
+              <View style={styles.stepper}>
+                <StepBtn label="Ziua anterioară" onPress={() => set({ date: addDays(d.date, -1) })} dir="l" />
+                <T v="body" style={{ flex: 1, textAlign: 'center' }}>{weekdayName(d.date)}, {longDate(d.date)}</T>
+                <StepBtn label="Ziua următoare" onPress={() => set({ date: addDays(d.date, 1) })} dir="r" />
+              </View>
+            </Field>
+
+            <Field label="Ora de început" error={errors.startTime}>
+              <TextInput
+                value={timeText}
+                onChangeText={setTimeText}
+                onBlur={() => { const n = normalizeTime(timeText); if (n) setTimeText(n); }}
+                placeholder={isEvent ? 'HH:MM' : 'HH:MM — gol = fără oră'}
+                placeholderTextColor={colors.faint}
+                style={styles.input}
+                inputMode="numeric"
+                accessibilityLabel="Ora de început"
+              />
+            </Field>
+
+            <Field label="Durată" error={errors.durationMinutes}>
+              <View style={styles.chips}>
+                {DURATIONS.map((m) => (
+                  <Chip key={m} label={formatDuration(m)} selected={d.durationMinutes === m && !customDur} onPress={() => { setCustomDur(''); set({ durationMinutes: m }); }} />
+                ))}
+                <TextInput
+                  value={customDur}
+                  onChangeText={(t) => { const v = t.replace(/\D/g, ''); setCustomDur(v); set({ durationMinutes: v ? Number(v) : null }); }}
+                  placeholder="alt (min)"
+                  placeholderTextColor={colors.faint}
+                  inputMode="numeric"
+                  style={[styles.input, { width: 96, paddingVertical: 8 }]}
+                  accessibilityLabel="Durată personalizată în minute"
+                />
+              </View>
+            </Field>
+
+            <Field label="Categorie">
+              <View style={styles.chips}>
+                {[...categories].sort((a, b) => a.order - b.order).map((c) => (
+                  <Chip key={c.id} label={c.name} dot={categoryColor(c.color)} selected={d.categoryId === c.id} onPress={() => set({ categoryId: d.categoryId === c.id ? undefined : c.id })} />
+                ))}
+              </View>
+            </Field>
+
+            <ToggleRow label="Prioritate" hint="Intră în „Priorități” de pe Today." value={d.isPriority} onChange={(isPriority) => set({ isPriority })} />
+            {!isEvent ? (
+              <ToggleRow label="Fixă" hint="Nu va fi mutată automat la replanificare." value={d.fixed} onChange={(fixed) => set({ fixed })} />
+            ) : null}
+            <ToggleRow label="Are termen-limită" hint="Termenul rămâne neschimbat când muți activitatea." value={!!d.deadline} onChange={(on) => set({ deadline: on ? d.date : null })} />
+            {d.deadline ? (
+              <View style={[styles.stepper, { marginTop: space.sm }]}>
+                <StepBtn label="Termen cu o zi mai devreme" onPress={() => set({ deadline: addDays(d.deadline!, -1) })} dir="l" />
+                <T v="body" style={{ flex: 1, textAlign: 'center' }}>{weekdayName(d.deadline)}, {longDate(d.deadline)}</T>
+                <StepBtn label="Termen cu o zi mai târziu" onPress={() => set({ deadline: addDays(d.deadline!, 1) })} dir="r" />
+              </View>
+            ) : null}
+
+            <Field label="Descriere">
+              <TextInput
+                value={d.description ?? ''}
+                onChangeText={(description) => set({ description })}
+                placeholder="Opțional"
+                placeholderTextColor={colors.faint}
+                style={[styles.input, { minHeight: 72, textAlignVertical: 'top' }]}
+                multiline
+                accessibilityLabel="Descriere"
+              />
+            </Field>
+
+            {existing ? (
+              <View style={styles.actions}>
+                {existing.kind === 'task' ? (
+                  <Button
+                    label={existing.status === 'done' ? 'Redeschide' : 'Marchează finalizat'}
+                    variant="ghost"
+                    disabled={busy}
+                    onPress={() => run(() => setDone(store, existing, existing.status !== 'done'), existing.status === 'done' ? 'Redeschis.' : 'Finalizat. Bravo!')}
+                  />
+                ) : null}
+                {!existing.fixed && existing.kind === 'task' && existing.status !== 'done' ? (
+                  <Button label="Amână pe mâine" variant="ghost" disabled={busy} onPress={() => run(() => postponeOneDay(store, existing, tz), 'Mutat pe mâine.')} />
+                ) : null}
+                {confirmDelete ? (
+                  <Button label="Confirm ștergerea" variant="danger" disabled={busy} onPress={() => run(() => deleteTask(store, existing), 'Șters.')} />
+                ) : (
+                  <Button label="Șterge" variant="danger" disabled={busy} onPress={() => setConfirmDelete(true)} />
+                )}
+              </View>
+            ) : null}
+          </ScrollView>
+
+          <Button label={existing ? 'Salvează' : 'Adaugă'} onPress={save} disabled={busy} />
+        </View>
+      </KeyboardAvoidingView>
+    </Modal>
+  );
+}
+
+function Field({ label, error, children }: { label: string; error?: string; children: ReactNode }) {
+  return (
+    <View style={{ marginTop: space.lg }}>
+      <T v="meta" style={{ marginBottom: space.sm }}>{label}</T>
+      {children}
+      {error ? <T v="label" style={{ color: colors.warning, marginTop: 4 }} accessibilityLiveRegion="polite">{error}</T> : null}
+    </View>
+  );
+}
+
+function Chip({ label, selected, onPress, dot }: { label: string; selected: boolean; onPress: () => void; dot?: string }) {
+  return (
+    <Pressable onPress={onPress} accessibilityRole="button" accessibilityState={{ selected }} style={[styles.chip, selected && styles.chipOn]}>
+      {dot ? <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: dot }} /> : null}
+      <T v="label" style={{ color: selected ? colors.onPrimary : colors.ink }}>{label}</T>
+    </Pressable>
+  );
+}
+
+export function Segmented({ value, options, onChange }: { value: string; options: { value: string; label: string }[]; onChange: (v: string) => void }) {
+  return (
+    <View style={styles.segmented} accessibilityRole="tablist">
+      {options.map((o) => {
+        const on = o.value === value;
+        return (
+          <Pressable key={o.value} onPress={() => onChange(o.value)} accessibilityRole="tab" accessibilityState={{ selected: on }} style={[styles.seg, on && styles.segOn]}>
+            <T v="label" style={{ color: on ? colors.ink : colors.muted, fontFamily: on ? fonts.sansSemi : fonts.sans }}>{o.label}</T>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
+function ToggleRow({ label, hint, value, onChange }: { label: string; hint: string; value: boolean; onChange: (v: boolean) => void }) {
+  return (
+    <View style={styles.toggleRow}>
+      <View style={{ flex: 1 }}>
+        <T v="body">{label}</T>
+        <T v="label" style={{ fontSize: 13 }}>{hint}</T>
+      </View>
+      <Switch value={value} onValueChange={onChange} trackColor={{ true: colors.primary, false: colors.divider }} accessibilityLabel={label} />
+    </View>
+  );
+}
+
+function StepBtn({ label, onPress, dir }: { label: string; onPress: () => void; dir: 'l' | 'r' }) {
+  return (
+    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label} style={styles.iconBtn}>
+      {dir === 'l' ? <ChevronLeft size={22} color={colors.ink} strokeWidth={1.5} /> : <ChevronRight size={22} color={colors.ink} strokeWidth={1.5} />}
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  backdrop: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(57,61,53,0.28)' },
+  sheetWrap: { flex: 1, justifyContent: 'flex-end' },
+  sheet: {
+    backgroundColor: colors.surfaceRaised, borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg,
+    paddingHorizontal: space.xl, paddingTop: space.sm, maxHeight: '92%', width: '100%', maxWidth: maxContentWidth + 48, alignSelf: 'center',
+  },
+  grabber: { alignSelf: 'center', width: 40, height: 4, borderRadius: 2, backgroundColor: colors.divider, marginBottom: space.sm },
+  head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  iconBtn: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  hint: { marginTop: space.sm, fontSize: 13 },
+  input: {
+    fontFamily: fonts.sans, fontSize: 16, color: colors.ink, borderWidth: hairline, borderColor: colors.divider,
+    borderRadius: radius.sm, paddingHorizontal: space.md, paddingVertical: 12, backgroundColor: colors.surface,
+  },
+  stepper: { flexDirection: 'row', alignItems: 'center', borderWidth: hairline, borderColor: colors.divider, borderRadius: radius.sm, backgroundColor: colors.surface },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, alignItems: 'center' },
+  chip: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 40, paddingHorizontal: space.md, borderRadius: radius.pill, borderWidth: hairline, borderColor: colors.divider },
+  chipOn: { backgroundColor: colors.primary, borderColor: colors.primary },
+  segmented: { flexDirection: 'row', backgroundColor: '#EFEBDF', borderRadius: radius.pill, padding: 3, marginTop: space.md },
+  seg: { flex: 1, minHeight: 38, alignItems: 'center', justifyContent: 'center', borderRadius: radius.pill },
+  segOn: { backgroundColor: colors.surfaceRaised },
+  toggleRow: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: space.md, borderBottomWidth: hairline, borderBottomColor: colors.divider, marginTop: space.sm },
+  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, marginTop: space.xl },
+  toastWrap: { position: 'absolute', left: 0, right: 0, bottom: 100, alignItems: 'center', paddingHorizontal: space.lg },
+  toast: {
+    flexDirection: 'row', alignItems: 'center', gap: space.md, backgroundColor: colors.ink, borderRadius: radius.md,
+    paddingLeft: space.lg, paddingRight: space.sm, paddingVertical: space.sm, width: '100%', maxWidth: maxContentWidth,
+  },
+  toastBtn: { minHeight: 44, paddingHorizontal: space.md, justifyContent: 'center' },
+});

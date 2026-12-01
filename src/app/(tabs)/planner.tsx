@@ -1,85 +1,105 @@
 /**
- * Planner — etapa 0: perspectiva Agenda (săptămână verticală, editorială), pe datele reale.
- * Daily, Weekly, Monthly și editarea vin în etapa 1.
+ * Planner — patru perspective pe aceleași date: Daily, Agenda, Weekly, Monthly.
  */
-import { Pressable, StyleSheet, View } from 'react-native';
+import { ChevronLeft, ChevronRight } from 'lucide-react-native';
 import { useState } from 'react';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { useCollection, useProfile } from '@/data/StoreProvider';
 import { addDays, toLocalDate } from '@/domain/time';
-import { tasksForDay } from '@/domain/today';
-import { Divider, Screen, StatusNote, T } from '@/ui/components';
-import { hhmm, monthName, parts, rangeLabel, startOfWeek, weekdayName } from '@/ui/format';
-import { categoryColor, colors, fonts, lining, radius, space } from '@/ui/theme';
+import type { LocalDate } from '@/domain/types';
+import { Divider, Screen, T } from '@/ui/components';
+import { DayView } from '@/ui/DayView';
+import { Fab } from '@/ui/Fab';
+import { longDate, monthName, parts, rangeLabel, startOfWeek, weekdayName } from '@/ui/format';
+import { AgendaView, MonthView, WeekView } from '@/ui/PlannerViews';
+import { Segmented, useTaskSheet } from '@/ui/TaskSheet';
+import { colors, space } from '@/ui/theme';
 import { useNow } from '@/ui/useNow';
+
+type View_ = 'daily' | 'agenda' | 'weekly' | 'monthly';
 
 export default function PlannerScreen() {
   const profile = useProfile();
   const tasks = useCollection('tasks');
   const categories = useCollection('categories');
+  const sheet = useTaskSheet();
   const now = useNow();
   const tz = profile.timezone;
   const today = toLocalDate(now, tz);
-  const [weekStart, setWeekStart] = useState(() => startOfWeek(today, profile.weekStartsOn));
-  const days = Array.from({ length: 7 }, (_, i) => addDays(weekStart, i));
-  const head = parts(days[3]);
+  const [view, setView] = useState<View_>('agenda');
+  const [anchor, setAnchor] = useState<LocalDate>(today);
+
+  const weekStart = startOfWeek(anchor, profile.weekStartsOn);
+  const week = Array.from({ length: 7 }, (_, i) => addDays(weekStart, i));
+  const a = parts(anchor);
+
+  const step = (dir: 1 | -1) => {
+    if (view === 'daily') setAnchor(addDays(anchor, dir));
+    else if (view === 'monthly') {
+      const m = a.m + dir;
+      const y = a.y + (m > 12 ? 1 : m < 1 ? -1 : 0);
+      const mm = ((m + 11) % 12) + 1;
+      setAnchor(`${y}-${String(mm).padStart(2, '0')}-01`);
+    } else setAnchor(addDays(anchor, 7 * dir));
+  };
+
+  const title =
+    view === 'daily' ? `${weekdayName(anchor)}, ${longDate(anchor).replace(/ \d{4}$/, '')}`
+      : view === 'monthly' ? `${monthName(a.m)[0].toUpperCase()}${monthName(a.m).slice(1)}`
+        : rangeLabel(week[0], week[6]);
+  const isPast = view === 'daily' && anchor < today;
 
   return (
-    <Screen>
-      <View style={styles.top}>
-        <Pressable onPress={() => setWeekStart(addDays(weekStart, -7))} accessibilityRole="button" accessibilityLabel="Săptămâna anterioară" style={styles.nav}>
-          <T v="button">‹</T>
-        </Pressable>
-        <T v="overline">{`${monthName(head.m)} ${head.y}`}</T>
-        <Pressable onPress={() => setWeekStart(addDays(weekStart, 7))} accessibilityRole="button" accessibilityLabel="Săptămâna următoare" style={styles.nav}>
-          <T v="button">›</T>
-        </Pressable>
-      </View>
-      <Pressable onPress={() => setWeekStart(startOfWeek(today, profile.weekStartsOn))} accessibilityRole="button" style={{ alignSelf: 'flex-end' }}>
-        <T v="overline" style={{ color: colors.primary }}>Azi</T>
-      </Pressable>
+    <View style={{ flex: 1 }}>
+      <Screen>
+        <View style={styles.top}>
+          <Pressable onPress={() => step(-1)} accessibilityRole="button" accessibilityLabel="Anterior" style={styles.nav}>
+            <ChevronLeft size={24} color={colors.ink} strokeWidth={1.4} />
+          </Pressable>
+          <T v="overline">{`${monthName(a.m)} ${a.y}`}</T>
+          <Pressable onPress={() => step(1)} accessibilityRole="button" accessibilityLabel="Următor" style={styles.nav}>
+            <ChevronRight size={24} color={colors.ink} strokeWidth={1.4} />
+          </Pressable>
+        </View>
 
-      <T v="title" style={{ textAlign: 'center', marginTop: space.lg }}>{rangeLabel(days[0], days[6])}</T>
-      <Divider style={{ marginTop: space.lg, marginBottom: space.md, marginHorizontal: space.xxl }} />
+        <Segmented
+          value={view}
+          onChange={(v) => setView(v as View_)}
+          options={[{ value: 'daily', label: 'Daily' }, { value: 'agenda', label: 'Agenda' }, { value: 'weekly', label: 'Weekly' }, { value: 'monthly', label: 'Monthly' }]}
+        />
 
-      {days.map((d) => {
-        const { scheduled, unscheduled } = tasksForDay(tasks, d, tz);
-        const items = [...unscheduled, ...scheduled];
-        const isToday = d === today;
-        return (
-          <View key={d}>
-            <View style={[styles.day, isToday && styles.today]} accessible accessibilityLabel={`${weekdayName(d)} ${parts(d).d}${isToday ? ', azi' : ''}, ${items.length} activități`}>
-              <T style={[styles.num, isToday && { color: colors.primary }]}>{parts(d).d}</T>
-              <View style={styles.vr} />
-              <View style={{ flex: 1, gap: 6 }}>
-                <T style={styles.weekday}>{weekdayName(d)}</T>
-                {items.length === 0 ? <T v="label" style={{ fontStyle: 'italic' }}>Liber</T> : null}
-                {items.map((t) => (
-                  <View key={t.id} style={styles.entry}>
-                    <View style={[styles.dot, { backgroundColor: categoryColor(categories.find((c) => c.id === t.categoryId)?.color) }]} />
-                    <T v="meta" style={{ color: colors.ink, flexShrink: 1 }} numberOfLines={1}>
-                      {t.title}{t.start ? `  ·  ${hhmm(t.start, tz)}` : ''}
-                    </T>
-                  </View>
-                ))}
-              </View>
-            </View>
-            {!isToday ? <Divider /> : null}
-          </View>
-        );
-      })}
-      <StatusNote>Agenda citește datele reale. Vizualizările Daily, Weekly și Monthly, plus crearea și editarea activităților, vin în etapa 1.</StatusNote>
-    </Screen>
+        <View style={styles.titleRow}>
+          <T v="title" style={{ flex: 1 }}>{title}</T>
+          <Pressable onPress={() => setAnchor(today)} accessibilityRole="button" accessibilityLabel="Mergi la azi" style={styles.todayBtn}>
+            <T v="overline" style={{ color: colors.primary }}>Azi</T>
+          </Pressable>
+        </View>
+        {isPast ? <T v="label" style={{ fontStyle: 'italic' }}>Zi trecută — activitățile rămân accesibile.</T> : null}
+        <Divider style={{ marginTop: space.md, marginBottom: space.md }} />
+
+        {view === 'daily' ? <DayView date={anchor} now={now} /> : null}
+        {view === 'agenda' ? <AgendaView days={week} today={today} tasks={tasks} categories={categories} tz={tz} onPress={(t) => sheet.open({ task: t })} /> : null}
+        {view === 'weekly' ? (
+          <WeekView
+            days={week} today={today} tasks={tasks} categories={categories} tz={tz} dayStart={profile.dayStart} dayEnd={profile.dayEnd}
+            onPress={(t) => sheet.open({ task: t })} onEmpty={(date, time) => sheet.open({ date, startTime: time })}
+          />
+        ) : null}
+        {view === 'monthly' ? (
+          <MonthView
+            year={a.y} month={a.m} weekStartsOn={profile.weekStartsOn} today={today} selected={anchor} onSelect={setAnchor}
+            tasks={tasks} categories={categories} tz={tz} onPress={(t) => sheet.open({ task: t })}
+          />
+        ) : null}
+      </Screen>
+      <Fab onPress={() => sheet.open({ date: view === 'daily' || view === 'monthly' ? anchor : today })} />
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: space.sm },
   nav: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
-  day: { flexDirection: 'row', alignItems: 'center', paddingVertical: space.xl, gap: space.xl, paddingHorizontal: space.md },
-  today: { backgroundColor: '#EFEBDF', borderRadius: radius.lg },
-  num: { ...lining, fontFamily: fonts.serifItalic, fontSize: 52, lineHeight: 58, width: 72, textAlign: 'center', color: colors.ink },
-  vr: { width: 1, alignSelf: 'stretch', backgroundColor: colors.divider },
-  weekday: { fontFamily: fonts.serifItalic, fontSize: 32, lineHeight: 38, color: colors.ink },
-  entry: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
-  dot: { width: 7, height: 7, borderRadius: 4 },
+  titleRow: { flexDirection: 'row', alignItems: 'center', marginTop: space.lg },
+  todayBtn: { minHeight: 44, minWidth: 44, alignItems: 'flex-end', justifyContent: 'center' },
 });
