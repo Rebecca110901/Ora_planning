@@ -84,6 +84,8 @@ export default function RootLayout() {
           <Stack.Screen name="search" />
           <Stack.Screen name="finance" />
           <Stack.Screen name="shopping" />
+          <Stack.Screen name="kitchen/index" />
+          <Stack.Screen name="kitchen/[id]" />
         </Stack>
         </TaskSheetProvider>
         <UpdateBanner />

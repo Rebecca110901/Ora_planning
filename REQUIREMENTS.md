@@ -144,7 +144,7 @@ Nicio cerință nu este eliminată; cele neimplementate rămân aici până la l
 | Căutare semantică | ⏳ | Opțională în spec; lexicala acoperă cazurile curente |
 | Triere Inbox în Weekly Reset | ⏳ | Cu Weekly Reset complet (etapa 5) |
 
-## Etapa 4 — Viața zilnică
+## Etapa 4 — Viața zilnică ✅
 Decizii (1 dec. 2026): bonurile citite cu AI (propunere verificabilă); fără perspectivă de cuplu deocamdată; fără import de extras — doar manual.
 
 ### Partea 1 — Finance
@@ -177,7 +177,21 @@ Decizii (1 dec. 2026): bonurile citite cu AI (propunere verificabilă); fără p
 | O singură tranzacție reală; bonul dublat e blocat (aceeași imagine sau magazin+dată+total) | ✅ | Legătura bon–tranzacție–listă păstrată |
 | Lista accesibilă din Today | ✅ | Rând discret, doar când ai ceva de cumpărat |
 | Actualizarea inventarului din bon | ⏳ | Cu My kitchen (partea 3), dacă activezi inventarul |
-### Partea 3 — My kitchen — ⏳
+### Partea 3 — My kitchen
+| Cerință | Status | Note |
+|---|---|---|
+| My kitchen.: mesaj Milo din date, cost estimat, zile planificate, timp mediu; mesele de azi; meniu săptămânal vertical | ✅ | Micul dejun nu e impus (mesele se aleg în Profil) |
+| Profil alimentar: persoane, mese, excluderi, preferințe, alergii (sensibile, declarate), buget, magazine, timp, aparate, resturi, varietate | ✅ | |
+| Cookbook: grilă cu copertă (fără poză → copertă discretă), căutare, etichete; rețete proprii | ✅ | |
+| Detaliu: porții ajustabile cu unități coerente, ingrediente cu stoc, pași, durate, cost estimat, notițe, rating | ✅ | Testat |
+| Import din link (date structurate schema.org); fără ingrediente → păstrează linkul și cere completare, nu inventează | ✅ | Instagram/TikTok: doar linkul |
+| Flux „Vineri vreau lasagna”: meniu → lipsurile în Shopping fără dubluri → timp de gătit în Planner → stoc scăzut doar la „Am gătit” | ✅ | Testat cap-coadă |
+| Costul estimat nu devine cheltuială | ✅ | Cheltuiala vine din bon |
+| Inventar opțional: din cumpărăturile confirmate, scade la gătit, neconfirmat marcat, editare manuală | ✅ | |
+| Milo: get_kitchen, plan_meal (cu confirmare), create_recipe (cu confirmare); respectă alergiile și excluderile | ✅ | „Propune-mi un meniu” din My kitchen |
+| Substituții editabile | 🟡 | Prin editarea rețetei sau a produsului din listă |
+| Nutriție orientativă | ⏳ | Opțională în spec |
+| Share Sheet (Instagram etc.) | ⛔ | Necesită aplicația nativă (etapa 6); acum: lipești linkul |
 
 ## Etapa 5 — Personal wellbeing
 Cycle (criptare E2E, predicții cu incertitudine, export, Face ID/WebAuthn pe web) · Insights complet · Weekly/Monthly/Quarterly. — ⏳

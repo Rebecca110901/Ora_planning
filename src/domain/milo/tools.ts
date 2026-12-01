@@ -24,6 +24,7 @@ import { capture } from '../inbox';
 import { createNote } from '../notes';
 import { searchAll, SOURCE_LABEL } from '../search';
 import { newId } from '@/data/ids';
+import { createRecipe, kitchenProfile, parseIngredient, planMeal, recipeMinutes, weekMeals } from '../kitchen';
 import { activeLists, addItems, defaultList, fmtQty, listItems, listTotals } from '../shopping';
 import {
   addTransaction, afterObligations, balances, budgetStatus, categoryName, createObligation, fmtMoney, monthSummary, setBudget, settleObligation,
@@ -427,6 +428,35 @@ export const TOOL_DEFS = [
     name: 'get_shopping',
     description: 'Listele de cumpărături cu produsele (nebifate/bifate), totalul estimat și bugetul Alimente rămas.',
     input_schema: { type: 'object', properties: {} },
+  },
+  {
+    name: 'get_kitchen',
+    description: 'My kitchen: profilul alimentar (persoane, mese, excluderi, preferințe, alergii, buget, timp, aparate, varietate), rețetele (id, timp, porții, cost estimat), meniul următoarelor 7 zile și inventarul (dacă e activ).',
+    input_schema: { type: 'object', properties: {} },
+  },
+  {
+    name: 'plan_meal',
+    description: 'Pune o masă în meniu: recipe_id (din get_kitchen) sau title liber, ziua, masa (mic dejun/prânz/cină/gustare), porțiile; opțional adaugă în Shopping ce lipsește (fără dubluri) și rezervă timp de gătit în Planner la cook_at (verifică întâi ziua cu get_day). Respectă excluderile și alergiile. Cere confirmare.',
+    input_schema: {
+      type: 'object',
+      properties: {
+        date: { type: 'string' }, meal: { type: 'string' }, recipe_id: { type: 'string' }, title: { type: 'string' }, servings: { type: 'integer', minimum: 1, maximum: 20 },
+        add_missing_to_shopping: { type: 'boolean' }, cook_at: { type: 'string', description: 'HH:MM, opțional' },
+      },
+      required: ['date', 'meal', 'servings'],
+    },
+  },
+  {
+    name: 'create_recipe',
+    description: 'Salvează o rețetă în Cookbook (ex. una pe care ți-a dat-o ea sau pe care i-o propui și o acceptă). ingredients: rânduri ca „500 g carne tocată”. Nu inventa o rețetă ca fiind „din link”. Cere confirmare.',
+    input_schema: {
+      type: 'object',
+      properties: {
+        title: { type: 'string' }, servings: { type: 'integer' }, ingredients: { type: 'array', items: { type: 'string' } }, steps: { type: 'array', items: { type: 'string' } },
+        prep_minutes: { type: 'integer' }, cook_minutes: { type: 'integer' }, estimated_cost: { type: 'number', description: 'lei, estimare' }, tags: { type: 'array', items: { type: 'string' } },
+      },
+      required: ['title', 'servings', 'ingredients', 'steps'],
+    },
   },
 ] as const;
 
@@ -972,6 +1002,37 @@ export async function runTool(name: string, input: Record<string, unknown>, env:
         const bs = food ? budgetStatus(store.all('budgets'), store.all('transactions'), store.all('obligations'), toLocalDate(now, tz).slice(0, 7)).find((b) => b.categoryId === food.id) : undefined;
         return { status: 'done', result: lines.join('\n') + (bs ? `\nBuget Alimente: cheltuit ${fmtMoney(bs.spent)} din ${fmtMoney(bs.limit)}.` : '\nFără buget pentru Alimente.'), summary: '' };
       }
+      case 'get_kitchen': {
+        if (store.all('permissions')[0]?.aiAccess.kitchen === false) throw new Error('Nu ai acces la My kitchen.');
+        return { status: 'done', result: describeKitchen(store, profile, now), summary: '' };
+      }
+      case 'plan_meal': {
+        if (store.all('permissions')[0]?.aiAccess.kitchen === false) throw new Error('Nu ai acces la My kitchen.');
+        const date = checkDate(input.date, 'date');
+        if (date < toLocalDate(now, tz)) throw new Error('Data e în trecut.');
+        const recipeId = str(input.recipe_id) ?? null;
+        const r = recipeId ? store.get('recipes', recipeId) : undefined;
+        if (recipeId && (!r || r.deletedAt)) throw new Error('Rețeta nu există (vezi get_kitchen).');
+        const servings = Math.round(Number(input.servings));
+        const cookAt = input.cook_at ? checkTime(input.cook_at) : null;
+        const title = r?.title ?? str(input.title) ?? '';
+        if (!title) throw new Error('Lipsește rețeta sau titlul.');
+        const clash = cookAt ? overlapsWith(store, date, cookAt, Math.max(15, r ? recipeMinutes(r) || 45 : 45), tz) : [];
+        const summary = `Meniu ${WD[weekday(date)]} ${date}, ${String(input.meal)}: ${title} (${servings} porții)${input.add_missing_to_shopping ? '; lipsurile în Shopping' : ''}${cookAt ? `; gătit la ${cookAt} în Planner` : ''}.${clash.length ? ` Se suprapune cu: ${clash.map((t) => t.title).join(', ')}.` : ''}`;
+        if (!confirmed) return { status: 'needs_confirmation', summary, reason: clash.length ? 'conflict' : 'meal' };
+        const res = await planMeal(store, { date, meal: String(input.meal), recipeId, title: recipeId ? undefined : title, servings }, { addMissing: !!input.add_missing_to_shopping && !!r, cookAt, tz }, 'milo');
+        return { status: 'done', result: { meal_id: res.meal.id, shopping_added: res.added, shopping_merged: res.merged }, actionId: res.entry.id, summary };
+      }
+      case 'create_recipe': {
+        if (store.all('permissions')[0]?.aiAccess.kitchen === false) throw new Error('Nu ai acces la My kitchen.');
+        const ingredients = (Array.isArray(input.ingredients) ? input.ingredients : []).map((x) => parseIngredient(String(x))).filter((i) => i.name);
+        const steps = (Array.isArray(input.steps) ? input.steps : []).map(String);
+        const d = { title: str(input.title) ?? '', servings: Number(input.servings) || 2, ingredients, steps, prepMinutes: input.prep_minutes ? Number(input.prep_minutes) : undefined, cookMinutes: input.cook_minutes ? Number(input.cook_minutes) : undefined, estimatedCostMinor: input.estimated_cost != null ? Math.round(Number(input.estimated_cost) * 100) : null, tags: Array.isArray(input.tags) ? input.tags.map(String) : [] };
+        const summary = `Salvez rețeta „${d.title}” (${d.servings} porții, ${ingredients.length} ingrediente, ${steps.length} pași).`;
+        if (!confirmed) return { status: 'needs_confirmation', summary, reason: 'recipe' };
+        const r = await createRecipe(store, d, 'milo');
+        return { status: 'done', result: { recipe_id: r.id }, actionId: store.history(1)[0]?.id, summary };
+      }
       default:
         return { status: 'error', message: `Instrument necunoscut: ${name}` };
     }
@@ -1070,6 +1131,20 @@ export function describeFinance(store: Store, month: string, today: LocalDate): 
     `Obligații următoare 30 zile: ${upcomingObligations(obl, today, 30).map((o) => `[${o.id}] ${o.title} ${fmtMoney(o.amountMinor)} ${o.direction === 'in' ? 'încasare' : 'scadent'} ${o.dueDate}`).join('; ') || 'niciuna'}`,
     `Categorii financiare: ${cats.map((c) => `${c.id}: ${c.name} (${c.kind === 'income' ? 'venit' : 'cheltuială'})`).join('; ')}`,
   ].join('\n');
+}
+
+export function describeKitchen(store: Store, profile: UserProfile, now: Date): string {
+  const k = kitchenProfile(profile);
+  const today = toLocalDate(now, profile.timezone);
+  const recipes = store.all('recipes').filter((r) => !r.deletedAt);
+  const meals = weekMeals(store.all('mealPlans'), today, addDays(today, 6));
+  const inv = store.all('inventory').filter((x) => !x.deletedAt);
+  return [
+    `PROFIL ALIMENTAR: ${k.people} persoane; mese: ${k.meals.join(', ')}; evită: ${k.exclusions.join(', ') || '—'}; îi place: ${k.preferences.join(', ') || '—'}; ALERGII (obligatoriu de respectat): ${(k.allergies ?? []).join(', ') || 'niciuna declarată'}; buget/săpt.: ${k.weeklyBudgetMinor != null ? fmtMoney(k.weeklyBudgetMinor) : '—'}; timp gătit: ${k.maxCookMinutesWeekday} min în săptămână, ${k.maxCookMinutesWeekend} min în weekend; aparate: ${k.appliances.join(', ')}; resturi: ${k.leftovers ? 'da' : 'nu'}; varietate: ${k.varietyDays} zile; inventar ${k.inventoryEnabled ? 'activ' : 'inactiv'}.`,
+    `REȚETE: ${recipes.map((r) => `[${r.id}] ${r.title} (${r.servings} porții, ${recipeMinutes(r) || '?'} min${r.estimatedCostMinor != null ? `, ~${fmtMoney(r.estimatedCostMinor)}` : ''}${r.tags.length ? `, ${r.tags.join('/')}` : ''})`).join('; ') || 'niciuna'}`,
+    `MENIU 7 ZILE: ${meals.map((m) => `${m.date} ${m.meal}: ${m.title} (${m.servings} p.)${m.prepared ? ' gătit' : ''}`).join('; ') || 'nimic planificat'}`,
+    k.inventoryEnabled ? `INVENTAR: ${inv.map((x) => `${x.name}${x.quantity != null ? ` ${x.quantity}${x.unit ? ' ' + x.unit : ''}` : ''}${x.confidence === 'unconfirmed' ? ' (neconfirmat)' : ''}${x.expiresOn ? ` exp. ${x.expiresOn}` : ''}`).join('; ') || 'gol'}` : '',
+  ].filter(Boolean).join('\n');
 }
 
 export function describeHabits(store: Store, date: LocalDate, profile: UserProfile, now: Date): string {

@@ -65,6 +65,29 @@ export interface UserProfile extends BaseEntity {
   aiMonthlyBudgetUsd: number;
   categoriesVersion?: number;
   budgetSetByUser?: boolean;
+  kitchen?: KitchenProfile;
+}
+
+/** Profilul alimentar (My kitchen). Alergiile sunt date sensibile — introduse doar de tine, nu deduse. */
+export interface KitchenProfile {
+  people: number;
+  /** mesele pe care le planifici (micul dejun nu e impus) */
+  meals: string[];
+  exclusions: string[];
+  preferences: string[];
+  allergies?: string[];
+  weeklyBudgetMinor?: number | null;
+  stores: string[];
+  maxCookMinutesWeekday?: number | null;
+  maxCookMinutesWeekend?: number | null;
+  appliances: string[];
+  /** gătește pentru două zile (resturi) */
+  leftovers: boolean;
+  /** nu repeta aceeași rețetă mai des de N zile */
+  varietyDays: number;
+  inventoryEnabled: boolean;
+  /** ora implicită de gătit pentru cină/prânz, când rezervi timp în planner */
+  cookTimes?: Record<string, string>;
 }
 
 export type ModuleId =
@@ -362,6 +385,9 @@ export interface Recipe extends BaseEntity {
   tags: string[];
   rating?: number | null;
   notes?: string;
+  /** importată fără ingrediente/pași — trebuie completată */
+  needsCompletion?: boolean;
+  favorite?: boolean;
 }
 
 export interface MealPlan extends BaseEntity {

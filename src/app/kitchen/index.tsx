@@ -1,0 +1,295 @@
+/**
+ * My kitchen. — Meniu (azi + săptămâna) · Cookbook · Inventar (opțional) · Profil alimentar.
+ */
+import { router } from 'expo-router';
+import { Check, ChevronLeft, ChevronRight, Trash2 } from 'lucide-react-native';
+import { useState } from 'react';
+import { Pressable, StyleSheet, Switch, View } from 'react-native';
+import { useCollection, useProfile, useStore } from '@/data/StoreProvider';
+import { fmtMoney, parseAmount } from '@/domain/finance';
+import {
+  ingredientStatus, kitchenProfile, markPrepared, portions, mealCost, recipeMinutes, removeInventoryItem, removeMeal, saveKitchenProfile, scaleIngredients,
+  setInventoryItem, upsertInventory, weekMeals,
+} from '@/domain/kitchen';
+import { fmtQty } from '@/domain/shopping';
+import { addDays, toLocalDate } from '@/domain/time';
+import type { KitchenProfile, MealPlan, Recipe } from '@/domain/types';
+import { MiloAvatar } from '@/ui/brand';
+import { Button, EditorialHeader, EmptyState, Screen, StatusNote, T } from '@/ui/components';
+import { longDate, startOfWeek, weekdayName } from '@/ui/format';
+import { BackButton, Chip, Chips, Field, Input, kitStyles, Stat, Stepper, Tabs } from '@/ui/kit';
+import { ImportSheet, PlanMealSheet, RecipeForm, RecipeImage, useKitchenRun } from '@/ui/kitchenUi';
+import { colors, fonts, hairline, radius, space } from '@/ui/theme';
+
+type Tab = 'menu' | 'book' | 'inventory' | 'profile';
+
+export default function KitchenScreen() {
+  const [tab, setTab] = useState<Tab>('menu');
+  return (
+    <Screen bottomInset={64}>
+      <BackButton />
+      <EditorialHeader title="My kitchen." compact />
+      <Tabs value={tab} onChange={(v) => setTab(v as Tab)} options={[{ value: 'menu', label: 'Meniu' }, { value: 'book', label: 'Cookbook' }, { value: 'inventory', label: 'Inventar' }, { value: 'profile', label: 'Profil' }]} />
+      {tab === 'menu' ? <Menu onTab={setTab} /> : null}
+      {tab === 'book' ? <Cookbook /> : null}
+      {tab === 'inventory' ? <Inventory onTab={setTab} /> : null}
+      {tab === 'profile' ? <Profile /> : null}
+    </Screen>
+  );
+}
+
+/* ---------- Meniu ---------- */
+
+function Menu({ onTab }: { onTab: (t: Tab) => void }) {
+  const store = useStore();
+  const profile = useProfile();
+  const run = useKitchenRun();
+  const k = kitchenProfile(profile);
+  const today = toLocalDate(new Date(), profile.timezone);
+  const [weekStart, setWeekStart] = useState(startOfWeek(today, profile.weekStartsOn));
+  const recipes = useCollection('recipes').filter((r) => !r.deletedAt);
+  const meals = useCollection('mealPlans');
+  const inventory = useCollection('inventory');
+  const [plan, setPlan] = useState<{ date: string; meal: string } | null>(null);
+  const days = Array.from({ length: 7 }, (_, i) => addDays(weekStart, i));
+  const week = weekMeals(meals, days[0], days[6]);
+  const todays = weekMeals(meals, today, today);
+  const R = (m: MealPlan) => (m.recipeId ? recipes.find((r) => r.id === m.recipeId) : undefined);
+  const costs = week.map((m) => mealCost(m, recipes)).filter((x): x is number => x != null);
+  const times = week.map((m) => R(m)).filter((r): r is Recipe => !!r && recipeMinutes(r) > 0).map(recipeMinutes);
+  const plannedDays = new Set(week.map((m) => m.date)).size;
+  const missingToday = todays.reduce((s, m) => { const r = R(m); return s + (r && k.inventoryEnabled ? ingredientStatus(scaleIngredients(r, m.servings), inventory, true).filter((x) => x.status === 'missing').length : 0); }, 0);
+  const miloLine = !recipes.length ? 'Începe cu câteva rețete în Cookbook — apoi îți pot propune un meniu pe săptămână, cu buget și timp.'
+    : !week.length ? 'Săptămâna nu are încă mese planificate. Vrei să-ți propun un meniu după preferințele tale?'
+      : `Ai mese în ${plannedDays} din 7 zile${missingToday ? `; pentru azi lipsesc ${missingToday} ingrediente` : ''}.`;
+
+  return (
+    <View>
+      <Pressable onPress={() => router.push({ pathname: '/milo', params: { draft: 'Propune-mi un meniu pentru săptămâna asta, după profilul meu alimentar, bugetul și timpul pe care-l am. Folosește rețetele mele unde se potrivește.' } })} style={styles.milo} accessibilityRole="button">
+        <MiloAvatar size={34} animated={false} />
+        <T v="label" style={{ flex: 1, color: colors.ink }}>{miloLine}</T>
+      </Pressable>
+
+      <View style={styles.stats}>
+        <Stat value={costs.length ? fmtMoney(costs.reduce((s, x) => s + x, 0), 'RON', { decimals: false }) : '—'} label="Cost estimat" />
+        <Stat value={`${plannedDays}/7`} label="Zile planificate" />
+        <Stat value={times.length ? `${Math.round(times.reduce((s, x) => s + x, 0) / times.length)} min` : '—'} label="Timp mediu" />
+      </View>
+      {costs.length && costs.length < week.length ? <T v="label" style={{ fontSize: 12 }}>Costul include doar rețetele cu cost estimat.</T> : null}
+
+      <T v="meta" style={{ marginTop: space.xl, marginBottom: space.sm }}>Azi</T>
+      {todays.length ? todays.map((m) => {
+        const r = R(m);
+        const st = r && k.inventoryEnabled ? ingredientStatus(scaleIngredients(r, m.servings), inventory, true) : null;
+        return (
+          <View key={m.id} style={styles.todayCard}>
+            {r ? <Pressable onPress={() => router.push({ pathname: '/kitchen/[id]', params: { id: r.id, servings: String(m.servings) } })}><RecipeImage r={r} height={120} /></Pressable> : null}
+            <View style={{ padding: space.md }}>
+              <T v="meta">{m.meal}</T>
+              <T v="itemTitle">{m.title}</T>
+              <T v="label" style={{ fontSize: 13 }}>
+                {portions(m.servings)}{r && recipeMinutes(r) ? ` · ${recipeMinutes(r)} min` : ''}{st ? ` · ${st.filter((x) => x.status === 'have').length}/${st.length} ingrediente în casă` : ''}{m.prepared ? ' · gătit' : ''}
+              </T>
+              <View style={[kitStyles.actions, { marginTop: space.sm }]}>
+                <Button label={m.prepared ? 'Negătit' : 'Am gătit'} variant={m.prepared ? 'ghost' : 'primary'} onPress={() => run(() => markPrepared(store, m, !m.prepared), m.prepared ? 'Redeschis.' : k.inventoryEnabled ? 'Poftă bună! Stocul a fost actualizat.' : 'Poftă bună!')} />
+              </View>
+            </View>
+          </View>
+        );
+      }) : (
+        <Pressable onPress={() => setPlan({ date: today, meal: k.meals[k.meals.length - 1] ?? 'cină' })} style={kitStyles.row} accessibilityRole="button">
+          <T v="label" style={{ flex: 1 }}>Nimic planificat azi.</T>
+          <T v="label" style={{ color: colors.ink }}>+ Planifică</T>
+        </Pressable>
+      )}
+
+      <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: space.xl }}>
+        <Pressable onPress={() => setWeekStart(addDays(weekStart, -7))} accessibilityRole="button" accessibilityLabel="Săptămâna anterioară" style={kitStyles.iconBtn}><ChevronLeft size={22} color={colors.ink} strokeWidth={1.5} /></Pressable>
+        <T v="heading" style={{ flex: 1, textAlign: 'center', fontSize: 22 }}>Meniul săptămânii</T>
+        <Pressable onPress={() => setWeekStart(addDays(weekStart, 7))} accessibilityRole="button" accessibilityLabel="Săptămâna următoare" style={kitStyles.iconBtn}><ChevronRight size={22} color={colors.ink} strokeWidth={1.5} /></Pressable>
+      </View>
+      <T v="label" style={{ textAlign: 'center', fontSize: 12, marginBottom: space.sm }}>{longDate(days[0])} – {longDate(days[6])}</T>
+      {days.map((d) => (
+        <View key={d} style={[styles.day, d === today && { borderLeftColor: colors.primary }]}>
+          <T v="itemTitle" style={{ fontSize: 18 }}>{weekdayName(d)} <T v="label">{Number(d.slice(8))}</T></T>
+          {k.meals.map((slot) => {
+            const here = week.filter((m) => m.date === d && m.meal === slot);
+            if (!here.length) {
+              return (
+                <Pressable key={slot} onPress={() => setPlan({ date: d, meal: slot })} style={styles.slot} accessibilityRole="button" accessibilityLabel={`Planifică ${slot} ${weekdayName(d)}`}>
+                  <T v="label" style={{ width: 70, fontSize: 12 }}>{slot}</T>
+                  <T v="label" style={{ color: colors.faint }}>+ adaugă</T>
+                </Pressable>
+              );
+            }
+            return here.map((m) => {
+              const r = R(m);
+              return (
+                <View key={m.id} style={styles.slot}>
+                  <T v="label" style={{ width: 70, fontSize: 12 }}>{slot}</T>
+                  <Pressable style={{ flex: 1 }} onPress={() => r && router.push({ pathname: '/kitchen/[id]', params: { id: r.id, servings: String(m.servings) } })} accessibilityRole="button">
+                    <T v="body" style={m.prepared ? { color: colors.muted } : undefined}>{m.title}{m.prepared ? ' ✓' : ''}</T>
+                    <T v="label" style={{ fontSize: 12 }}>{portions(m.servings)}{r && recipeMinutes(r) ? ` · ${recipeMinutes(r)} min` : ''}{m.cookTaskId ? ' · în Planner' : ''}</T>
+                  </Pressable>
+                  <Pressable onPress={() => run(() => removeMeal(store, m), 'Scos din meniu.')} accessibilityRole="button" accessibilityLabel={`Scoate ${m.title}`} style={kitStyles.iconBtn}><Trash2 size={15} color={colors.muted} strokeWidth={1.5} /></Pressable>
+                </View>
+              );
+            });
+          })}
+        </View>
+      ))}
+      <T v="label" style={{ fontSize: 12, marginTop: space.sm }}>Mesele afișate le alegi în Profil (micul dejun nu e impus).</T>
+      {plan ? <PlanMealSheet date={plan.date} meal={plan.meal} onClose={() => setPlan(null)} /> : null}
+      {!recipes.length ? <View style={{ alignSelf: 'flex-start', marginTop: space.md }}><Button label="Mergi la Cookbook" variant="ghost" onPress={() => onTab('book')} /></View> : null}
+    </View>
+  );
+}
+
+/* ---------- Cookbook ---------- */
+
+function Cookbook() {
+  const recipes = useCollection('recipes').filter((r) => !r.deletedAt);
+  const [q, setQ] = useState('');
+  const [tag, setTag] = useState<string | null>(null);
+  const [form, setForm] = useState(false);
+  const [imp, setImp] = useState(false);
+  const tags = [...new Set(recipes.flatMap((r) => r.tags))].sort();
+  const list = recipes.filter((r) => (!tag || r.tags.includes(tag)) && (!q.trim() || `${r.title} ${r.ingredients.map((i) => i.name).join(' ')}`.toLowerCase().includes(q.trim().toLowerCase())))
+    .sort((a, b) => Number(!!b.favorite) - Number(!!a.favorite) || a.title.localeCompare(b.title));
+  return (
+    <View>
+      <View style={{ flexDirection: 'row', gap: space.sm, flexWrap: 'wrap', marginBottom: space.md }}>
+        <Button label="Rețetă nouă" onPress={() => setForm(true)} />
+        <Button label="Din link" variant="ghost" onPress={() => setImp(true)} />
+      </View>
+      {recipes.length ? <Input value={q} onChangeText={setQ} placeholder="Caută rețete sau ingrediente" accessibilityLabel="Caută rețete" /> : null}
+      {tags.length ? <View style={{ marginTop: space.sm }}><Chips>{tags.map((t) => <Chip key={t} small label={t} selected={tag === t} onPress={() => setTag(tag === t ? null : t)} />)}</Chips></View> : null}
+      {!recipes.length ? <EmptyState title="Cookbook-ul e gol." body="Adaugă rețetele tale sau importă din linkuri. Fără poză, primesc o copertă discretă." /> : null}
+      <View style={styles.grid}>
+        {list.map((r) => (
+          <Pressable key={r.id} onPress={() => router.push({ pathname: '/kitchen/[id]', params: { id: r.id } })} style={styles.card} accessibilityRole="button" accessibilityLabel={`${r.title}${recipeMinutes(r) ? `, ${recipeMinutes(r)} minute` : ''}`}>
+            <RecipeImage r={r} height={110} />
+            <T v="body" numberOfLines={2} style={{ marginTop: 6, fontFamily: fonts.sansMedium }}>{r.title}</T>
+            <T v="label" style={{ fontSize: 12 }}>{[recipeMinutes(r) ? `${recipeMinutes(r)} min` : '', portions(r.servings), r.needsCompletion ? 'de completat' : ''].filter(Boolean).join(' · ')}</T>
+          </Pressable>
+        ))}
+      </View>
+      {form ? <RecipeForm onClose={() => setForm(false)} /> : null}
+      {imp ? <ImportSheet onClose={() => setImp(false)} /> : null}
+    </View>
+  );
+}
+
+/* ---------- Inventar ---------- */
+
+function Inventory({ onTab }: { onTab: (t: Tab) => void }) {
+  const store = useStore();
+  const profile = useProfile();
+  const run = useKitchenRun();
+  const k = kitchenProfile(profile);
+  const items = useCollection('inventory').filter((x) => !x.deletedAt).sort((a, b) => a.name.localeCompare(b.name));
+  const [text, setText] = useState('');
+  const today = toLocalDate(new Date(), profile.timezone);
+  if (!k.inventoryEnabled) {
+    return (
+      <View>
+        <StatusNote>Inventarul e opțional și simplu: se completează când confirmi cumpărăturile („Scoate cumpărate”) și scade doar când apeși „Am gătit”. Nu trebuie să scanezi nimic.</StatusNote>
+        <View style={{ alignSelf: 'flex-start', marginTop: space.md }}><Button label="Activează inventarul" onPress={() => run(() => saveKitchenProfile(store, { inventoryEnabled: true }), 'Inventar activat.')} /></View>
+      </View>
+    );
+  }
+  const add = async () => {
+    const parts = text.split(',').map((p) => p.trim()).filter(Boolean).map((p) => {
+      const m = /^(\d+(?:[.,]\d+)?)\s*(kg|g|l|ml|buc)?\s+(.+)$/i.exec(p);
+      return m ? { name: m[3], quantity: Number(m[1].replace(',', '.')), unit: m[2]?.toLowerCase() ?? null } : { name: p };
+    });
+    if (await run(() => upsertInventory(store, parts), 'Adăugat în inventar.')) setText('');
+  };
+  return (
+    <View>
+      <Input value={text} onChangeText={setText} placeholder="ex. 1 kg orez, 6 ouă, ulei" onSubmitEditing={add} accessibilityLabel="Adaugă în inventar" />
+      <View style={{ alignSelf: 'flex-start', marginTop: space.sm }}><Button label="Adaugă" onPress={add} disabled={!text.trim()} /></View>
+      {!items.length ? <EmptyState title="Inventarul e gol." body="Se umple din cumpărăturile confirmate sau manual." /> : null}
+      {items.map((i) => {
+        const soon = i.expiresOn && i.expiresOn <= addDays(today, 3);
+        return (
+          <View key={i.id} style={kitStyles.row}>
+            <View style={{ flex: 1 }}>
+              <T v="body">{i.name}</T>
+              <T v="label" style={{ fontSize: 12, color: soon ? colors.warning : colors.muted }}>
+                {[fmtQty(i) || 'cantitate necunoscută', i.confidence === 'unconfirmed' ? 'neconfirmat' : '', i.expiresOn ? `expiră ${longDate(i.expiresOn)}` : ''].filter(Boolean).join(' · ')}
+              </T>
+            </View>
+            {i.confidence === 'unconfirmed' ? (
+              <Pressable onPress={() => run(() => setInventoryItem(store, i, {}), 'Confirmat.')} accessibilityRole="button" accessibilityLabel={`Confirm că am ${i.name}`} style={kitStyles.iconBtn}><Check size={17} color={colors.primary} strokeWidth={2} /></Pressable>
+            ) : null}
+            <Pressable onPress={() => run(() => removeInventoryItem(store, i), 'Scos.')} accessibilityRole="button" accessibilityLabel={`Nu mai am ${i.name}`} style={kitStyles.iconBtn}><Trash2 size={15} color={colors.muted} strokeWidth={1.5} /></Pressable>
+          </View>
+        );
+      })}
+      <View style={{ alignSelf: 'flex-start', marginTop: space.lg }}><Button label="Dezactivează inventarul" variant="ghost" onPress={() => { run(() => saveKitchenProfile(store, { inventoryEnabled: false }), 'Inventar dezactivat. Datele rămân.'); onTab('menu'); }} /></View>
+    </View>
+  );
+}
+
+/* ---------- Profil alimentar ---------- */
+
+const ALL_MEALS = ['mic dejun', 'prânz', 'cină', 'gustare'];
+const APPLIANCES = ['plită', 'cuptor', 'airfryer', 'microunde', 'multicooker', 'blender', 'grill'];
+
+function Profile() {
+  const store = useStore();
+  const profile = useProfile();
+  const run = useKitchenRun();
+  const k = kitchenProfile(profile);
+  const [excl, setExcl] = useState(k.exclusions.join(', '));
+  const [pref, setPref] = useState(k.preferences.join(', '));
+  const [allergies, setAllergies] = useState((k.allergies ?? []).join(', '));
+  const [stores, setStores] = useState(k.stores.join(', '));
+  const [budget, setBudget] = useState(k.weeklyBudgetMinor != null ? String(k.weeklyBudgetMinor / 100) : '');
+  const save = (p: Partial<KitchenProfile>, msg = 'Salvat.') => run(() => saveKitchenProfile(store, p), msg);
+  const list = (s: string) => s.split(',').map((x) => x.trim()).filter(Boolean);
+  return (
+    <View>
+      <T v="label">Milo folosește profilul când propune meniuri. Îl poți corecta oricând.</T>
+      <Field label="Câte persoane mănâncă"><Stepper value={k.people} onChange={(people) => save({ people })} min={1} max={12} label="persoanele" /></Field>
+      <Field label="Mesele pe care le planifici">
+        <Chips>{ALL_MEALS.map((m) => { const on = k.meals.includes(m); return <Chip key={m} small label={m} selected={on} onPress={() => save({ meals: on ? k.meals.filter((x) => x !== m) : ALL_MEALS.filter((x) => x === m || k.meals.includes(x)) })} />; })}</Chips>
+      </Field>
+      <Field label="Nu mănânc / evit"><Input value={excl} onChangeText={setExcl} onBlur={() => save({ exclusions: list(excl) })} placeholder="ex. ficat, ciuperci" accessibilityLabel="Excluderi" /></Field>
+      <Field label="Îmi place"><Input value={pref} onChangeText={setPref} onBlur={() => save({ preferences: list(pref) })} placeholder="ex. paste, supe, mâncare rapidă" accessibilityLabel="Preferințe" /></Field>
+      <Field label="Alergii sau intoleranțe" hint="Informație sensibilă: o scrii doar tu, nu o deduc. O folosesc doar ca să nu-ți propun ce nu ai voie.">
+        <Input value={allergies} onChangeText={setAllergies} onBlur={() => save({ allergies: list(allergies) })} placeholder="opțional" accessibilityLabel="Alergii" />
+      </Field>
+      <Field label="Buget pe săptămână (lei)"><Input value={budget} onChangeText={setBudget} onBlur={() => save({ weeklyBudgetMinor: budget.trim() ? parseAmount(budget) : null })} keyboardType="decimal-pad" placeholder="opțional" accessibilityLabel="Buget săptămânal" /></Field>
+      <Field label="Magazine preferate"><Input value={stores} onChangeText={setStores} onBlur={() => save({ stores: list(stores) })} placeholder="ex. Lidl, Kaufland" accessibilityLabel="Magazine" /></Field>
+      <Field label="Timp de gătit (min)">
+        <View style={{ flexDirection: 'row', gap: space.lg, flexWrap: 'wrap' }}>
+          <View><T v="label" style={{ fontSize: 12 }}>În timpul săptămânii</T><Stepper value={k.maxCookMinutesWeekday ?? 45} onChange={(v) => save({ maxCookMinutesWeekday: v })} min={10} max={240} step={5} label="minutele în timpul săptămânii" /></View>
+          <View><T v="label" style={{ fontSize: 12 }}>În weekend</T><Stepper value={k.maxCookMinutesWeekend ?? 90} onChange={(v) => save({ maxCookMinutesWeekend: v })} min={10} max={300} step={5} label="minutele în weekend" /></View>
+        </View>
+      </Field>
+      <Field label="Aparate"><Chips>{APPLIANCES.map((a) => { const on = k.appliances.includes(a); return <Chip key={a} small label={a} selected={on} onPress={() => save({ appliances: on ? k.appliances.filter((x) => x !== a) : [...k.appliances, a] })} />; })}</Chips></Field>
+      <Field label="Varietate" hint="Aceeași rețetă nu mai des de:"><Stepper value={k.varietyDays} onChange={(varietyDays) => save({ varietyDays })} min={0} max={30} label="zilele de varietate" suffix=" zile" /></Field>
+      <View style={styles.toggle}>
+        <View style={{ flex: 1 }}><T v="body">Gătesc pentru două zile</T><T v="label" style={{ fontSize: 13 }}>Porții duble, resturi pentru a doua zi.</T></View>
+        <Switch value={k.leftovers} onValueChange={(leftovers) => { save({ leftovers }); }} trackColor={{ true: colors.primary, false: colors.divider }} thumbColor={colors.surfaceRaised} {...({ activeThumbColor: colors.surfaceRaised } as object)} accessibilityLabel="Gătesc pentru două zile" />
+      </View>
+      <View style={styles.toggle}>
+        <View style={{ flex: 1 }}><T v="body">Inventar</T><T v="label" style={{ fontSize: 13 }}>Evidență simplă a ce ai în casă.</T></View>
+        <Switch value={k.inventoryEnabled} onValueChange={(inventoryEnabled) => { save({ inventoryEnabled }); }} trackColor={{ true: colors.primary, false: colors.divider }} thumbColor={colors.surfaceRaised} {...({ activeThumbColor: colors.surfaceRaised } as object)} accessibilityLabel="Inventar" />
+      </View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  milo: { flexDirection: 'row', alignItems: 'center', gap: space.md, backgroundColor: colors.surfaceMilo, borderRadius: radius.md, padding: space.md },
+  stats: { flexDirection: 'row', gap: space.lg, marginTop: space.lg, paddingBottom: space.md, borderBottomWidth: hairline, borderBottomColor: colors.divider },
+  todayCard: { borderWidth: hairline, borderColor: colors.divider, borderRadius: radius.md, overflow: 'hidden', marginBottom: space.md, backgroundColor: colors.surfaceRaised },
+  day: { borderLeftWidth: 2, borderLeftColor: 'transparent', paddingLeft: space.md, paddingVertical: space.sm, borderBottomWidth: hairline, borderBottomColor: colors.divider },
+  slot: { flexDirection: 'row', alignItems: 'center', minHeight: 40 },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: space.md, marginTop: space.lg },
+  card: { width: '47%' },
+  toggle: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: space.md, borderBottomWidth: hairline, borderBottomColor: colors.divider, marginTop: space.sm },
+});

@@ -5,6 +5,7 @@
  */
 import type { Actor, Op, Store } from '@/data/store';
 import { addTransaction } from './finance';
+import { inventoryEnabled, inventoryUpsertOps } from './inventory';
 import type { ID, LocalDate, Receipt, ShoppingItem, ShoppingList, Source } from './types';
 
 export const SHOP_CATEGORIES = ['Legume & fructe', 'Lactate & ouă', 'Carne & pește', 'Panificație', 'Cămară', 'Băuturi', 'Congelate', 'Dulciuri & snacks', 'Casă & curățenie', 'Îngrijire', 'Altele'];
@@ -167,7 +168,9 @@ export async function deleteItem(store: Store, it: ShoppingItem) {
 export async function clearChecked(store: Store, listId: ID) {
   const done = listItems(store.all('shoppingItems'), listId).filter((i) => i.checked);
   if (!done.length) throw new Error('Nimic bifat.');
-  return store.commit({ actor: 'user', kind: 'shopping.clear', description: `Scoase ${done.length} produse cumpărate`, ops: done.map((i) => ({ type: 'delete', collection: 'shoppingItems', id: i.id }) as Op) });
+  // Inventarul (dacă e activ) primește ce ai cumpărat — doar la confirmarea ta, nu la simpla planificare.
+  const inv = inventoryEnabled(store) ? inventoryUpsertOps(store, done.filter((i) => i.category !== 'Casă & curățenie' && i.category !== 'Îngrijire').map((i) => ({ name: i.name, quantity: i.quantity, unit: i.unit }))) : [];
+  return store.commit({ actor: 'user', kind: 'shopping.clear', description: `Scoase ${done.length} produse cumpărate${inv.length ? ' (adăugate în inventar)' : ''}`, ops: [...done.map((i) => ({ type: 'delete', collection: 'shoppingItems', id: i.id }) as Op), ...inv] });
 }
 
 /** Refolosește o listă: produsele ei, nebifate, într-o listă nouă. */

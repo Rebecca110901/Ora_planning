@@ -20,7 +20,7 @@ const ICON: Record<ModuleId, React.ComponentType<{ size: number; color: string; 
 };
 
 /** Modulele construite au ecran propriu; celelalte încă afișează pagina „în curând”. */
-const ROUTES: Partial<Record<ModuleId, '/projects' | '/goals' | '/habits' | '/notes' | '/inbox' | '/finance' | '/shopping'>> = { projects: '/projects', goals: '/goals', habits: '/habits', notes: '/notes', inbox: '/inbox', finance: '/finance', shopping: '/shopping' };
+const ROUTES: Partial<Record<ModuleId, '/projects' | '/goals' | '/habits' | '/notes' | '/inbox' | '/finance' | '/shopping' | '/kitchen'>> = { projects: '/projects', goals: '/goals', habits: '/habits', notes: '/notes', inbox: '/inbox', finance: '/finance', shopping: '/shopping', kitchen: '/kitchen' };
 
 export default function LifeScreen() {
   const profile = useProfile();
@@ -34,7 +34,10 @@ export default function LifeScreen() {
   const fin = balances(useCollection('accounts'), useCollection('transactions'));
   const dueSoon = upcomingObligations(useCollection('obligations'), toLocalDate(new Date(), profile.timezone), 7).filter((o) => (o.direction ?? 'out') === 'out').length;
   const shopN = useCollection('shoppingItems').filter((i) => !i.deletedAt && !i.checked).length;
+  const recipesN = useCollection('recipes').filter((r) => !r.deletedAt).length;
+  const todayMeals = useCollection('mealPlans').filter((m) => !m.deletedAt && m.date === toLocalDate(new Date(), profile.timezone));
   const live: Partial<Record<ModuleId, string>> = {
+    kitchen: todayMeals.length ? `Azi: ${todayMeals.map((m) => m.title).join(', ')}` : recipesN ? `${recipesN} ${recipesN === 1 ? 'rețetă' : 'rețete'} · nimic planificat azi` : 'Adaugă primele rețete',
     shopping: shopN ? `${shopN} ${shopN === 1 ? 'produs' : 'produse'} de cumpărat` : 'Lista e goală',
     finance: fin.byAccount.length ? `Disponibil ${fmtMoney(fin.available, 'RON', { decimals: false })}${dueSoon ? ` · ${dueSoon} ${dueSoon === 1 ? 'plată' : 'plăți'} în 7 zile` : ''}` : 'Adaugă primul cont',
     notes: notesN ? `${notesN} ${notesN === 1 ? 'notiță' : 'notițe'}` : 'Nicio notiță încă',
