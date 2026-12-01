@@ -13,7 +13,7 @@ import { useCollection, useProfile, useStore } from '@/data/StoreProvider';
 import type { ActionLogEntry } from '@/data/store';
 import {
   addToHabit, confirmSuccess, createHabit, createRoutine, DAY_STATE_LABEL, dayState, deleteRoutine, HABIT_TYPE_HINT, HABIT_TYPE_LABEL, markMissed,
-  routineLog, routineMinutes, todayValue, toggleHabit, toggleRoutineStep, updateHabit, updateRoutine, validateHabit, validateRoutine,
+  routineLog, routineMinutes, todayRing, todayValue, toggleHabit, toggleRoutineStep, updateHabit, updateRoutine, validateHabit, validateRoutine,
   type DayState, type HabitDraft, type RoutineDraft,
 } from '@/domain/habits';
 import { daysInMonth, toLocalDate, weekday } from '@/domain/time';
@@ -514,4 +514,96 @@ const styles = StyleSheet.create({
   swatchOn: { borderWidth: 3, borderColor: colors.surfaceRaised, outlineWidth: 2, outlineColor: colors.ink, outlineStyle: 'solid' } as object,
   iconPick: { width: 40, height: 40, borderRadius: 20, borderWidth: hairline, borderColor: colors.divider, alignItems: 'center', justifyContent: 'center' },
   stepBox: { borderWidth: hairline, borderColor: colors.divider, borderRadius: radius.md, padding: space.sm, marginBottom: space.sm, backgroundColor: colors.surface },
+});
+
+/* ---------- Rândul discret de pe Today ---------- */
+
+/** Obiceiurile de azi, sub indicatorii din Today: bifezi sau adaugi direct; când sunt toate gata, rândul se restrânge. */
+export function HabitsStrip({ today, onOpen }: { today: LocalDate; onOpen: (h?: Habit) => void }) {
+  const store = useStore();
+  const profile = useProfile();
+  const run = useRun();
+  const habits = useCollection('habits').filter((h) => !h.deletedAt && !h.archived).sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+  const logs = useCollection('habitLogs');
+  const due = habits.filter((h) => todayRing([h], logs, today, profile.weekStartsOn).due > 0);
+  if (!due.length) return null;
+  const ring = todayRing(due, logs, today, profile.weekStartsOn);
+
+  if (ring.done === ring.due) {
+    return (
+      <Pressable onPress={() => onOpen()} accessibilityRole="button" style={stripStyles.collapsed} accessibilityLabel={`Obiceiurile de azi: toate ${ring.due} gata. Deschide My habits`}>
+        <Check size={16} color={colors.primary} strokeWidth={2.2} />
+        <T v="label" style={{ flex: 1, color: colors.ink }}>Obiceiurile de azi: toate {ring.due} gata.</T>
+        <T v="label">Vezi</T>
+      </Pressable>
+    );
+  }
+
+  const tap = (h: Habit) => {
+    if (h.type === 'check' || h.type === 'frequency') return run(() => toggleHabit(store, h, today));
+    if ((h.type === 'quantity' || h.type === 'duration') && dayState(h, today, logs, today) !== 'done') {
+      const step = h.quickAdd ?? (h.type === 'duration' ? 5 : 1);
+      return run(() => addToHabit(store, h, today, step), `${h.title}: +${step}${h.unit ? ' ' + h.unit : h.type === 'duration' ? ' min' : ''}`);
+    }
+    onOpen(h);
+  };
+
+  return (
+    <View style={stripStyles.wrap}>
+      <Pressable onPress={() => onOpen()} accessibilityRole="button" accessibilityLabel={`Obiceiuri: ${ring.done} din ${ring.due} azi. Deschide My habits`} style={stripStyles.summary}>
+        <MiniRing value={ring.due ? ring.done / ring.due : 0} size={40} color={colors.primary}>
+          <T v="label" style={{ fontSize: 12, color: colors.ink, fontFamily: fonts.sansSemi }}>{ring.done}/{ring.due}</T>
+        </MiniRing>
+      </Pressable>
+      <View style={stripStyles.vr} />
+      <View style={stripStyles.items}>
+        {due.map((h) => {
+          const st = dayState(h, today, logs, today);
+          const done = st === 'done';
+          const tv = todayValue(h, logs, today);
+          const frac = done ? 1 : tv.target ? Math.min(1, tv.value / tv.target) : 0;
+          const c = categoryColor(h.color);
+          const I = HABIT_ICONS[h.icon] ?? Sprout;
+          const hint = h.type === 'quantity' || h.type === 'duration' ? `Atinge pentru +${h.quickAdd ?? (h.type === 'duration' ? 5 : 1)}` : h.type === 'check' || h.type === 'frequency' ? 'Atinge ca să bifezi' : 'Deschide';
+          return (
+            <Pressable key={h.id} onPress={() => tap(h)} onLongPress={() => onOpen(h)} accessibilityRole="button"
+              accessibilityLabel={`${h.title}, ${DAY_STATE_LABEL[st]}${tv.label ? ', ' + tv.label : ''}`} accessibilityHint={`${hint}. Ține apăsat pentru detalii.`} style={stripStyles.item}>
+              <MiniRing value={frac} size={40} color={c}>
+                <View style={[stripStyles.bubble, { backgroundColor: done ? c : tint(c) }]}>
+                  {done ? <Check size={15} color={colors.onPrimary} strokeWidth={2.4} /> : <I size={15} color={c} strokeWidth={1.7} />}
+                </View>
+              </MiniRing>
+              <T v="label" numberOfLines={1} style={[stripStyles.name, done && { color: colors.faint }]}>{h.title}</T>
+            </Pressable>
+          );
+        })}
+      </View>
+    </View>
+  );
+}
+
+function MiniRing({ value, size, color, children }: { value: number; size: number; color: string; children: React.ReactNode }) {
+  const stroke = 2.5;
+  const r = (size - stroke) / 2;
+  const c = 2 * Math.PI * r;
+  return (
+    <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
+      <Svg width={size} height={size} style={{ position: 'absolute' }}>
+        <Circle cx={size / 2} cy={size / 2} r={r} stroke="#ECE6DA" strokeWidth={stroke} fill="none" />
+        {value > 0 ? <Circle cx={size / 2} cy={size / 2} r={r} stroke={color} strokeWidth={stroke} fill="none" strokeLinecap="round" strokeDasharray={`${c} ${c}`} strokeDashoffset={c * (1 - value)} transform={`rotate(-90 ${size / 2} ${size / 2})`} /> : null}
+      </Svg>
+      {children}
+    </View>
+  );
+}
+
+const stripStyles = StyleSheet.create({
+  wrap: { flexDirection: 'row', alignItems: 'flex-start', paddingVertical: space.md, borderTopWidth: hairline, borderTopColor: colors.divider, gap: space.sm },
+  summary: { alignItems: 'center', justifyContent: 'center', paddingTop: 0 },
+  vr: { width: hairline, alignSelf: 'stretch', backgroundColor: colors.divider, marginHorizontal: 2 },
+  items: { flex: 1, flexDirection: 'row', flexWrap: 'wrap', rowGap: space.sm },
+  item: { width: 58, alignItems: 'center', gap: 2 },
+  bubble: { width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center' },
+  name: { fontSize: 10, lineHeight: 13, color: colors.muted, maxWidth: 56, textAlign: 'center' },
+  collapsed: { flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: 44, borderTopWidth: hairline, borderTopColor: colors.divider },
 });
