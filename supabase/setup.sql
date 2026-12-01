@@ -48,3 +48,8 @@ select cron.schedule('ora-push-dispatch', '* * * * *', $$
     body := '{}'::jsonb
   );
 $$);
+
+-- Proiectele Supabase noi nu mai dau acces automat la tabelele create din SQL.
+-- Doar serverul (cheia secretă = rolul service_role) are acces; aplicația publică nu.
+grant usage on schema public to service_role;
+grant select, insert, update, delete on public.push_subscriptions, public.scheduled_notifications, public.app_secrets to service_role;
