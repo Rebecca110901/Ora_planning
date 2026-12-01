@@ -64,6 +64,7 @@ export interface UserProfile extends BaseEntity {
   moduleOrder: ModuleId[];
   aiMonthlyBudgetUsd: number;
   categoriesVersion?: number;
+  budgetSetByUser?: boolean;
 }
 
 export type ModuleId =

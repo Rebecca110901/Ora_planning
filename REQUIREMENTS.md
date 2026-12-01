@@ -10,7 +10,7 @@ Nicio cerință nu este eliminată; cele neimplementate rămân aici până la l
 | Cont Apple Developer (99 USD/an) | Amânat. Fără el: fără integrări Apple native |
 | Laptop | Windows → opțional Expo Go pentru test nativ |
 | Backend | Supabase (plan gratuit), introdus odată cu sincronizarea |
-| AI | Claude API prin backend; limită 10 USD/lună; Sonnet pentru conversație, Haiku pentru sarcini simple |
+| AI | Claude API prin backend; limită 5 USD/lună (editabilă în Setări), credit preplătit 5 USD fără reîncărcare automată; Sonnet pentru conversație, Haiku pentru sarcini simple |
 | Date ciclu | Criptare end-to-end (parolă știută doar de utilizatoare); restul: criptare standard |
 | Limbă | Interfață în română; titlurile editoriale („Today.”, „My habits.”) în engleză |
 | Estetică | Editorial Warm Minimal; se ajustează pe parcurs, centralizat în `src/ui/theme.ts` |

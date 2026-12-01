@@ -93,7 +93,15 @@ export function deviceTimezone(): string {
 
 /** Creează profilul, permisiunile, categoriile și ritualurile implicite, dacă lipsesc. */
 export async function ensureDefaults(store: Store) {
-  if (store.all('profile').length > 0) return migrateCategories(store);
+  if (store.all('profile').length > 0) {
+    await migrateCategories(store);
+    // Limita AI implicită devine 5 USD (cât creditul încărcat), dacă utilizatoarea n-a schimbat-o.
+    const p = store.all('profile')[0];
+    if (p.aiMonthlyBudgetUsd === 10 && !p.budgetSetByUser) {
+      await store.commit({ actor: 'system', kind: 'migrate.budget', description: 'Limita AI: 5 USD', ops: [{ type: 'patch', collection: 'profile', id: p.id, changes: { aiMonthlyBudgetUsd: 5 } }], idempotencyKey: 'migrate.budget.5' });
+    }
+    return;
+  }
   const ops: Op[] = [];
   const profile: UserProfile = {
     ...store.base('system'),
@@ -108,7 +116,7 @@ export async function ensureDefaults(store: Store) {
     miloName: 'Milo',
     hiddenModules: [],
     moduleOrder: ['projects', 'goals', 'finance', 'kitchen', 'shopping', 'habits', 'cycle', 'notes', 'inbox'],
-    aiMonthlyBudgetUsd: 10,
+    aiMonthlyBudgetUsd: 5,
     categoriesVersion: CATEGORIES_VERSION,
   };
   ops.push({ type: 'put', collection: 'profile', record: profile });

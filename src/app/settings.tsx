@@ -19,6 +19,11 @@ export default function SettingsScreen() {
   const hasDemo = useStoreSelect((s) => s.hasDemoData());
   const history = useStoreSelect((s) => s.history(60).filter((a) => !a.kind.startsWith('chat.')).slice(0, 15));
 
+  const setBudget = (v: number) => {
+    const value = Math.max(1, Math.min(50, v));
+    run(() => store.commit({ actor: 'user', kind: 'profile.budget', description: `Limita Milo: ${value} USD`, ops: [{ type: 'patch', collection: 'profile', id: profile.id, changes: { aiMonthlyBudgetUsd: value, budgetSetByUser: true } }] }), `Limita lunară pentru Milo: ${value} USD.`);
+  };
+
   const run = async (fn: () => Promise<unknown>, ok: string) => {
     try {
       await fn();
@@ -39,7 +44,15 @@ export default function SettingsScreen() {
       <Row label="Fus orar" value={profile.timezone} />
       <Row label="Intervalul zilei" value={`${profile.dayStart} – ${profile.dayEnd}`} />
       <Row label="Săptămâna începe" value={profile.weekStartsOn === 1 ? 'Luni' : 'Duminică'} />
-      <Row label="Limită AI lunară" value={`${profile.aiMonthlyBudgetUsd} USD`} />
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: space.sm, borderBottomWidth: 1, borderBottomColor: colors.divider, gap: space.md }}>
+        <View style={{ flex: 1 }}>
+          <T v="body">Limită lunară Milo</T>
+          <T v="label" style={{ fontSize: 12 }}>Când e atinsă, Milo se oprește până luna viitoare.</T>
+        </View>
+        <Pressable accessibilityRole="button" accessibilityLabel="Scade limita" onPress={() => setBudget(profile.aiMonthlyBudgetUsd - 1)} style={{ width: 40, height: 44, alignItems: 'center', justifyContent: 'center' }}><T v="heading">−</T></Pressable>
+        <T v="body" style={{ minWidth: 56, textAlign: 'center' }}>{profile.aiMonthlyBudgetUsd} USD</T>
+        <Pressable accessibilityRole="button" accessibilityLabel="Crește limita" onPress={() => setBudget(profile.aiMonthlyBudgetUsd + 1)} style={{ width: 40, height: 44, alignItems: 'center', justifyContent: 'center' }}><T v="heading">+</T></Pressable>
+      </View>
       <Row label="Stocare" value={Platform.OS === 'web' ? 'Pe acest dispozitiv (browser)' : 'Pe acest dispozitiv'} />
 
       <Pressable onPress={() => router.push('/categories')} accessibilityRole="button" style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: space.md, borderBottomWidth: 1, borderBottomColor: colors.divider, minHeight: 48 }}>
