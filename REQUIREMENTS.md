@@ -13,6 +13,7 @@ Nicio cerință nu este eliminată; cele neimplementate rămân aici până la l
 | AI | Claude API prin backend; limită 5 USD/lună (editabilă în Setări), credit preplătit 5 USD fără reîncărcare automată; Sonnet pentru conversație, Haiku pentru sarcini simple |
 | Date ciclu | Fără blocare separată (fără PIN/criptare suplimentară, decizie etapa 5); date sensibile: excluse din Milo implicit, din căutare, Insights și rapoarte; ștergere completă inclusiv din istoric |
 | Fereastră fertilă | Oprită implicit, se poate activa |
+| Iconiță | Wordmark „ora.” în serif italic (Cormorant Garamond) pe fundal alb |
 | Monthly / Quarterly | Prima zi, 09:00, despre luna/trimestrul încheiat; în prima zi a trimestrului, o singură notificare combinată |
 | Limbă | Interfață în română; titlurile editoriale („Today.”, „My habits.”) în engleză |
 | Estetică | Editorial Warm Minimal; se ajustează pe parcurs, centralizat în `src/ui/theme.ts` |
@@ -243,4 +244,4 @@ Teste end-to-end (scenariile din cap. 21), accesibilitate, securitate, performan
 Vision Board · e-mail · Apple Files · conectare bancară (v1) · plăți executate de agent · colaborare multiutilizator · monetizare.
 
 ## Decizii încă deschise
-iconița finală · slogan · disponibilitatea numelui · formulele scorurilor și predicțiilor · găzduirea web (Vercel sau Cloudflare Pages).
+slogan · disponibilitatea numelui · formulele scorurilor și predicțiilor · găzduirea web (Vercel sau Cloudflare Pages).
