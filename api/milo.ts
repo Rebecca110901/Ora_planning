@@ -13,9 +13,7 @@ const MODELS: Record<string, { id: string; effort: string; maxTokens: number }> 
 };
 const MAX_BODY = 400_000;
 
-function json(status: number, body: unknown) {
-  return new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
-}
+import { json } from './_lib/common';
 
 function safeEqual(a: string, b: string) {
   if (a.length !== b.length) return false;

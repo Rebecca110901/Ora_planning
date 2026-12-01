@@ -14,6 +14,12 @@ import { DMSans_400Regular, DMSans_500Medium, DMSans_600SemiBold } from '@expo-g
 import { StoreProvider } from '@/data/StoreProvider';
 import { TaskSheetProvider } from '@/ui/TaskSheet';
 import { UpdateBanner } from '@/ui/UpdateBanner';
+import { usePushSync } from '@/data/usePushSync';
+
+function PushSync() {
+  usePushSync();
+  return null;
+}
 import { Button, EmptyState } from '@/ui/components';
 import { Logo } from '@/ui/brand';
 import { colors } from '@/ui/theme';
@@ -58,12 +64,14 @@ export default function RootLayout() {
         )}
       >
         <TaskSheetProvider>
+        <PushSync />
         <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.surface } }}>
           <Stack.Screen name="(tabs)" />
           <Stack.Screen name="settings" options={{ presentation: 'modal' }} />
           <Stack.Screen name="module/[id]" />
           <Stack.Screen name="categories" />
           <Stack.Screen name="memory" />
+          <Stack.Screen name="notifications" />
         </Stack>
         </TaskSheetProvider>
         <UpdateBanner />

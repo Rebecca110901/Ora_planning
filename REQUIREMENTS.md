@@ -84,7 +84,13 @@ Nicio cerință nu este eliminată; cele neimplementate rămân aici până la l
 | Ecran „What I know.”: sursă, dată, corectare, dezactivare, ștergere, adăugare | ✅ | Din Milo („Ce știu”) și din Setări |
 | Date sensibile doar cu acord; suprimare după „uită asta” | ✅ | Istoricul vechi nu mai e trimis modelului după ștergere |
 | Morning Briefing 07:00 / Evening Review 22:00 generate de Milo | ✅ | În cardul Today, o dată pe zi, cu modelul economic; fără AI → rezumat din date. Notificările push necesită Supabase |
-| Centru de notificări, inițiativă proactivă | ⏳ | Necesită server de programare (Supabase) |
+| Notificări push (aplicația închisă) | ✅ | Web Push din aplicația de pe ecranul principal (iOS 16.4+); plan trimis serverului, livrat în fiecare minut de Supabase pg_cron |
+| Reguli: obișnuite la oră; importante înainte/început/follow-up; evenimente cu 15 min înainte; recurente reminder simplu; ore de liniște | ✅ | Testat |
+| Finalizarea/mutarea anulează notificările vechi | ✅ | Planul netrimis e înlocuit integral la fiecare schimbare |
+| Centru de notificări (citit/necitit, programate, setări ritualuri) | ✅ | Clopoțelul de pe Today, cu marcaj pentru noi |
+| Inițiativă proactivă: zi prea plină, amânări repetate, termene fără timp rezervat; max 3/zi; dezactivabilă | ✅ | Deschide conversația cu Milo cu întrebarea pregătită |
+| Acțiuni rapide din notificare (Încep acum, +15 min…) | ⛔ | iOS nu le suportă pentru aplicațiile web; vin cu aplicația nativă |
+| Widget-uri, Live Activities | ⛔ | Aplicație nativă (etapa 6) |
 | Conversații dedicate (proiecte, finanțe, meniu) | ⏳ | Odată cu modulele respective |
 | Voce | 🟡 | Dictarea din tastatura iPhone funcționează; conversația vocală — etapa 6 |
 

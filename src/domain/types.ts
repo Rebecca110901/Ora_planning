@@ -503,6 +503,7 @@ export interface NotificationRecord extends BaseEntity {
   dedupKey: string;
   status: 'scheduled' | 'delivered' | 'read' | 'cancelled';
   sensitive: boolean;
+  url?: string | null;
 }
 
 export interface Ritual extends BaseEntity {

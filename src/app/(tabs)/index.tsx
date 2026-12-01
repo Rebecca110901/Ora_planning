@@ -1,7 +1,8 @@
 /**
  * Today — rezumatul zilei: antet, mesaj din date reale, trei indicatori, timeline proporțional.
  */
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
+import { resolveTask } from '@/domain/milo/tools';
 import { ArrowRight, Bell, Clock, Coffee, Settings2, Target } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
@@ -51,6 +52,16 @@ export default function TodayScreen() {
       .then((m) => setRitualState(m ? null : { key, state: 'failed' }))
       .catch(() => setRitualState({ key, state: 'failed' }));
   }, [due, key, ritualMsg, ritualState?.key, store, profile]);
+  const unreadCount = useCollection('notifications').filter((n) => n.status === 'delivered').length;
+
+  // Deschiderea dintr-o notificare: /?task=ID → detaliile activității.
+  const { task: taskParam } = useLocalSearchParams<{ task?: string }>();
+  useEffect(() => {
+    if (!taskParam) return;
+    const t = resolveTask(store, taskParam);
+    if (t) sheet.open({ task: t });
+    router.setParams({ task: undefined });
+  }, [taskParam, store, sheet]);
   const cardLabel = due === 'morning' ? 'Morning briefing' : due === 'evening' ? 'Evening review' : 'Rezumatul zilei';
   const cardText = ritualMsg?.text ?? briefing(ind, scheduled.length + unscheduled.length, conflicts.length);
 
@@ -65,8 +76,9 @@ export default function TodayScreen() {
           title={weekdayName(today)}
           right={
             <>
-              <IconButton label="Notificări" onPress={() => router.push('/module/notifications')}>
+              <IconButton label={`Notificări${unreadCount ? `, ${unreadCount} noi` : ''}`} onPress={() => router.push('/notifications')}>
                 <Bell size={24} color={colors.ink} strokeWidth={1.4} />
+                {unreadCount ? <View style={styles.badge} /> : null}
               </IconButton>
               <IconButton label="Setări" onPress={() => router.push('/settings')}>
                 <Settings2 size={22} color={colors.ink} strokeWidth={1.4} />
@@ -163,5 +175,6 @@ const styles = StyleSheet.create({
   track: { height: 3, width: '64%', backgroundColor: colors.divider, borderRadius: 2, marginTop: 5, overflow: 'hidden' },
   fill: { height: 3, backgroundColor: colors.primary },
   iconBtn: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
+  badge: { position: 'absolute', top: 9, right: 10, width: 9, height: 9, borderRadius: 5, backgroundColor: colors.warning, borderWidth: 1.5, borderColor: colors.surface },
   link: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44 },
 });

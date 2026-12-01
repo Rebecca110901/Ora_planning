@@ -1,0 +1,50 @@
+-- Ora Planning — configurare Supabase pentru notificări (etapa 2)
+-- Rulează o singură dată în Supabase › SQL Editor.
+-- ÎNAINTE de rulare: înlocuiește CODUL_TAU (jos) cu codul tău ORA_ACCESS_CODE.
+
+create extension if not exists pg_cron;
+create extension if not exists pg_net;
+
+-- Abonamentele de notificări ale dispozitivelor (iPhone, iPad)
+create table if not exists public.push_subscriptions (
+  endpoint text primary key,
+  subscription jsonb not null,
+  created_at timestamptz not null default now()
+);
+
+-- Notificările programate (calculate de aplicație din activitățile tale)
+create table if not exists public.scheduled_notifications (
+  key text primary key,
+  fire_at timestamptz not null,
+  title text not null,
+  body text not null,
+  url text,
+  sent_at timestamptz,
+  created_at timestamptz not null default now()
+);
+create index if not exists scheduled_notifications_due on public.scheduled_notifications (fire_at) where sent_at is null;
+
+-- Cheile de semnare a notificărilor (generate automat de server la prima folosire)
+create table if not exists public.app_secrets (
+  name text primary key,
+  value text not null
+);
+
+-- Fără politici: tabelele sunt accesibile DOAR serverului (cheia secretă), nu din browser.
+alter table public.push_subscriptions enable row level security;
+alter table public.scheduled_notifications enable row level security;
+alter table public.app_secrets enable row level security;
+
+-- Curățenie: notificările trimise mai vechi de 14 zile se șterg zilnic.
+select cron.schedule('ora-cleanup', '17 3 * * *', $$
+  delete from public.scheduled_notifications where sent_at < now() - interval '14 days';
+$$);
+
+-- În fiecare minut: serverul Ora trimite notificările ajunse la scadență.
+select cron.schedule('ora-push-dispatch', '* * * * *', $$
+  select net.http_post(
+    url := 'https://ora-planning.vercel.app/api/push/dispatch',
+    headers := jsonb_build_object('content-type', 'application/json', 'x-ora-code', 'CODUL_TAU'),
+    body := '{}'::jsonb
+  );
+$$);
