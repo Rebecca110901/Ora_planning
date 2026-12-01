@@ -80,8 +80,8 @@ export const DEFAULT_RITUALS: Pick<Ritual, 'kind' | 'enabled' | 'time' | 'weekda
   { kind: 'midday', enabled: true, time: null, weekday: null }, // doar când e necesar
   { kind: 'evening', enabled: true, time: '22:00', weekday: null }, // 22:00, nu 21:30
   { kind: 'weekly', enabled: true, time: '19:00', weekday: 0 },
-  { kind: 'monthly', enabled: true, time: null, weekday: null }, // ora: nedecisă
-  { kind: 'quarterly', enabled: true, time: null, weekday: null }, // ora: nedecisă
+  { kind: 'monthly', enabled: true, time: '09:00', weekday: null }, // pe 1, despre luna trecută
+  { kind: 'quarterly', enabled: true, time: '09:00', weekday: null }, // pe 1 al trimestrului, combinat cu Monthly
 ];
 
 export function deviceTimezone(): string {
@@ -105,6 +105,11 @@ async function ensureDefaultsInner(store: Store) {
     const p = store.all('profile')[0];
     if (p.aiMonthlyBudgetUsd === 10 && !p.budgetSetByUser) {
       await store.commit({ actor: 'system', kind: 'migrate.budget', description: 'Limita AI: 5 USD', ops: [{ type: 'patch', collection: 'profile', id: p.id, changes: { aiMonthlyBudgetUsd: 5 } }], idempotencyKey: 'migrate.budget.5' });
+    }
+    // Monthly/Quarterly: ora decisă — prima zi, 09:00.
+    const pending = store.all('rituals').filter((r) => (r.kind === 'monthly' || r.kind === 'quarterly') && !r.time && !r.deletedAt);
+    if (pending.length) {
+      await store.commit({ actor: 'system', kind: 'migrate.rituals', description: 'Monthly/Quarterly la 09:00', ops: pending.map((r) => ({ type: 'patch' as const, collection: 'rituals' as const, id: r.id, changes: { time: '09:00' } })), idempotencyKey: 'migrate.rituals.periodic' });
     }
     return;
   }

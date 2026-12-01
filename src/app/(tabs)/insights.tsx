@@ -4,44 +4,21 @@
  */
 import { router } from 'expo-router';
 import { ChevronLeft, ChevronRight } from 'lucide-react-native';
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
-import { miloClient } from '@/data/miloClient';
-import { useCollection, useProfile, useStore } from '@/data/StoreProvider';
+import { useProfile } from '@/data/StoreProvider';
 import { categoryName, fmtMoney } from '@/domain/finance';
 import {
-  collectInsightData, estimateAdvice, habitInsights, kitchenInsights, moneyInsights, periodRange, planInsights, postponeInsights,
-  previousRange, shiftRange, summaryText, timeInsights, type PeriodKind, type Range,
+  estimateAdvice, habitInsights, kitchenInsights, moneyInsights, periodRange, planInsights, postponeInsights,
+  previousRange, shiftRange, timeInsights, type PeriodKind, type Range,
 } from '@/domain/insights';
-import { generateReflection, latestReflection } from '@/domain/milo/reflection';
-import { formatDuration, toLocalDate } from '@/domain/time';
-import type { Collections } from '@/domain/types';
+import { toLocalDate } from '@/domain/time';
 import { Button, EditorialHeader, Screen, StatusNote, T } from '@/ui/components';
+import { delta, hours, Kpi, pct, PREV, Reflection, Section, useInsightData } from '@/ui/insightsUi';
 import { Donut, Legend } from '@/ui/financeUi';
 import { rangeLabel } from '@/ui/format';
 import { kitStyles, ProgressBar, Stat, Tabs } from '@/ui/kit';
 import { categoryColor, colors, fonts, space } from '@/ui/theme';
-
-const PREV: Record<PeriodKind, string> = { week: 'săpt. trecută', month: 'luna trecută', year: 'anul trecut' };
-const pct = (x: number | null) => (x == null ? '—' : `${Math.round(x * 100)}%`);
-const hours = (m: number) => (m >= 600 ? `${Math.round(m / 60)}h` : formatDuration(m));
-
-function delta(cur: number, prev: number, kind: PeriodKind, fmt: (n: number) => string = String) {
-  if (cur === prev) return `la fel ca ${PREV[kind]}`;
-  return `${cur > prev ? '+' : '−'}${fmt(Math.abs(cur - prev))} față de ${PREV[kind]}`;
-}
-
-function useAllData(from: string, to: string) {
-  const c = {
-    tasks: useCollection('tasks'), recurrences: useCollection('recurrences'), scheduleBlocks: useCollection('scheduleBlocks'), categories: useCollection('categories'),
-    habits: useCollection('habits'), habitLogs: useCollection('habitLogs'), transactions: useCollection('transactions'), financeCategories: useCollection('financeCategories'),
-    savingGoals: useCollection('savingGoals'), goals: useCollection('goals'), goalLinks: useCollection('goalLinks'), projects: useCollection('projects'),
-    milestones: useCollection('milestones'), mealPlans: useCollection('mealPlans'), recipes: useCollection('recipes'), profile: useCollection('profile'),
-  };
-  return useMemo(() => collectInsightData(<K extends keyof Collections>(k: K) => ((c as Record<string, unknown[]>)[k] ?? []) as Collections[K][], from, to),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [from, to, ...Object.values(c)]);
-}
 
 export default function InsightsScreen() {
   const profile = useProfile();
@@ -50,7 +27,7 @@ export default function InsightsScreen() {
   const [kind, setKind] = useState<PeriodKind>('week');
   const [range, setRange] = useState<Range>(() => periodRange('week', today, profile.weekStartsOn));
   const prev = previousRange(kind, range, profile.weekStartsOn);
-  const d = useAllData(prev.from, range.to);
+  const d = useInsightData(prev.from, range.to);
   const isCurrent = today >= range.from && today <= range.to;
 
   const t = timeInsights(d, range), tp = timeInsights(d, prev);
@@ -92,7 +69,8 @@ export default function InsightsScreen() {
         <Kpi value={fmtMoney(m.saved, 'RON', { decimals: false })} label="Economisit" sub={delta(m.saved, mp.saved, kind, (n) => fmtMoney(n, 'RON', { decimals: false }))} />
       </View>
 
-      <Reflection kind={kind} range={range} prev={prev} d={d} empty={empty} />
+      <Reflection d={d} range={range} prev={prev} hidden={empty} prefix={`insights:${kind}:${range.from}`} title="Reflecție Insights"
+        instruction={`Scrie o reflecție scurtă (3–4 propoziții) despre ${range.label} aceasta: ce a mers, ce s-a schimbat față de perioada anterioară și o singură sugestie concretă și blândă.`} />
 
       <Section title="Where my time goes">
         {timeParts.length ? (
@@ -189,57 +167,16 @@ export default function InsightsScreen() {
         </Section>
       ) : null}
 
+      <Section title="Rapoarte">
+        <View style={kitStyles.actions}>
+          <Button label="Weekly Reset" variant="ghost" onPress={() => router.push('/report?kind=week')} />
+          <Button label="Monthly Reset" variant="ghost" onPress={() => router.push('/report?kind=month')} />
+          <Button label="Quarterly Review" variant="ghost" onPress={() => router.push('/report?kind=quarter')} />
+        </View>
+      </Section>
+
       <StatusNote>Toate cifrele sunt calculate din ce ai înregistrat. Datele despre ciclu nu apar aici.</StatusNote>
     </Screen>
-  );
-}
-
-function Kpi({ value, label, sub }: { value: string; label: string; sub: string }) {
-  return (
-    <View style={{ flex: 1 }}>
-      <Stat value={value} label={label} />
-      <T v="label" style={{ fontSize: 12, marginTop: 2 }}>{sub}</T>
-    </View>
-  );
-}
-
-function Section({ title, children, onMore }: { title: string; children: React.ReactNode; onMore?: () => void }) {
-  return (
-    <View style={{ marginTop: space.xl }}>
-      <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', marginBottom: space.sm }}>
-        <T v="title" style={{ fontSize: 24, lineHeight: 30 }}>{title}</T>
-        {onMore ? <Pressable onPress={onMore} accessibilityRole="button" style={{ minHeight: 44, justifyContent: 'center' }}><T v="label">Deschide</T></Pressable> : null}
-      </View>
-      {children}
-    </View>
-  );
-}
-
-function Reflection({ kind, range, prev, d, empty }: { kind: PeriodKind; range: Range; prev: Range; d: ReturnType<typeof collectInsightData>; empty: boolean }) {
-  const store = useStore();
-  const profile = useProfile();
-  const messages = useCollection('messages');
-  const [busy, setBusy] = useState(false);
-  const [err, setErr] = useState<string | null>(null);
-  const summary = useMemo(() => summaryText(d, range, prev, new Date()), [d, range, prev]);
-  const prefix = `insights:${kind}:${range.from}`;
-  const r = latestReflection(messages, prefix, summary);
-  const ask = async () => {
-    setBusy(true); setErr(null);
-    try {
-      await generateReflection(store, profile, miloClient, { prefix, summary, title: 'Reflecție Insights', instruction: `Scrie o reflecție scurtă (3–4 propoziții) despre ${range.label} aceasta: ce a mers, ce s-a schimbat față de perioada anterioară și o singură sugestie concretă și blândă.` });
-    } catch (e) { setErr(e instanceof Error ? e.message : 'Milo nu a putut răspunde acum.'); }
-    finally { setBusy(false); }
-  };
-  if (empty && !r) return null;
-  return (
-    <View style={kitStyles.box}>
-      <T v="meta">Milo · reflecție</T>
-      {r ? <T v="body" style={{ marginTop: space.xs }}>{r.message.text}</T> : <T v="label" style={{ marginTop: space.xs }}>Milo poate citi cifrele de mai jos și îți scrie câteva rânduri despre perioada aceasta.</T>}
-      {r && !r.fresh ? <T v="label" style={{ fontSize: 12, marginTop: space.xs }}>Datele s-au schimbat de la această reflecție.</T> : null}
-      {err ? <T v="label" style={{ color: colors.warning, marginTop: space.xs }}>{err}</T> : null}
-      {!r || !r.fresh ? <View style={{ alignSelf: 'flex-start', marginTop: space.sm }}><Button label={busy ? 'Milo scrie…' : r ? 'Actualizează reflecția' : 'Cere reflecția lui Milo'} variant="ghost" disabled={busy} onPress={ask} /></View> : null}
-    </View>
   );
 }
 

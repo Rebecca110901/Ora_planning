@@ -28,6 +28,8 @@ const RITUAL_LABELS: Partial<Record<Ritual['kind'], string>> = {
   evening: 'Evening Review',
   weekly: 'Weekly Reset (duminică)',
   midday: 'Midday Check-in (doar la conflicte)',
+  monthly: 'Monthly Reset (pe 1, despre luna trecută)',
+  quarterly: 'Quarterly Review (pe 1 al trimestrului)',
 };
 
 export default function NotificationsScreen() {
@@ -127,7 +129,7 @@ export default function NotificationsScreen() {
       {status !== 'on' && plan.length ? <StatusNote>Acestea apar aici în aplicație; pe ecranul telefonului vin doar după ce activezi notificările.</StatusNote> : null}
 
       <T v="meta" style={styles.section}>Setări</T>
-      {(['morning', 'evening', 'weekly', 'midday'] as Ritual['kind'][]).map((k) => {
+      {(['morning', 'evening', 'weekly', 'monthly', 'quarterly', 'midday'] as Ritual['kind'][]).map((k) => {
         const r = rituals.find((x) => x.kind === k);
         if (!r) return null;
         return (

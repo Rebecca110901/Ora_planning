@@ -7,6 +7,7 @@
  *  - finalizat/anulat/mutat → dispare din plan (planul netrimis e înlocuit integral pe server);
  *  - ore de liniște respectate; inițiativa proactivă limitată pe zi.
  */
+import { periodicRitualFor } from './reports';
 import { findConflicts } from './tasks';
 import { addDays, formatDuration, localToInstant, toLocalDate, toLocalTime, weekday } from './time';
 import { dayIndicators, tasksForDay } from './today';
@@ -112,8 +113,10 @@ export function planNotifications(opts: {
       }, false);
     }
     if (weekly?.time && weekday(d) === (weekly.weekday ?? 0)) {
-      push({ key: `ritual:weekly:${d}`, fireAt: localToInstant(d, weekly.time, tz).toISOString(), title: 'Weekly Reset', body: 'Câteva minute pentru săptămâna care vine: priorități, Inbox și timp pentru tine.', url: miloDraft('Hai să facem Weekly Reset: cum a fost săptămâna și ce e important săptămâna viitoare?'), kind: 'ritual' }, false);
+      push({ key: `ritual:weekly:${d}`, fireAt: localToInstant(d, weekly.time, tz).toISOString(), title: 'Weekly Reset', body: 'Câteva minute pentru săptămâna care vine: bilanț, Inbox și timp pentru tine.', url: '/report?kind=week', kind: 'ritual' }, false);
     }
+    const periodic = periodicRitualFor(d, rituals);
+    if (periodic) push({ key: `ritual:periodic:${d}`, fireAt: localToInstant(d, periodic.time, tz).toISOString(), title: periodic.title, body: periodic.body, url: periodic.url, kind: 'ritual' }, false);
   }
   // Midday check-in: doar când e necesar (suprapuneri azi).
   const midday = ritual('midday');

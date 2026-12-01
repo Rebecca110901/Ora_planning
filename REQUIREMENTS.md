@@ -11,7 +11,9 @@ Nicio cerință nu este eliminată; cele neimplementate rămân aici până la l
 | Laptop | Windows → opțional Expo Go pentru test nativ |
 | Backend | Supabase (plan gratuit), introdus odată cu sincronizarea |
 | AI | Claude API prin backend; limită 5 USD/lună (editabilă în Setări), credit preplătit 5 USD fără reîncărcare automată; Sonnet pentru conversație, Haiku pentru sarcini simple |
-| Date ciclu | Criptare end-to-end (parolă știută doar de utilizatoare); restul: criptare standard |
+| Date ciclu | Fără blocare separată (fără PIN/criptare suplimentară, decizie etapa 5); date sensibile: excluse din Milo implicit, din căutare, Insights și rapoarte; ștergere completă inclusiv din istoric |
+| Fereastră fertilă | Oprită implicit, se poate activa |
+| Monthly / Quarterly | Prima zi, 09:00, despre luna/trimestrul încheiat; în prima zi a trimestrului, o singură notificare combinată |
 | Limbă | Interfață în română; titlurile editoriale („Today.”, „My habits.”) în engleză |
 | Estetică | Editorial Warm Minimal; se ajustează pe parcurs, centralizat în `src/ui/theme.ts` |
 | Rafinare față de machetă | Timeline-ul Today va fi proporțional cu durata (spec cap. 4), deși macheta are rânduri egale |
@@ -193,8 +195,38 @@ Decizii (1 dec. 2026): bonurile citite cu AI (propunere verificabilă); fără p
 | Nutriție orientativă | ⏳ | Opțională în spec |
 | Share Sheet (Instagram etc.) | ⛔ | Necesită aplicația nativă (etapa 6); acum: lipești linkul |
 
-## Etapa 5 — Personal wellbeing
-Cycle (criptare E2E, predicții cu incertitudine, export, Face ID/WebAuthn pe web) · Insights complet · Weekly/Monthly/Quarterly. — ⏳
+## Etapa 5 — Personal wellbeing ✅
+### Partea 1 — My cycle
+| Cerință | Status | Note |
+|---|---|---|
+| Înregistrare început/sfârșit, editare, ștergere; check-in zilnic (simptome, intensitate, notițe) | ✅ | |
+| Statistici pe mediană; predicție ca interval, cu încredere; faza de azi | ✅ | Testat; fără date suficiente o spune explicit |
+| Fereastră fertilă opțională (oprită implicit) | ✅ | Doar orientativă, nu contracepție |
+| Confidențialitate: Milo doar cu permisiune separată, excluse din căutare/Insights; jurnalul spune „Înregistrare privată” | ✅ | |
+| Export raport (markdown) pentru medic; ștergere completă, inclusiv valorile din istoricul acțiunilor | ✅ | Testat |
+| Memento-uri discrete | ✅ | Text neutru în notificare |
+| Blocare separată (PIN/Face ID) și criptare E2E | ⏳ | Decizie: fără, deocamdată |
+
+### Partea 2 — My insights
+| Cerință | Status | Note |
+|---|---|---|
+| Filtru săptămână / lună / an, navigare între perioade, comparație cu perioada anterioară | ✅ | |
+| 4 indicatori: sarcini finalizate, timp planificat, consecvență obiceiuri, economisit | ✅ | Timpul = reuniunea intervalelor |
+| Reflecția lui Milo (Haiku), doar la cerere; nu se regenerează pentru aceleași cifre | ✅ | Arată când datele s-au schimbat |
+| Where my time goes (donut pe categorii) | ✅ | |
+| Planificat vs. efectiv: doar durate măsurate; sfat de ajustare doar după ≥3 măsurători | ✅ | Testat |
+| Amânări (fără eticheta „procrastinare”), restanțe și timp de recuperat | ✅ | |
+| Obiceiuri (consecvența exclude zilele neînregistrate), bani, obiective și proiecte, echilibru, bucătărie | ✅ | |
+| Fără statistici fictive; ciclul nu apare | ✅ | Testat |
+
+### Partea 3 — Rapoarte
+| Cerință | Status | Note |
+|---|---|---|
+| Weekly Reset: duminică 19:00, bilanț + săptămâna care vine (termene, plăți, timp liber) + trierea Inbox-ului | ✅ | Notificarea deschide raportul |
+| Monthly Reset: pe 1, 09:00, despre luna trecută | ✅ | |
+| Quarterly Review: pe 1 al trimestrului, combinat cu Monthly într-o singură notificare | ✅ | Testat |
+| Povestea lui Milo pe baza secțiunilor calculate, la cerere | ✅ | |
+| Comutatoare pentru Monthly și Quarterly în Notificări | ✅ | |
 
 ## Etapa 6 — Ecosistem
 | Cerință | Status |
@@ -211,4 +243,4 @@ Teste end-to-end (scenariile din cap. 21), accesibilitate, securitate, performan
 Vision Board · e-mail · Apple Files · conectare bancară (v1) · plăți executate de agent · colaborare multiutilizator · monetizare.
 
 ## Decizii încă deschise
-Ora Monthly/Quarterly · iconița finală · slogan · disponibilitatea numelui · formulele scorurilor și predicțiilor · găzduirea web (Vercel sau Cloudflare Pages).
+iconița finală · slogan · disponibilitatea numelui · formulele scorurilor și predicțiilor · găzduirea web (Vercel sau Cloudflare Pages).

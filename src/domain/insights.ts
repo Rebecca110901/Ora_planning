@@ -14,7 +14,7 @@ import { dayIndicators } from './today';
 import { tasksWithOccurrences } from './recurrence';
 import type { Category, Collections, FinanceCategory, Goal, GoalLink, Habit, HabitLog, LocalDate, MealPlan, Milestone, Project, Recipe, SavingGoal, ScheduleBlock, Task, Transaction, UserProfile } from './types';
 
-export type PeriodKind = 'week' | 'month' | 'year';
+export type PeriodKind = 'week' | 'month' | 'quarter' | 'year';
 
 export interface Range { from: LocalDate; to: LocalDate; label: string }
 
@@ -27,19 +27,30 @@ export function periodRange(kind: PeriodKind, anchor: LocalDate, weekStartsOn: 0
     const [from, to] = monthRange(anchor.slice(0, 7));
     return { from, to, label: 'luna' };
   }
+  if (kind === 'quarter') {
+    const q = Math.floor((Number(anchor.slice(5, 7)) - 1) / 3);
+    const first = `${anchor.slice(0, 4)}-${String(q * 3 + 1).padStart(2, '0')}`;
+    return { from: `${first}-01`, to: monthRange(addMonths(first, 2))[1], label: 'trimestrul' };
+  }
   const y = anchor.slice(0, 4);
   return { from: `${y}-01-01`, to: `${y}-12-31`, label: 'anul' };
+}
+
+export function quarterName(r: Range) {
+  return `T${Math.floor((Number(r.from.slice(5, 7)) - 1) / 3) + 1} ${r.from.slice(0, 4)}`;
 }
 
 export function previousRange(kind: PeriodKind, r: Range, weekStartsOn: 0 | 1 = 1): Range {
   if (kind === 'week') return periodRange('week', addDays(r.from, -7), weekStartsOn);
   if (kind === 'month') return periodRange('month', `${addMonths(r.from.slice(0, 7), -1)}-01`, weekStartsOn);
+  if (kind === 'quarter') return periodRange('quarter', `${addMonths(r.from.slice(0, 7), -3)}-01`, weekStartsOn);
   return periodRange('year', `${Number(r.from.slice(0, 4)) - 1}-06-01`, weekStartsOn);
 }
 
 export function shiftRange(kind: PeriodKind, r: Range, dir: -1 | 1, weekStartsOn: 0 | 1 = 1): Range {
   if (kind === 'week') return periodRange('week', addDays(r.from, 7 * dir), weekStartsOn);
   if (kind === 'month') return periodRange('month', `${addMonths(r.from.slice(0, 7), dir)}-01`, weekStartsOn);
+  if (kind === 'quarter') return periodRange('quarter', `${addMonths(r.from.slice(0, 7), 3 * dir)}-01`, weekStartsOn);
   return periodRange('year', `${Number(r.from.slice(0, 4)) + dir}-06-01`, weekStartsOn);
 }
 
