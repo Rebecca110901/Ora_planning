@@ -20,7 +20,8 @@ export function dueRitual(rituals: Ritual[], now: Date, tz: string): RitualKind 
 }
 
 export function ritualKey(kind: RitualKind, now: Date, tz: string) {
-  return `${kind}:${toLocalDate(now, tz)}`;
+  // versiunea textului: schimbată ca briefing-ul de azi să se regenereze după o modificare a formatului
+  return `${kind}:${toLocalDate(now, tz)}${kind === 'morning' ? '#2' : ''}`;
 }
 
 export function findRitual(messages: Message[], key: string) {
@@ -29,7 +30,7 @@ export function findRitual(messages: Message[], key: string) {
 
 const PROMPTS: Record<RitualKind, string> = {
   morning:
-    'Scrie Morning Briefing-ul de azi, în 2–4 propoziții, ca text simplu (fără liste, fără titluri). Spune ce e important azi, cel mult trei priorități, termenele apropiate, eventualele suprapuneri și unde rămâne timp liber pentru ea. Folosește doar programul și memoria din context; nu inventa nimic. Dacă ziua e liberă, spune-o cald. Poți începe cu „Neața!”.',
+    'Scrie Morning Briefing-ul de azi: 1–2 propoziții scurte, maximum 30 de cuvinte, ca text simplu (fără liste, fără titluri). NU enumera activitățile și NU scrie ore. Spune doar esențialul: cum arată ziua în ansamblu (lejeră, plină, echilibrată) și, dacă există, un singur lucru important de reținut (un termen, o suprapunere). Folosește doar programul și memoria din context; nu inventa nimic. Poți începe cu „Neața!”.',
   evening:
     'Scrie Evening Review-ul de azi, în 2–4 propoziții, ca text simplu. Spune ce s-a realizat azi (status=done), ce a rămas nefinalizat (fără vinovăție; statusul necunoscut nu înseamnă eșec) și propune concret cum s-ar putea organiza mâine — doar propui, nu muți nimic. Folosește doar datele din context.',
 };
