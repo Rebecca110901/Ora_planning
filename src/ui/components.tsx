@@ -28,12 +28,12 @@ export function Screen({ children, scroll = true, bottomInset = 120 }: { childre
 }
 
 /** Antet editorial: supratitlu cu spațiere + titlu serif italic mare. */
-export function EditorialHeader({ overline, title, right }: { overline?: string; title: string; right?: ReactNode }) {
+export function EditorialHeader({ overline, title, right, compact }: { overline?: string; title: string; right?: ReactNode; compact?: boolean }) {
   return (
-    <View style={styles.header}>
+    <View style={[styles.header, compact && { marginBottom: space.md }]}>
       <View style={{ flex: 1 }}>
         {overline ? <T v="overline" style={{ marginBottom: space.xs }}>{overline}</T> : null}
-        <T v="display" accessibilityRole="header">{title}</T>
+        <T v="display" accessibilityRole="header" style={compact ? { fontSize: 40, lineHeight: 44 } : undefined}>{title}</T>
       </View>
       {right ? <View style={styles.headerRight}>{right}</View> : null}
     </View>
@@ -145,8 +145,8 @@ const styles = StyleSheet.create({
   scrollContent: { flexGrow: 1 },
   inner: { width: '100%', maxWidth: maxContentWidth, alignSelf: 'center', paddingHorizontal: space.xl },
   header: { flexDirection: 'row', alignItems: 'flex-start', marginBottom: space.xl },
-  headerRight: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingTop: space.lg },
-  sectionTitle: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', marginTop: space.xl, marginBottom: space.md },
+  headerRight: { flexDirection: 'row', alignItems: 'center', gap: space.xs, paddingTop: space.md },
+  sectionTitle: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', marginTop: space.lg, marginBottom: space.sm },
   row: { flexDirection: 'row', alignItems: 'center', minHeight: 64, paddingVertical: space.md, gap: space.lg, borderBottomWidth: hairline, borderBottomColor: colors.divider },
   rowIcon: { width: 40, alignItems: 'center' },
   bubble: { width: 44, height: 44, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center', backgroundColor: '#F3EDE3' },

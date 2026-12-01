@@ -35,6 +35,7 @@ export default function TodayScreen() {
     <View style={{ flex: 1 }}>
       <Screen>
         <EditorialHeader
+          compact
           overline={longDate(today)}
           title={weekdayName(today)}
           right={
@@ -50,7 +51,7 @@ export default function TodayScreen() {
         />
 
         <View style={styles.milo}>
-          <MiloAvatar size={40} mood={conflicts.length ? 'worried' : 'relaxed'} />
+          <MiloAvatar size={34} mood={conflicts.length ? 'worried' : 'relaxed'} />
           <View style={{ flex: 1 }}>
             <View style={styles.miloHead}>
               <T v="itemTitle">Milo</T>
@@ -82,7 +83,7 @@ export default function TodayScreen() {
         {empty ? (
           <EmptyState title="Ziua e liberă deocamdată." body="Apasă + sau atinge o oră din grila de mai jos ca să adaugi ceva. Timpul liber e legitim." />
         ) : null}
-        <DayView date={today} now={now} />
+        <DayView date={today} now={now} dense />
       </Screen>
       <Fab onPress={() => sheet.open({ date: today })} />
     </View>
@@ -102,11 +103,11 @@ function Indicator({ icon, label, value, sub, progress }: { icon: React.ReactNod
   return (
     <View style={styles.indicator} accessible accessibilityLabel={`${label}: ${value}${sub ? `, ${sub}` : ''}`}>
       <View style={styles.indHead}>{icon}<T v="label" style={{ color: colors.ink }}>{label}</T></View>
-      <T v="title" style={{ marginTop: 2 }}>{value}</T>
+      <T v="title" style={{ marginTop: 2, fontSize: 28, lineHeight: 32 }}>{value}</T>
       {progress !== undefined ? (
         <View style={styles.track}><View style={[styles.fill, { width: `${Math.round(progress * 100)}%` }]} /></View>
       ) : null}
-      {sub ? <T v="label" style={{ marginTop: 2, fontSize: 13 }}>{sub}</T> : null}
+      {sub ? <T v="label" style={{ marginTop: 0, fontSize: 12 }}>{sub}</T> : null}
     </View>
   );
 }
@@ -120,10 +121,10 @@ function IconButton({ children, label, onPress }: { children: React.ReactNode; l
 }
 
 const styles = StyleSheet.create({
-  milo: { flexDirection: 'row', gap: space.md, padding: space.lg, borderRadius: radius.lg, backgroundColor: colors.surfaceMilo, marginBottom: space.xl },
+  milo: { flexDirection: 'row', gap: space.md, paddingVertical: space.md, paddingHorizontal: space.lg, borderRadius: radius.lg, backgroundColor: colors.surfaceMilo, marginBottom: space.lg },
   miloHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 2 },
-  miloText: { ...lining, fontFamily: fonts.serifItalic, fontSize: 19, lineHeight: 25, color: colors.ink },
-  indicators: { flexDirection: 'row', paddingBottom: space.lg },
+  miloText: { ...lining, fontFamily: fonts.serifItalic, fontSize: 17, lineHeight: 22, color: colors.ink },
+  indicators: { flexDirection: 'row', paddingBottom: space.md },
   indicator: { flex: 1, alignItems: 'center' },
   indHead: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   vr: { width: 1, backgroundColor: colors.divider, marginVertical: space.sm },
