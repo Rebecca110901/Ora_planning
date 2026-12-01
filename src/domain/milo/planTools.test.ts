@@ -89,3 +89,16 @@ describe('unelte obiceiuri', () => {
     expect(buildContext(store, store.all('profile')[0], NOW)).toMatch(/OBICEIURI AZI/);
   });
 });
+
+describe('unelte notițe / inbox / căutare', () => {
+  it('notiță fără alertă, inbox, căutare cu sursa', async () => {
+    const n = await runTool('create_note', { title: 'Cărți de finanțe', checklist: ['Psihologia banilor'], tags: ['lectură'] }, env());
+    expect(n.status).toBe('done');
+    expect(store.all('tasks')).toHaveLength(0);
+    await runTool('add_to_inbox', { text: 'poate un curs de excel' }, env());
+    expect(store.all('inbox')[0].captureMode).toBe('conversation');
+    const r = await runTool('search_data', { query: 'psihologia' }, env());
+    expect((r as { result: string }).result).toMatch(/\[Notițe/);
+    expect(((await runTool('search_data', { query: 'zzzz' }, env())) as { result: string }).result).toMatch(/Nimic găsit/);
+  });
+});

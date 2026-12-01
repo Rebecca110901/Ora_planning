@@ -62,7 +62,7 @@ Nicio cerință nu este eliminată; cele neimplementate rămân aici până la l
 | Sincronizare între perspective | ✅ | O singură sursă de date |
 | Recurențe + excepții (o apariție vs toate) | ✅ | Zilnic, zile lucrătoare, săptămânal pe zile, lunar, dată de final; „doar această zi” / „toată seria”; corecte la DST (testat) |
 | Filtre pe categorii | ✅ | În toate perspectivele Planner |
-| Filtre pe proiecte, căutare globală | ⏳ | Odată cu Projects (etapa 3) |
+| Filtre pe proiecte, căutare globală | 🟡 | Căutarea globală ✅ (etapa 3); filtrul pe proiecte în Planner — încă de făcut |
 | Categorii editabile (nume, culoare, ordine, ascundere, adăugare) | ✅ | Setări › Categorii |
 | Mesaj „Versiune nouă disponibilă” | ✅ | Verificare la 5 minute și la revenirea în aplicație |
 | Notificări simple | ⏳ | Web push necesită server (etapa 2) |
@@ -94,7 +94,7 @@ Nicio cerință nu este eliminată; cele neimplementate rămân aici până la l
 | Conversații dedicate (proiecte, finanțe, meniu) | ⏳ | Odată cu modulele respective |
 | Voce | 🟡 | Dictarea din tastatura iPhone funcționează; conversația vocală — etapa 6 |
 
-## Etapa 3 — Organizare
+## Etapa 3 — Organizare ✅
 ### Partea 1 — Projects + Goals
 | Cerință | Status | Note |
 |---|---|---|
@@ -128,7 +128,21 @@ Nicio cerință nu este eliminată; cele neimplementate rămân aici până la l
 | Obiceiuri → obiective (consecvența la procent, zilele reușite la frecvență) | ✅ | |
 | Milo: get_habits, log_habit, create_habit, create_routine | ✅ | Crearea cere confirmare; înregistrarea doar pentru azi/trecut |
 | Recomandări de schimbare a orei/țintei bazate pe date | 🟡 | Milo are datele (get_habits) și le poate propune în conversație; schimbarea doar cu acordul ei |
-### Partea 3 — Notes + Inbox + căutare globală — ⏳
+### Partea 3 — Notes + Inbox + căutare globală
+| Cerință | Status | Note |
+|---|---|---|
+| My notes.: căutare, etichete, fixate, recente, arhivă; titlu, fragment, dată, legătură proiect/obiectiv | ✅ | |
+| Editor: text formatat (titlu, listă, îngroșat), checklist, etichete, linkuri în text, salvare automată | ✅ | Formatare simplă prin bara de instrumente |
+| Atașamente introduse explicit: fotografii (micșorate local), documente, înregistrări vocale | ✅ | Rămân pe telefon (IndexedDB), max. 6 MB; fără acces general la fișiere |
+| Export (.md), arhivare, ștergere; notițele nu devin sarcini și nu dau alerte | ✅ | |
+| Inbox: captură rapidă scrisă/dictată și din conversație (Milo: add_to_inbox) | ✅ | Dictarea prin tastatura iPhone |
+| „Organizează cu AI”: destinație, dată propusă, bifă pe fiecare; editare; dorință ≠ angajament; termen ≠ zi de execuție | ✅ | Implicit sunt bifate doar angajamentele |
+| 3 din 5 bifate → doar 3 entități; restul rămân în Inbox; undo dintr-o atingere | ✅ | Testat cu exemplul din specificație |
+| Destinații: Planner, obligație cu termen, Shopping, notiță/idee, proiect, obiectiv în curs de definire | ✅ | Produsele se păstrează pentru modulul Shopping (etapa 4) |
+| Căutare globală lexicală (fără diacritice) cu sursa și link la înregistrare; date sensibile excluse | ✅ | Notițe, planner, proiecte, obiective, obiceiuri, Inbox, conversații, memorie, Shopping |
+| Milo: search_data (răspunde doar din rezultate, cu sursa), create_note, add_to_inbox | ✅ | Acces per modul respectat |
+| Căutare semantică | ⏳ | Opțională în spec; lexicala acoperă cazurile curente |
+| Triere Inbox în Weekly Reset | ⏳ | Cu Weekly Reset complet (etapa 5) |
 
 ## Etapa 4 — Viața zilnică
 Finance (reguli transfer/credit/tichete/comun, obligații, prognoză) · My kitchen + Cookbook + inventar opțional · Shopping + shopping mode · Bonuri (OCR ca propunere, o singură tranzacție). — ⏳

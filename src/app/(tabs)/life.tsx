@@ -2,8 +2,8 @@
  * My Life — listă editorială grupată, cu rezumat din date reale (nu grid de dashboard-uri).
  */
 import { router } from 'expo-router';
-import { BookOpen, Flower2, FolderOpen, Inbox, ShoppingBag, Sprout, Target, UtensilsCrossed, Wallet } from 'lucide-react-native';
-import { View } from 'react-native';
+import { BookOpen, Flower2, FolderOpen, Inbox, Search, ShoppingBag, Sprout, Target, UtensilsCrossed, Wallet } from 'lucide-react-native';
+import { Pressable, View } from 'react-native';
 import { useCollection, useProfile } from '@/data/StoreProvider';
 import { GROUP_TITLES, MODULES, type ModuleInfo } from '@/domain/modules';
 import type { ModuleId } from '@/domain/types';
@@ -19,7 +19,7 @@ const ICON: Record<ModuleId, React.ComponentType<{ size: number; color: string; 
 };
 
 /** Modulele construite au ecran propriu; celelalte încă afișează pagina „în curând”. */
-const ROUTES: Partial<Record<ModuleId, '/projects' | '/goals' | '/habits'>> = { projects: '/projects', goals: '/goals', habits: '/habits' };
+const ROUTES: Partial<Record<ModuleId, '/projects' | '/goals' | '/habits' | '/notes' | '/inbox'>> = { projects: '/projects', goals: '/goals', habits: '/habits', notes: '/notes', inbox: '/inbox' };
 
 export default function LifeScreen() {
   const profile = useProfile();
@@ -28,7 +28,11 @@ export default function LifeScreen() {
   const nextDeadline = projects.map((p) => p.deadline).filter((d): d is string => !!d).sort()[0];
   const habitsAll = useCollection('habits').filter((h) => !h.deletedAt && !h.archived);
   const ring = todayRing(habitsAll, useCollection('habitLogs'), toLocalDate(new Date(), profile.timezone), profile.weekStartsOn);
+  const notesN = useCollection('notes').filter((n) => !n.deletedAt && !n.archived).length;
+  const inboxN = useCollection('inbox').filter((i) => !i.deletedAt && i.status === 'open').length;
   const live: Partial<Record<ModuleId, string>> = {
+    notes: notesN ? `${notesN} ${notesN === 1 ? 'notiță' : 'notițe'}` : 'Nicio notiță încă',
+    inbox: inboxN ? `${inboxN} ${inboxN === 1 ? 'element' : 'elemente'} de organizat` : 'Gol — mintea liberă',
     habits: habitsAll.length ? `${habitsAll.length} ${habitsAll.length === 1 ? 'obicei' : 'obiceiuri'} · azi ${ring.done} din ${ring.due}` : 'Niciun obicei încă',
     projects: projects.length ? `${projects.length} ${projects.length === 1 ? 'proiect activ' : 'proiecte active'}${nextDeadline ? ` · următorul termen ${longDate(nextDeadline)}` : ''}` : 'Niciun proiect activ',
     goals: goals.length ? `${goals.length} ${goals.length === 1 ? 'obiectiv' : 'obiective'} în desfășurare` : 'Niciun obiectiv încă',
@@ -51,7 +55,14 @@ export default function LifeScreen() {
 
   return (
     <Screen>
-      <EditorialHeader title="My life." />
+      <EditorialHeader
+        title="My life."
+        right={
+          <Pressable onPress={() => router.push('/search')} accessibilityRole="button" accessibilityLabel="Caută în toată aplicația" style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
+            <Search size={22} color={colors.ink} strokeWidth={1.4} />
+          </Pressable>
+        }
+      />
       {(['plans', 'daily', 'me'] as const).map((g) => {
         const items = ordered.filter((m) => m.group === g);
         if (!items.length) return null;

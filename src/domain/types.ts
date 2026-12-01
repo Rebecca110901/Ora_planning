@@ -463,29 +463,62 @@ export interface SymptomLog extends BaseEntity {
 
 /* ---------- Notițe & Inbox ---------- */
 
+export interface Attachment {
+  id: ID;
+  kind: 'image' | 'audio' | 'file';
+  name: string;
+  mime: string;
+  size: number;
+  /** Conținutul, local (data URL). Nu pleacă nicăieri fără o acțiune explicită. */
+  dataUrl: string;
+  createdAt: Instant;
+}
+
 export interface Note extends BaseEntity {
   title: string;
-  body: string; // markdown
+  body: string; // text cu formatare simplă (# titlu, - listă, **îngroșat**)
   tags: string[];
   pinned: boolean;
   archived: boolean;
   projectId?: ID | null;
   goalId?: ID | null;
+  checklist?: ChecklistItem[];
+  attachments?: Attachment[];
+}
+
+export type InboxTarget = 'task' | 'obligation' | 'shopping' | 'note' | 'idea' | 'project' | 'goal';
+
+export interface InboxSegment {
+  id: ID;
+  type: InboxTarget;
+  title: string;
+  /** ziua propusă pentru execuție (sarcini) */
+  date?: LocalDate | null;
+  time?: LocalTime | null;
+  durationMinutes?: number | null;
+  /** termen-limită, separat de ziua execuției */
+  deadline?: LocalDate | null;
+  /** dorință vs angajament */
+  commitment: 'intention' | 'commitment';
+  reason?: string;
+  quantity?: string | null;
 }
 
 export interface InboxItem extends BaseEntity {
   text: string;
   captureMode: 'text' | 'voice' | 'conversation';
   status: 'open' | 'organized' | 'dismissed';
-  proposal?: { targetType: string; payload: unknown; proposedDate?: LocalDate | null } | null;
-  resultRef?: { type: string; id: ID } | null;
+  proposal?: { segments: InboxSegment[]; generatedAt: Instant } | null;
+  resultRefs?: { type: InboxTarget; id: ID; collection: CollectionName }[];
+  /** Din ce element a rămas (propunere neconfirmată la organizare). */
+  splitFrom?: ID | null;
 }
 
 /* ---------- Milo ---------- */
 
 export interface Conversation extends BaseEntity {
   title: string;
-  context: 'main' | 'project' | 'finance' | 'kitchen' | 'goals' | 'ritual';
+  context: 'main' | 'project' | 'finance' | 'kitchen' | 'goals' | 'ritual' | 'inbox';
   contextRefId?: ID | null;
   /** Mesajele dinaintea acestui moment nu mai sunt trimise lui Milo (după „uită asta”). */
   historyFrom?: Instant | null;

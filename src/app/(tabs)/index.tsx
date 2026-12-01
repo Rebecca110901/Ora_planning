@@ -3,7 +3,7 @@
  */
 import { router, useLocalSearchParams } from 'expo-router';
 import { resolveTask } from '@/domain/milo/tools';
-import { ArrowRight, Bell, Clock, Coffee, Settings2, Target } from 'lucide-react-native';
+import { ArrowRight, Bell, Clock, Coffee, Search, Settings2, Target } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { miloClient } from '@/data/miloClient';
@@ -76,6 +76,9 @@ export default function TodayScreen() {
           title={weekdayName(today)}
           right={
             <>
+              <IconButton label="Caută" onPress={() => router.push('/search')}>
+                <Search size={22} color={colors.ink} strokeWidth={1.4} />
+              </IconButton>
               <IconButton label={`Notificări${unreadCount ? `, ${unreadCount} noi` : ''}`} onPress={() => router.push('/notifications')}>
                 <Bell size={24} color={colors.ink} strokeWidth={1.4} />
                 {unreadCount ? <View style={styles.badge} /> : null}

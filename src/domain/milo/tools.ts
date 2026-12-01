@@ -20,6 +20,10 @@ import {
 } from '../projects';
 import { createGoal, goalProgress, linkToGoal, MEASURE_LABEL, setGoalCurrent, setGoalStatus, toggleCheckpoint, updateGoal, validateGoal, type GoalDraft } from '../goals';
 import { dayIndicators } from '../today';
+import { capture } from '../inbox';
+import { createNote } from '../notes';
+import { searchAll, SOURCE_LABEL } from '../search';
+import { newId } from '@/data/ids';
 import {
   addToHabit, confirmSuccess, createHabit, createRoutine, DAY_STATE_LABEL, dayState, habitStats, markMissed, routineMinutes, setHabitValue,
   todayValue, toggleHabit, validateHabit, type HabitDraft,
@@ -328,6 +332,32 @@ export const TOOL_DEFS = [
         weekdays: { type: 'array', items: { type: 'integer', minimum: 0, maximum: 6 } },
       },
       required: ['title', 'steps'],
+    },
+  },
+  {
+    name: 'search_data',
+    description: 'Caută în datele ei: notițe, planner, proiecte, obiective, obiceiuri, Inbox, conversații anterioare, memorie. Folosește-l când întreabă „unde am notat…”, „când am…”, „ce scria despre…”. Răspunde doar din rezultate și spune sursa; dacă nu găsești, spui asta.',
+    input_schema: { type: 'object', properties: { query: { type: 'string' } }, required: ['query'] },
+  },
+  {
+    name: 'add_to_inbox',
+    description: 'Pune în Inbox un gând nestructurat (brain dump) pe care ea vrea să-l organizeze mai târziu. Nu transforma singur ideile vagi în sarcini.',
+    input_schema: { type: 'object', properties: { text: { type: 'string' } }, required: ['text'] },
+  },
+  {
+    name: 'create_note',
+    description: 'Creează o notiță (informație de păstrat, listă, idee) — NU o sarcină și fără alerte. Opțional cu checklist, etichete și legătură cu un proiect sau obiectiv.',
+    input_schema: {
+      type: 'object',
+      properties: {
+        title: { type: 'string' },
+        body: { type: 'string', description: 'Text; poți folosi „# ” pentru titluri și „- ” pentru liste' },
+        checklist: { type: 'array', items: { type: 'string' } },
+        tags: { type: 'array', items: { type: 'string' } },
+        project_id: { type: 'string' },
+        goal_id: { type: 'string' },
+      },
+      required: ['title'],
     },
   },
 ] as const;
@@ -759,6 +789,35 @@ export async function runTool(name: string, input: Record<string, unknown>, env:
         const r = await createRoutine(store, draft, toLocalDate(now, tz), tz, 'milo');
         return { status: 'done', result: { routine_id: r.id }, actionId: store.history(1)[0]?.id, summary };
       }
+      case 'search_data': {
+        const q = str(input.query);
+        if (!q) throw new Error('query lipsește.');
+        const acc = store.all('permissions')[0]?.aiAccess;
+        const res = searchAll(store, q, { tz, access: { projects: acc?.projects, goals: acc?.goals, habits: acc?.habits, notes: acc?.notes, inbox: acc?.inbox, shopping: acc?.shopping }, limit: 15 });
+        if (!res.length) return { status: 'done', result: `Nimic găsit pentru „${q}”.`, summary: '' };
+        return { status: 'done', result: res.map((r) => `[${SOURCE_LABEL[r.source]}${r.date ? ' · ' + r.date : ''}] ${r.title}${r.snippet ? ' — ' + r.snippet : ''}`).join('\n'), summary: '' };
+      }
+      case 'add_to_inbox': {
+        if (store.all('permissions')[0]?.aiAccess.inbox === false) throw new Error('Nu ai acces la Inbox.');
+        const text = str(input.text);
+        if (!text) throw new Error('text lipsește.');
+        const it = await capture(store, text, 'conversation', 'milo');
+        return { status: 'done', result: { inbox_id: it.id }, actionId: store.history(1)[0]?.id, summary: `Pus în Inbox: „${text.slice(0, 80)}”.` };
+      }
+      case 'create_note': {
+        if (store.all('permissions')[0]?.aiAccess.notes === false) throw new Error('Nu ai acces la notițe.');
+        const title = str(input.title);
+        if (!title) throw new Error('Titlul lipsește.');
+        const projectId = str(input.project_id) ?? null;
+        const goalId = str(input.goal_id) ?? null;
+        if (projectId && !store.get('projects', projectId)) throw new Error('Proiectul nu există.');
+        if (goalId && !store.get('goals', goalId)) throw new Error('Obiectivul nu există.');
+        const checklist = Array.isArray(input.checklist) ? input.checklist.map((t) => ({ id: newId(), text: String(t).slice(0, 200), done: false })).filter((c) => c.text.trim()) : [];
+        const summary = `Notiță nouă: „${title}”${checklist.length ? ` (${checklist.length} elemente)` : ''}.`;
+        if (!confirmed && policy(store, 'task.create_simple') === 'confirm') return { status: 'needs_confirmation', summary, reason: 'policy' };
+        const n = await createNote(store, { title, body: str(input.body) ?? '', tags: Array.isArray(input.tags) ? input.tags.map(String) : [], projectId, goalId, checklist }, 'milo');
+        return { status: 'done', result: { note_id: n.id }, actionId: store.history(1)[0]?.id, summary };
+      }
       default:
         return { status: 'error', message: `Instrument necunoscut: ${name}` };
     }
@@ -875,6 +934,8 @@ function plansContext(store: Store, profile: UserProfile, now: Date): string {
       for (const g of gs.slice(0, 15)) out.push(`  [${g.id}] „${g.title}” · ${g.category} · ${goalProgress(g, data, tz).label}`);
     }
   }
+  const inboxOpen = store.all('inbox').filter((i) => !i.deletedAt && i.status === 'open').length;
+  if (inboxOpen && store.all('permissions')[0]?.aiAccess.inbox !== false) out.push(`INBOX: ${inboxOpen} elemente neorganizate (ea le organizează din ecranul Inbox).`);
   if (hasAccess(store, 'habits') && store.all('habits').some((h) => !h.deletedAt && !h.archived)) {
     const today = toLocalDate(now, tz);
     const logs = store.all('habitLogs');
