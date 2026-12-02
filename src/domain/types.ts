@@ -92,6 +92,7 @@ export interface KitchenProfile {
 
 export type ModuleId =
   | 'skin'
+  | 'reading'
   | 'projects'
   | 'goals'
   | 'finance'
@@ -770,6 +771,79 @@ export interface SkinDiaryEntry extends BaseEntity {
   notes?: string | null;
 }
 
+
+/* ---------- Reading Room ---------- */
+
+export type BookStatus = 'reading' | 'want' | 'finished' | 'on_hold' | 'dnf';
+
+export interface Book extends BaseEntity {
+  title: string;
+  author?: string | null;
+  pages?: number | null;
+  genre?: string | null;
+  status: BookStatus;
+  startedOn?: LocalDate | null;
+  finishedOn?: LocalDate | null;
+  rating?: number | null;
+  favorite?: boolean;
+  toBuy?: boolean;
+  /** 1 = mare, 2 = normală, 3 = mică. */
+  priority?: 1 | 2 | 3 | null;
+  plannedYear?: number | null;
+  /** Pagina de la care am început să înregistrez (cărți începute înainte de Ora). */
+  startPage?: number | null;
+  why?: string | null;
+  recommendedBy?: string | null;
+  buyLink?: string | null;
+  priceMinor?: number | null;
+  owned?: boolean | null;
+  impression?: string | null;
+  wouldRecommend?: boolean | null;
+  wouldReread?: boolean | null;
+  impactful?: boolean | null;
+}
+
+export interface ReadingSession extends BaseEntity {
+  bookId: ID;
+  date: LocalDate;
+  fromPage: number;
+  toPage: number;
+  minutes?: number | null;
+}
+
+export type ThoughtType = 'quote' | 'idea' | 'reflection' | 'takeaway';
+
+export interface Thought extends BaseEntity {
+  text: string;
+  type: ThoughtType;
+  bookId?: ID | null;
+  author?: string | null;
+  page?: number | null;
+  date: LocalDate;
+  tags: string[];
+  favorite?: boolean;
+}
+
+export interface BookCollection extends BaseEntity {
+  name: string;
+  bookIds: ID[];
+}
+
+/** Challenge-ul și retrospectiva unui an. */
+export interface ReadingYear extends BaseEntity {
+  year: number;
+  booksGoal?: number | null;
+  pagesGoal?: number | null;
+  plannedBookIds: ID[];
+  favoriteBookId?: ID | null;
+}
+
+export interface ReadingSettings extends BaseEntity {
+  reminder: { time: LocalTime | null; weekdays: number[] };
+  showOnToday: boolean;
+  habitId?: ID | null;
+}
+
 export interface Collections {
   profile: UserProfile;
   permissions: Permissions;
@@ -815,6 +889,12 @@ export interface Collections {
   skinDayLogs: SkinDayLog;
   skinSettings: SkinSettings;
   skinDiary: SkinDiaryEntry;
+  books: Book;
+  readingSessions: ReadingSession;
+  thoughts: Thought;
+  bookCollections: BookCollection;
+  readingYears: ReadingYear;
+  readingSettings: ReadingSettings;
 }
 
 export type CollectionName = keyof Collections;

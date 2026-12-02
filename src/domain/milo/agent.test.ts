@@ -74,12 +74,12 @@ describe('Milo — bucla agentului', () => {
     expect(store.all('tasks')).toHaveLength(1);
     expect(m.proposals).toHaveLength(1);
     expect(m.proposals![0].summary).toContain('Ședință');
-    const r = await resolveProposal(store, profile(), m.id, m.proposals![0].id, true);
+    const r = await resolveProposal(store, profile(), m.id, m.proposals![0].id, true, NOW);
     expect(r.proposal.status).toBe('confirmed');
     expect(store.all('tasks')).toHaveLength(2);
     await store.undo(r.actionId!);
     expect(store.all('tasks')).toHaveLength(1);
-    await expect(resolveProposal(store, profile(), m.id, m.proposals![0].id, true)).rejects.toThrow();
+    await expect(resolveProposal(store, profile(), m.id, m.proposals![0].id, true, NOW)).rejects.toThrow();
   });
 
   it('refuzul păstrează datele; ștergerea cere mereu confirmare', async () => {

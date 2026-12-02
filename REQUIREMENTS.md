@@ -262,3 +262,19 @@ slogan · disponibilitatea numelui · formulele scorurilor și predicțiilor · 
 | Notificări opționale dimineața/seara | ✅ | Doar dacă rutina nu e deja bifată |
 | Evening Review: doar un rând discret | ✅ | |
 | Dark mode | ⏳ | Aplicația nu are încă temă întunecată; modulul folosește doar culorile din temă, deci o va prelua |
+
+## Reading Room (modul nou) ✅
+| Cerință | Status | Note |
+|---|---|---|
+| „Reading Room. — Not just what I read, but what stays with me.”; Reading · Library · Thoughts · Journey | ✅ | Fără coperți sau imagini; serif pentru titluri, linii fine, bare subțiri |
+| Reading: rezumatul anului, Currently reading (mai multe cărți), Log progress, Save a thought, Up next, A thought to keep | ✅ | |
+| Sesiuni: pagina atinsă sau pagini citite, timp opțional, dată; corectare și ștergere cu recalculare | ✅ | Testat |
+| Library: 8 categorii (Favorites și To buy = marcaje), căutare, filtre, sortare, gen, colecții | ✅ | Doar titlul e obligatoriu |
+| Pagina cărții: detalii, progres, sesiuni, idei, rating, impresie; editare/status/ștergere | ✅ | Ștergerea păstrează ideile |
+| Thoughts: 4 tipuri + favorite, carte opțională (autor preluat), pagină, etichete, căutare, filtre, Rediscover | ✅ | |
+| Ideas into action: activitate sau obicei, doar la alegere | ✅ | |
+| Journey: lună/an/tot, statistici, grafice discrete, Reading Calendar cu detaliile zilei, istoric sesiuni | ✅ | Paginile doar din sesiuni; cărțile retroactive nu primesc istoric inventat |
+| A year of reading: obiectiv cărți/pagini, cărți planificate, inel subțire, rămase, media lunară, depășire, arhivă pe ani | ✅ | Cartea intră în anul în care a fost terminată (testat) |
+| A year between pages: retrospectivă pe an, carte favorită aleasă manual | ✅ | |
+| Today (carte + Log), Evening Review (notă facultativă, fără dublare), obicei legat, memento opțional | ✅ | Memento-ul nu apare în zilele în care ai citit |
+| Căutare globală: cărți și însemnări | ✅ | |

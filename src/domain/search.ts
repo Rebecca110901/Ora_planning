@@ -8,11 +8,11 @@ import { noteTitle } from './notes';
 import { toLocalDate } from './time';
 import type { ID } from './types';
 
-export type SearchSource = 'task' | 'note' | 'project' | 'goal' | 'habit' | 'routine' | 'inbox' | 'conversation' | 'memory' | 'shopping';
+export type SearchSource = 'task' | 'note' | 'project' | 'goal' | 'habit' | 'routine' | 'inbox' | 'conversation' | 'memory' | 'shopping' | 'book' | 'thought';
 
 export const SOURCE_LABEL: Record<SearchSource, string> = {
   task: 'Planner', note: 'Notițe', project: 'Proiecte', goal: 'Obiective', habit: 'Obiceiuri', routine: 'Rutine',
-  inbox: 'Inbox', conversation: 'Conversații cu Milo', memory: 'Ce știe Milo', shopping: 'Shopping',
+  inbox: 'Inbox', conversation: 'Conversații cu Milo', memory: 'Ce știe Milo', shopping: 'Shopping', book: 'Reading Room', thought: 'Thoughts',
 };
 
 export interface SearchResult {
@@ -102,6 +102,15 @@ export function searchAll(store: Store, query: string, opts: { tz: string; acces
   if (allow('shopping')) for (const s of store.all('shoppingItems')) {
     if (s.deletedAt || s.checked) continue;
     consider({ source: 'shopping', id: s.id, title: s.name, href: '/shopping' }, s.name, s.note ?? '');
+  }
+  for (const b of store.all('books')) {
+    if (b.deletedAt) continue;
+    consider({ source: 'book', id: b.id, title: b.author ? `${b.title} — ${b.author}` : b.title, href: `/reading/book/${b.id}` }, `${b.title} ${b.author ?? ''}`, [b.genre, b.impression, b.why].filter(Boolean).join('\n'));
+  }
+  for (const t of store.all('thoughts')) {
+    if (t.deletedAt) continue;
+    const b = t.bookId ? store.get('books', t.bookId) : undefined;
+    consider({ source: 'thought', id: t.id, title: t.text.slice(0, 80), date: t.date, href: '/reading?tab=thoughts' }, t.text.slice(0, 80), [t.text, b?.title, t.author, t.tags.map((x) => '#' + x).join(' ')].filter(Boolean).join('\n'));
   }
   for (const m of store.all('messages')) {
     if (m.deletedAt || !m.text || m.error) continue;

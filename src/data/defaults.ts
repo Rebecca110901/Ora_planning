@@ -114,6 +114,14 @@ async function ensureDefaultsInner(store: Store) {
       order.splice(at >= 0 ? at + 1 : order.length, 0, 'skin');
       await store.commit({ actor: 'system', kind: 'migrate.modules', description: 'Modul nou: Skin Ritual', ops: [{ type: 'patch', collection: 'profile', id: prof.id, changes: { moduleOrder: order } }], idempotencyKey: 'migrate.modules.skin' });
     }
+    // Reading Room: modul nou, după Skin Ritual.
+    const prof2 = store.all('profile')[0];
+    if (prof2 && !prof2.moduleOrder.includes('reading')) {
+      const order = [...prof2.moduleOrder];
+      const at = order.indexOf('skin');
+      order.splice(at >= 0 ? at + 1 : order.length, 0, 'reading');
+      await store.commit({ actor: 'system', kind: 'migrate.modules', description: 'Modul nou: Reading Room', ops: [{ type: 'patch', collection: 'profile', id: prof2.id, changes: { moduleOrder: order } }], idempotencyKey: 'migrate.modules.reading' });
+    }
     // Monthly/Quarterly: ora decisă — prima zi, 09:00.
     const pending = store.all('rituals').filter((r) => (r.kind === 'monthly' || r.kind === 'quarterly') && !r.time && !r.deletedAt);
     if (pending.length) {
@@ -134,7 +142,7 @@ async function ensureDefaultsInner(store: Store) {
     appearance: 'light',
     miloName: 'Milo',
     hiddenModules: [],
-    moduleOrder: ['projects', 'goals', 'finance', 'kitchen', 'shopping', 'habits', 'skin', 'cycle', 'notes', 'inbox'],
+    moduleOrder: ['projects', 'goals', 'finance', 'kitchen', 'shopping', 'habits', 'skin', 'reading', 'cycle', 'notes', 'inbox'],
     aiMonthlyBudgetUsd: 5,
     categoriesVersion: CATEGORIES_VERSION,
   };
@@ -145,7 +153,7 @@ async function ensureDefaultsInner(store: Store) {
     autonomy: { ...DEFAULT_AUTONOMY },
     aiAccess: {
       projects: true, goals: true, finance: true, kitchen: true, shopping: true,
-      habits: true, notes: true, inbox: true, skin: true,
+      habits: true, notes: true, inbox: true, skin: true, reading: true,
       cycle: false, // permisiune separată, implicit refuzată
     },
     proactive: { kitchen: true, finance: true, projects: true, habits: true, wellbeing: true },

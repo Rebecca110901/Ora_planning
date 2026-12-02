@@ -188,7 +188,7 @@ export async function runTurn(opts: {
 }
 
 /** Confirmarea/refuzul unei propuneri. Execuția trece din nou prin validare. */
-export async function resolveProposal(store: Store, profile: UserProfile, messageId: ID, proposalId: ID, accept: boolean) {
+export async function resolveProposal(store: Store, profile: UserProfile, messageId: ID, proposalId: ID, accept: boolean, now = new Date()) {
   const m = store.get('messages', messageId);
   const p = m?.proposals?.find((x) => x.id === proposalId);
   if (!m || !p) throw new MiloError('Propunerea nu mai există.');
@@ -197,7 +197,7 @@ export async function resolveProposal(store: Store, profile: UserProfile, messag
   let actionId: string | undefined;
   if (!accept) updated = { ...p, status: 'rejected' };
   else {
-    const out = await runTool(p.tool, p.input, { store, profile, now: new Date() }, true);
+    const out = await runTool(p.tool, p.input, { store, profile, now }, true);
     if (out.status === 'done') {
       actionId = out.actionId;
       updated = { ...p, status: 'confirmed', actionId: actionId ?? null };

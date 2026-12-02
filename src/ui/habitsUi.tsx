@@ -274,7 +274,7 @@ export function RoutineRunner({ r, date, onClose, onEdit }: { r: Routine; date: 
 const WD_LABEL = ['D', 'L', 'Ma', 'Mi', 'J', 'V', 'S'];
 const WD_ORDER = [1, 2, 3, 4, 5, 6, 0];
 
-export function HabitForm({ habit, onClose }: { habit?: Habit; onClose: () => void }) {
+export function HabitForm({ habit, onClose, initialTitle, initialDescription, onCreated }: { habit?: Habit; onClose: () => void; initialTitle?: string; initialDescription?: string; onCreated?: (h: Habit) => void }) {
   const store = useStore();
   const profile = useProfile();
   const run = useRun();
@@ -282,7 +282,7 @@ export function HabitForm({ habit, onClose }: { habit?: Habit; onClose: () => vo
   const routines = useCollection('routines').filter((r) => !r.deletedAt);
   const [d, setD] = useState<HabitDraft>(() => habit
     ? { title: habit.title, description: habit.description, type: habit.type, color: habit.color, icon: habit.icon, target: habit.target, unit: habit.unit, quickAdd: habit.quickAdd, frequency: habit.frequency, reminderTimes: habit.reminderTimes ?? (habit.reminderTime ? [habit.reminderTime] : []), goalId: habit.goalId, routineId: habit.routineId }
-    : { title: '', type: 'check', color: 'sea', icon: 'sparkles', target: null, unit: null, quickAdd: null, frequency: { kind: 'daily' }, reminderTimes: [] });
+    : { title: initialTitle ?? '', description: initialDescription, type: 'check', color: 'sea', icon: 'sparkles', target: null, unit: null, quickAdd: null, frequency: { kind: 'daily' }, reminderTimes: [] });
   const [targetText, setTargetText] = useState(habit?.target != null ? String(habit.target) : '');
   const [quickText, setQuickText] = useState(habit?.quickAdd != null ? String(habit.quickAdd) : '');
   const [newTime, setNewTime] = useState<string | null>(null);
@@ -310,7 +310,7 @@ export function HabitForm({ habit, onClose }: { habit?: Habit; onClose: () => vo
     const today = toLocalDate(new Date(), profile.timezone);
     const ok = habit
       ? await run(() => updateHabit(store, habit, { ...draft, title: draft.title.trim() }), 'Salvat.')
-      : await run(() => createHabit(store, draft, today), 'Obicei creat.');
+      : await run(async () => { const h = await createHabit(store, draft, today); onCreated?.(h); return h; }, 'Obicei creat.');
     if (ok) onClose();
   };
 

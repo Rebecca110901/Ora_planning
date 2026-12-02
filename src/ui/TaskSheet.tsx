@@ -22,7 +22,7 @@ import { dependencyViolation } from '@/domain/projects';
 import { RoutineSteps } from './habitsUi';
 import { categoryColor, colors, fonts, hairline, maxContentWidth, radius, space } from './theme';
 
-type OpenArgs = { task: Task } | { date: LocalDate; startTime?: string | null };
+type OpenArgs = { task: Task } | { date: LocalDate; startTime?: string | null; title?: string; description?: string };
 
 interface SheetApi {
   open: (args: OpenArgs) => void;
@@ -120,7 +120,8 @@ function Sheet({ args, onClose, notify }: { args: OpenArgs; onClose: () => void;
     existing
       ? taskToDraft(existing, tz)
       : {
-          kind: 'task', title: '', isPriority: false, fixed: false,
+          kind: 'task', title: 'date' in args ? (args.title ?? '') : '', isPriority: false, fixed: false,
+          ...('date' in args && args.description ? { description: args.description } : {}),
           date: 'date' in args ? args.date : toLocalDate(new Date(), tz),
           startTime: 'date' in args ? (args.startTime ?? null) : null,
           durationMinutes: 'date' in args && args.startTime ? 60 : null,

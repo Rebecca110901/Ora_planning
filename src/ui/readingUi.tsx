@@ -1,0 +1,418 @@
+/**
+ * Piese pentru Reading Room: înregistrarea progresului, însemnări, formularul cărții,
+ * inelul challenge-ului, stele, mini-grafice și rândul discret de pe Today.
+ * Fără coperți sau imagini — doar tipografie, linii fine și bare subțiri.
+ */
+import { router } from 'expo-router';
+import { BookOpen, Star } from 'lucide-react-native';
+import { useMemo, useState } from 'react';
+import { Pressable, StyleSheet, Switch, View } from 'react-native';
+import Svg, { Circle } from 'react-native-svg';
+import { useCollection, useProfile, useStore } from '@/data/StoreProvider';
+import {
+  bookProgress, dayDetail, logSession, parseTags, PRIORITY_LABEL, readingData, saveBook, saveThought, setStatus, STATUS_RO, THOUGHT_LABEL,
+  type BookDraft, type ReadingData,
+} from '@/domain/reading';
+import { toLocalDate } from '@/domain/time';
+import type { Book, BookStatus, LocalDate, Thought, ThoughtType } from '@/domain/types';
+import { Button, T } from './components';
+import { longDate } from './format';
+import { BottomSheet, Chip, Chips, DateField, Field, Input, kitStyles, ProgressBar } from './kit';
+import { colors, fonts, hairline, lining, space } from './theme';
+
+export const READ_ACCENT = colors.warmGold;
+
+export function useReadingData(): ReadingData {
+  const books = useCollection('books');
+  const sessions = useCollection('readingSessions');
+  const thoughts = useCollection('thoughts');
+  const collections = useCollection('bookCollections');
+  const years = useCollection('readingYears');
+  const settings = useCollection('readingSettings');
+  return useMemo(() => {
+    const m: Record<string, unknown[]> = { books, readingSessions: sessions, thoughts, bookCollections: collections, readingYears: years, readingSettings: settings };
+    return readingData((k) => m[k] ?? []);
+  }, [books, sessions, thoughts, collections, years, settings]);
+}
+
+export const num = (s: string) => { const t = s.trim(); if (!t) return null; const n = Number(t.replace(',', '.')); return Number.isFinite(n) ? Math.round(n) : NaN; };
+export const fmtInt = (n: number) => n.toLocaleString('ro-RO');
+export function fmtMinutes(m: number) {
+  if (!m) return '0 min';
+  const h = Math.floor(m / 60), r = m % 60;
+  return h ? `${h} h${r ? ` ${r} min` : ''}` : `${r} min`;
+}
+
+/* ---------- Stele ---------- */
+
+export function Stars({ value, onChange, size = 16 }: { value: number | null | undefined; onChange?: (v: number | null) => void; size?: number }) {
+  return (
+    <View style={{ flexDirection: 'row', gap: onChange ? 6 : 2 }} accessibilityRole={onChange ? 'adjustable' : 'text'} accessibilityLabel={`Rating ${value ?? 0} din 5`}>
+      {[1, 2, 3, 4, 5].map((n) => {
+        const on = (value ?? 0) >= n;
+        const icon = <Star size={size} color={on ? READ_ACCENT : colors.divider} fill={on ? READ_ACCENT : 'transparent'} strokeWidth={1.4} />;
+        return onChange ? (
+          <Pressable key={n} onPress={() => onChange(value === n ? null : n)} accessibilityRole="button" accessibilityLabel={`${n} stele`} style={{ minWidth: 36, minHeight: 40, alignItems: 'center', justifyContent: 'center' }}>{icon}</Pressable>
+        ) : <View key={n}>{icon}</View>;
+      })}
+    </View>
+  );
+}
+
+/* ---------- Inel subțire ---------- */
+
+export function ThinRing({ fraction, size = 168, children }: { fraction: number | null; size?: number; children?: React.ReactNode }) {
+  const r = size / 2 - 3;
+  const c = 2 * Math.PI * r;
+  return (
+    <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
+      <Svg width={size} height={size} style={StyleSheet.absoluteFill}>
+        <Circle cx={size / 2} cy={size / 2} r={r} stroke={colors.divider} strokeWidth={1.5} fill="none" />
+        {fraction ? <Circle cx={size / 2} cy={size / 2} r={r} stroke={READ_ACCENT} strokeWidth={2} fill="none" strokeDasharray={`${c * Math.min(1, fraction)} ${c}`} strokeLinecap="round" transform={`rotate(-90 ${size / 2} ${size / 2})`} /> : null}
+      </Svg>
+      {children}
+    </View>
+  );
+}
+
+/* ---------- Mini-grafic cu bare ---------- */
+
+export function MiniBars({ data, height = 72, format = (n: number) => String(n) }: { data: { label: string; value: number }[]; height?: number; format?: (n: number) => string }) {
+  const max = Math.max(1, ...data.map((x) => x.value));
+  return (
+    <View accessible accessibilityLabel={data.map((x) => `${x.label}: ${format(x.value)}`).join(', ')}>
+      <View style={{ flexDirection: 'row', alignItems: 'flex-end', height, gap: 3 }}>
+        {data.map((x, i) => (
+          <View key={i} style={{ flex: 1, alignItems: 'center', justifyContent: 'flex-end', height }}>
+            <View style={{ width: '62%', height: x.value ? Math.max(2, (x.value / max) * height) : 1, backgroundColor: x.value ? READ_ACCENT : colors.divider, borderRadius: 1 }} />
+          </View>
+        ))}
+      </View>
+      <View style={{ flexDirection: 'row', gap: 3, marginTop: 4 }}>
+        {data.map((x, i) => <T key={i} v="label" style={{ flex: 1, textAlign: 'center', fontSize: 10 }} numberOfLines={1}>{x.label}</T>)}
+      </View>
+    </View>
+  );
+}
+
+/* ---------- Rânduri ---------- */
+
+export function BookTitle({ b, size = 22 }: { b: Pick<Book, 'title' | 'author'>; size?: number }) {
+  return (
+    <View>
+      <T style={{ fontFamily: fonts.serif, ...lining, fontSize: size, lineHeight: size * 1.18, color: colors.ink }}>{b.title}</T>
+      {b.author ? <T v="label" style={{ marginTop: 2 }}>{b.author}</T> : null}
+    </View>
+  );
+}
+
+export function ThoughtItem({ t, d, onPress, onFavorite }: { t: Thought; d: ReadingData; onPress?: () => void; onFavorite?: () => void }) {
+  const book = t.bookId ? d.books.find((b) => b.id === t.bookId) : null;
+  const meta = [book?.title, t.author && t.author !== book?.title ? t.author : null, t.page ? `p. ${t.page}` : null].filter(Boolean).join(' · ');
+  return (
+    <Pressable onPress={onPress} accessibilityRole="button" style={s.thought}>
+      <View style={{ flexDirection: 'row', gap: space.md }}>
+        <View style={{ flex: 1 }}>
+          <T v="meta" style={{ fontSize: 10, color: READ_ACCENT, marginBottom: 4 }}>{THOUGHT_LABEL[t.type]}</T>
+          <T style={{ fontFamily: t.type === 'quote' ? fonts.serifItalic : fonts.serif, fontSize: 20, lineHeight: 27, color: colors.ink }}>{t.type === 'quote' ? `„${t.text}”` : t.text}</T>
+          {meta ? <T v="label" style={{ marginTop: space.sm }}>{meta}</T> : null}
+          <T v="label" style={{ fontSize: 12, marginTop: 2 }}>{longDate(t.date)}{t.tags.length ? ` · ${t.tags.map((x) => `#${x}`).join(' ')}` : ''}</T>
+        </View>
+        {onFavorite ? (
+          <Pressable onPress={onFavorite} accessibilityRole="button" accessibilityLabel={t.favorite ? 'Scoate de la favorite' : 'Favorită'} hitSlop={10} style={{ paddingTop: 2 }}>
+            <Star size={18} color={t.favorite ? READ_ACCENT : colors.faint} fill={t.favorite ? READ_ACCENT : 'transparent'} strokeWidth={1.4} />
+          </Pressable>
+        ) : null}
+      </View>
+    </Pressable>
+  );
+}
+
+/* ---------- Log progress ---------- */
+
+export function LogProgressSheet({ d, book, onClose, onDone }: { d: ReadingData; book?: Book | null; onClose: () => void; onDone?: (msg: string) => void }) {
+  const store = useStore();
+  const profile = useProfile();
+  const today = toLocalDate(new Date(), profile.timezone);
+  const reading = d.books.filter((b) => b.status === 'reading');
+  const [bookId, setBookId] = useState(book?.id ?? reading[0]?.id ?? null);
+  const b = d.books.find((x) => x.id === bookId) ?? null;
+  const [mode, setMode] = useState<'page' | 'pages'>('page');
+  const [value, setValue] = useState('');
+  const [minutes, setMinutes] = useState('');
+  const [date, setDate] = useState<LocalDate | null>(today);
+  const [err, setErr] = useState<string | null>(null);
+  const [end, setEnd] = useState<Book | null>(null);
+  const [rating, setRating] = useState<number | null>(null);
+  const prog = b ? bookProgress(b, d.sessions) : null;
+  const already = dayDetail(d, date ?? today);
+
+  const save = async () => {
+    if (!b) return setErr('Alege cartea.');
+    const v = num(value), m = num(minutes);
+    if (v == null || Number.isNaN(v)) return setErr(mode === 'page' ? 'Scrie pagina la care ai ajuns.' : 'Scrie câte pagini ai citit.');
+    if (Number.isNaN(m as number)) return setErr('Timpul trebuie să fie un număr de minute.');
+    try {
+      const r = await logSession(store, d, b, { mode, value: v, minutes: m, date: date ?? today });
+      onDone?.(`${b.title}: +${r.session.toPage - r.session.fromPage} pagini.`);
+      if (r.reachedEnd && b.status !== 'finished') setEnd(b);
+      else onClose();
+    } catch (e) { setErr((e as Error).message); }
+  };
+
+  if (end) {
+    return (
+      <BottomSheet title="Ai ajuns la final" onClose={onClose} footer={
+        <View style={{ gap: space.sm }}>
+          <Button label="Marchează ca terminată" onPress={async () => { await setStatus(store, end, 'finished', date ?? today); if (rating) await saveBook(store, { ...stripBase(store.get('books', end.id)!), rating }, end.id); onDone?.(`„${end.title}” e terminată.`); onClose(); }} />
+          <Button label="Nu încă" variant="ghost" onPress={onClose} />
+        </View>
+      }>
+        <BookTitle b={end} />
+        <T v="label" style={{ marginTop: space.md }}>Un rating, dacă vrei (opțional):</T>
+        <Stars value={rating} onChange={setRating} size={22} />
+      </BottomSheet>
+    );
+  }
+
+  return (
+    <BottomSheet title="Log progress" onClose={onClose} footer={<Button label="Salvează" onPress={save} />}>
+      {!book && reading.length > 1 ? (
+        <Field label="Cartea">
+          <Chips>{reading.map((x) => <Chip key={x.id} small label={x.title} selected={bookId === x.id} onPress={() => setBookId(x.id)} />)}</Chips>
+        </Field>
+      ) : null}
+      {b ? <View style={{ marginTop: space.sm }}><BookTitle b={b} size={20} />{prog ? <T v="label" style={{ marginTop: 4 }}>Acum la pagina {prog.page}{prog.total ? ` din ${prog.total}` : ''}</T> : null}</View>
+        : <T v="label">Nicio carte în lectură. Adaugă una din Library.</T>}
+      <Field label="Progres">
+        <Chips>
+          <Chip small label="Am ajuns la pagina" selected={mode === 'page'} onPress={() => setMode('page')} />
+          <Chip small label="Am citit … pagini" selected={mode === 'pages'} onPress={() => setMode('pages')} />
+        </Chips>
+        <Input value={value} onChangeText={setValue} keyboardType="number-pad" placeholder={mode === 'page' ? 'ex. 128' : 'ex. 25'} accessibilityLabel={mode === 'page' ? 'Pagina la care ai ajuns' : 'Pagini citite'} style={{ marginTop: space.sm }} autoFocus />
+      </Field>
+      <Field label="Timp citit (opțional)"><Input value={minutes} onChangeText={setMinutes} keyboardType="number-pad" placeholder="minute" accessibilityLabel="Minute citite" /></Field>
+      <Field label="Data"><DateField label="Data sesiunii" value={date} onChange={setDate} defaultDate={today} emptyLabel="Azi" /></Field>
+      {already.pages ? <T v="label" style={{ marginTop: space.sm }}>În {date === today ? 'ziua de azi' : longDate(date ?? today)} ai înregistrat deja {already.pages} pagini. Noua sesiune se adaugă, nu le dublează.</T> : null}
+      {err ? <T v="label" style={{ color: colors.warning, marginTop: space.sm }}>{err}</T> : null}
+    </BottomSheet>
+  );
+}
+
+export function stripBase(b: Book): BookDraft {
+  const { id: _i, createdAt: _c, updatedAt: _u, version: _v, deletedAt: _d, source: _s, isDemo: _x, ...rest } = b;
+  return rest;
+}
+
+/* ---------- Save a thought ---------- */
+
+export function ThoughtSheet({ d, thought, bookId, onClose, onSaved }: { d: ReadingData; thought?: Thought; bookId?: string | null; onClose: () => void; onSaved?: (msg: string) => void }) {
+  const store = useStore();
+  const profile = useProfile();
+  const today = toLocalDate(new Date(), profile.timezone);
+  const [text, setText] = useState(thought?.text ?? '');
+  const [type, setType] = useState<ThoughtType>(thought?.type ?? 'quote');
+  const [bid, setBid] = useState<string | null>(thought ? thought.bookId ?? null : bookId ?? null);
+  const [page, setPage] = useState(thought?.page ? String(thought.page) : '');
+  const [tags, setTags] = useState((thought?.tags ?? []).join(', '));
+  const [fav, setFav] = useState(!!thought?.favorite);
+  const [date, setDate] = useState<LocalDate | null>(thought?.date ?? today);
+  const [author, setAuthor] = useState(thought?.author ?? '');
+  const [showAllBooks, setShowAllBooks] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const reading = d.books.filter((b) => b.status === 'reading');
+  const choices = showAllBooks ? [...d.books].sort((a, b) => a.title.localeCompare(b.title, 'ro')) : reading.concat(bid && !reading.some((b) => b.id === bid) ? d.books.filter((b) => b.id === bid) : []);
+  const book = d.books.find((b) => b.id === bid);
+
+  const save = async () => {
+    const p = num(page);
+    if (Number.isNaN(p as number)) return setErr('Pagina trebuie să fie un număr.');
+    try {
+      await saveThought(store, d, { text, type, bookId: bid, author: book ? book.author ?? null : author, page: p, date: date ?? today, tags: parseTags(tags), favorite: fav }, thought?.id);
+      onSaved?.('Însemnarea a fost salvată.');
+      onClose();
+    } catch (e) { setErr((e as Error).message); }
+  };
+
+  return (
+    <BottomSheet title={thought ? 'Editează însemnarea' : 'Save a thought'} onClose={onClose} footer={<Button label="Salvează" onPress={save} />}>
+      <Field label="Textul" error={err}><Input value={text} onChangeText={setText} multiline placeholder="Un citat, o idee, ceva de păstrat…" autoFocus={!thought} style={{ fontFamily: fonts.serif, ...lining, fontSize: 18, minHeight: 110 }} /></Field>
+      <Field label="Tip">
+        <Chips>{(Object.keys(THOUGHT_LABEL) as ThoughtType[]).map((x) => <Chip key={x} small label={THOUGHT_LABEL[x]} selected={type === x} onPress={() => setType(x)} />)}</Chips>
+      </Field>
+      <Field label="Cartea (opțional)">
+        <Chips>
+          <Chip small label="Fără carte" selected={!bid} onPress={() => setBid(null)} />
+          {choices.map((b) => <Chip key={b.id} small label={b.title} selected={bid === b.id} onPress={() => setBid(b.id)} />)}
+          {!showAllBooks && d.books.length > choices.length ? <Chip small label="Altă carte…" selected={false} onPress={() => setShowAllBooks(true)} /> : null}
+        </Chips>
+      </Field>
+      {book ? <T v="label" style={{ marginTop: space.sm }}>{book.author ? `Autor: ${book.author}` : 'Autorul nu e completat la carte.'}</T>
+        : <Field label="Autor (opțional)"><Input value={author} onChangeText={setAuthor} /></Field>}
+      <Field label="Pagina (opțional)"><Input value={page} onChangeText={setPage} keyboardType="number-pad" /></Field>
+      <Field label="Etichete" hint="Separate prin virgulă, ex. calm, curaj"><Input value={tags} onChangeText={setTags} autoCapitalize="none" /></Field>
+      <Field label="Data"><DateField label="Data" value={date} onChange={setDate} defaultDate={today} emptyLabel="Azi" /></Field>
+      <View style={[kitStyles.row, { borderBottomWidth: 0 }]}>
+        <T v="body" style={{ flex: 1 }}>Favorită</T>
+        <Switch value={fav} onValueChange={setFav} trackColor={{ true: colors.primary, false: colors.divider }} thumbColor={colors.surfaceRaised} {...({ activeThumbColor: colors.surfaceRaised } as object)} accessibilityLabel="Favorită" />
+      </View>
+    </BottomSheet>
+  );
+}
+
+/* ---------- Formularul cărții ---------- */
+
+const EMPTY: BookDraft = { title: '', author: '', pages: null, genre: '', status: 'want' };
+
+export function BookForm({ book, initialStatus, onClose, onSaved }: { book?: Book; initialStatus?: BookStatus; onClose: () => void; onSaved?: (id: string) => void }) {
+  const store = useStore();
+  const profile = useProfile();
+  const today = toLocalDate(new Date(), profile.timezone);
+  const [f, setF] = useState<BookDraft>(() => (book ? stripBase(book) : { ...EMPTY, status: initialStatus ?? 'want', ...(initialStatus === 'reading' ? { startedOn: today } : initialStatus === 'finished' ? { finishedOn: today } : {}) }));
+  const [pages, setPages] = useState(book?.pages ? String(book.pages) : '');
+  const [startPage, setStartPage] = useState(book?.startPage ? String(book.startPage) : '');
+  const [price, setPrice] = useState(book?.priceMinor ? String(book.priceMinor / 100) : '');
+  const [year, setYear] = useState(book?.plannedYear ? String(book.plannedYear) : '');
+  const [more, setMore] = useState(!!book);
+  const [err, setErr] = useState<string | null>(null);
+  const set = <K extends keyof BookDraft>(k: K, v: BookDraft[K]) => setF((x) => ({ ...x, [k]: v }));
+  const st = f.status;
+
+  const changeStatus = (s: BookStatus) => setF((x) => ({ ...x, status: s, startedOn: s === 'reading' && !x.startedOn ? today : x.startedOn, finishedOn: s === 'finished' ? x.finishedOn ?? today : s === 'dnf' ? x.finishedOn : null }));
+  const save = async () => {
+    const p = num(pages), sp = num(startPage), yr = num(year);
+    const pr = price.trim() ? Number(price.replace(',', '.')) : null;
+    if ([p, sp, yr].some((x) => Number.isNaN(x as number)) || (pr != null && !Number.isFinite(pr))) return setErr('Verifică câmpurile numerice.');
+    try {
+      const id = await saveBook(store, { ...f, pages: p, startPage: sp, plannedYear: yr, priceMinor: pr != null ? Math.round(pr * 100) : null }, book?.id);
+      onSaved?.(id);
+      onClose();
+    } catch (e) { setErr((e as Error).message); }
+  };
+  const yesNo = (label: string, k: 'wouldRecommend' | 'wouldReread' | 'impactful' | 'owned') => (
+    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: space.sm }}>
+      <T v="body" style={{ flex: 1 }}>{label}</T>
+      <Chips>
+        <Chip small label="Da" selected={f[k] === true} onPress={() => set(k, f[k] === true ? null : true)} />
+        <Chip small label="Nu" selected={f[k] === false} onPress={() => set(k, f[k] === false ? null : false)} />
+      </Chips>
+    </View>
+  );
+
+  return (
+    <BottomSheet title={book ? 'Editează cartea' : 'Adaugă o carte'} onClose={onClose} footer={<Button label="Salvează" onPress={save} />}>
+      <Field label="Titlu" error={err}><Input value={f.title} onChangeText={(v) => set('title', v)} autoFocus={!book} style={{ fontFamily: fonts.serif, ...lining, fontSize: 19 }} /></Field>
+      <Field label="Autor"><Input value={f.author ?? ''} onChangeText={(v) => set('author', v)} /></Field>
+      <Field label="Status">
+        <Chips>{(Object.keys(STATUS_RO) as BookStatus[]).map((s2) => <Chip key={s2} small label={STATUS_RO[s2]} selected={st === s2} onPress={() => changeStatus(s2)} />)}</Chips>
+      </Field>
+      <View style={{ flexDirection: 'row', gap: space.md }}>
+        <View style={{ flex: 1 }}><Field label="Pagini"><Input value={pages} onChangeText={setPages} keyboardType="number-pad" placeholder="ex. 320" /></Field></View>
+        <View style={{ flex: 1 }}><Field label="Gen"><Input value={f.genre ?? ''} onChangeText={(v) => set('genre', v)} placeholder="ex. Roman" /></Field></View>
+      </View>
+      {st === 'finished' || st === 'dnf' ? (
+        <>
+          <Field label={st === 'finished' ? 'Terminată pe' : 'Lăsată pe'}><DateField label="Data finalizării" value={f.finishedOn ?? null} onChange={(v) => set('finishedOn', v)} defaultDate={today} emptyLabel="Fără dată" /></Field>
+          {st === 'finished' ? <Field label="Rating"><Stars value={f.rating} onChange={(v) => set('rating', v)} size={22} /></Field> : null}
+        </>
+      ) : null}
+      {st === 'reading' ? <Field label="Începută pe"><DateField label="Data începerii" value={f.startedOn ?? null} onChange={(v) => set('startedOn', v)} defaultDate={today} emptyLabel="Fără dată" /></Field> : null}
+
+      {!more ? (
+        <Pressable onPress={() => setMore(true)} accessibilityRole="button" style={{ minHeight: 44, justifyContent: 'center', marginTop: space.md }}><T v="label" style={{ color: colors.ink }}>Mai multe detalii (opțional) ›</T></Pressable>
+      ) : (
+        <>
+          <View style={[kitStyles.row, { marginTop: space.lg }]}>
+            <T v="body" style={{ flex: 1 }}>Favorită</T>
+            <Switch value={!!f.favorite} onValueChange={(v) => set('favorite', v)} trackColor={{ true: colors.primary, false: colors.divider }} thumbColor={colors.surfaceRaised} {...({ activeThumbColor: colors.surfaceRaised } as object)} accessibilityLabel="Favorită" />
+          </View>
+          <View style={kitStyles.row}>
+            <T v="body" style={{ flex: 1 }}>To buy</T>
+            <Switch value={!!f.toBuy} onValueChange={(v) => set('toBuy', v)} trackColor={{ true: colors.primary, false: colors.divider }} thumbColor={colors.surfaceRaised} {...({ activeThumbColor: colors.surfaceRaised } as object)} accessibilityLabel="De cumpărat" />
+          </View>
+          {st !== 'reading' && st !== 'want' ? <Field label="Începută pe"><DateField label="Data începerii" value={f.startedOn ?? null} onChange={(v) => set('startedOn', v)} defaultDate={today} emptyLabel="Fără dată" /></Field> : null}
+          {st === 'reading' || st === 'on_hold' ? <Field label="Pagina de la care am început să notez" hint="Pentru cărți începute înainte de Ora. Nu se adaugă la paginile citite."><Input value={startPage} onChangeText={setStartPage} keyboardType="number-pad" /></Field> : null}
+          {st === 'want' ? (
+            <>
+              <Field label="Prioritate">
+                <Chips>{([1, 2, 3] as const).map((p) => <Chip key={p} small label={PRIORITY_LABEL[p]} selected={(f.priority ?? 2) === p} onPress={() => set('priority', p)} />)}</Chips>
+              </Field>
+              <Field label="Anul în care vreau să o citesc"><Input value={year} onChangeText={setYear} keyboardType="number-pad" placeholder={String(Number(today.slice(0, 4)))} /></Field>
+              <Field label="De ce vreau să o citesc"><Input value={f.why ?? ''} onChangeText={(v) => set('why', v)} multiline /></Field>
+              <Field label="Recomandată de"><Input value={f.recommendedBy ?? ''} onChangeText={(v) => set('recommendedBy', v)} /></Field>
+              <Field label="Link de cumpărare"><Input value={f.buyLink ?? ''} onChangeText={(v) => set('buyLink', v)} autoCapitalize="none" keyboardType="url" /></Field>
+              <Field label="Preț estimativ (lei)"><Input value={price} onChangeText={setPrice} keyboardType="decimal-pad" /></Field>
+              {yesNo('O am deja', 'owned')}
+            </>
+          ) : null}
+          {st === 'finished' ? (
+            <>
+              <Field label="O impresie scurtă (opțional)"><Input value={f.impression ?? ''} onChangeText={(v) => set('impression', v)} multiline style={{ fontFamily: fonts.serif, ...lining, fontSize: 17 }} /></Field>
+              {yesNo('Aș recomanda-o', 'wouldRecommend')}
+              {yesNo('Aș reciti-o', 'wouldReread')}
+              {yesNo('M-a marcat', 'impactful')}
+            </>
+          ) : null}
+        </>
+      )}
+    </BottomSheet>
+  );
+}
+
+/* ---------- Today ---------- */
+
+export function ReadingTodayRow() {
+  const profile = useProfile();
+  const d = useReadingData();
+  const [log, setLog] = useState(false);
+  const reading = d.books.filter((b) => b.status === 'reading');
+  if (!reading.length || d.settings?.showOnToday === false) return null;
+  const today = toLocalDate(new Date(), profile.timezone);
+  const b = reading[0];
+  const p = bookProgress(b, d.sessions);
+  const day = dayDetail(d, today);
+  return (
+    <View style={s.today}>
+      <Pressable onPress={() => router.push('/reading')} style={{ flex: 1, flexDirection: 'row', gap: space.md, alignItems: 'center' }} accessibilityRole="button" accessibilityLabel={`Reading Room: ${b.title}`}>
+        <BookOpen size={18} color={READ_ACCENT} strokeWidth={1.5} />
+        <View style={{ flex: 1 }}>
+          <T style={{ fontFamily: fonts.serif, ...lining, fontSize: 17, color: colors.ink }} numberOfLines={1}>{b.title}{reading.length > 1 ? <T v="label" style={{ fontSize: 12 }}>{`  +${reading.length - 1}`}</T> : null}</T>
+          <T v="label" style={{ fontSize: 12, marginBottom: 5 }}>{day.pages ? `Azi: ${day.pages} pagini` : p.total ? `p. ${p.page} / ${p.total}` : `p. ${p.page}`}</T>
+          <ProgressBar value={p.fraction} color={READ_ACCENT} height={3} />
+        </View>
+      </Pressable>
+      <Pressable onPress={() => setLog(true)} accessibilityRole="button" style={{ minHeight: 44, justifyContent: 'center', paddingLeft: space.sm }}>
+        <T v="label" style={{ color: colors.ink, fontFamily: fonts.sansMedium }}>Log</T>
+      </Pressable>
+      {log ? <LogProgressSheet d={d} book={reading.length === 1 ? b : null} onClose={() => setLog(false)} /> : null}
+    </View>
+  );
+}
+
+/** Opțiunea discretă din Evening Review: arată ce ai înregistrat azi sau propune o notă. */
+export function ReadingEveningNote() {
+  const profile = useProfile();
+  const d = useReadingData();
+  const [log, setLog] = useState(false);
+  const reading = d.books.filter((b) => b.status === 'reading');
+  if (!reading.length) return null;
+  const today = toLocalDate(new Date(), profile.timezone);
+  const day = dayDetail(d, today);
+  return (
+    <>
+      {day.pages ? (
+        <T v="label" style={{ marginTop: 6 }}>Lectura de azi: {day.pages} pagini{day.minutes ? ` · ${fmtMinutes(day.minutes)}` : ''} ✓</T>
+      ) : (
+        <Pressable onPress={() => setLog(true)} accessibilityRole="button" style={{ marginTop: 6, minHeight: 36, justifyContent: 'center' }}>
+          <T v="label" style={{ color: colors.ink }}>Ai citit azi? Notează, dacă vrei →</T>
+        </Pressable>
+      )}
+      {log ? <LogProgressSheet d={d} book={reading.length === 1 ? reading[0] : null} onClose={() => setLog(false)} /> : null}
+    </>
+  );
+}
+
+const s = StyleSheet.create({
+  thought: { paddingVertical: space.lg, borderBottomWidth: hairline, borderBottomColor: colors.divider },
+  today: { flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingVertical: space.md, borderTopWidth: hairline, borderTopColor: colors.divider },
+});

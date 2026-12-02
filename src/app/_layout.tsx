@@ -104,6 +104,9 @@ export default function RootLayout() {
           <Stack.Screen name="report" />
           <Stack.Screen name="skin/index" />
           <Stack.Screen name="skin/product/[id]" />
+          <Stack.Screen name="reading/index" />
+          <Stack.Screen name="reading/book/[id]" />
+          <Stack.Screen name="reading/year/[year]" />
         </Stack>
         </TaskSheetProvider>
         <UpdateBanner />
