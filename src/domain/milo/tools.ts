@@ -3,6 +3,7 @@
  * cu politica de autonomie C (cap. 15.1). Modelul NU scrie direct în date — cere acțiuni,
  * iar aici se decide dacă se execută automat sau devin propuneri care așteaptă confirmare.
  */
+import { skinData, skinSummaryLine } from '../skin';
 import type { Store } from '@/data/store';
 import { createRecurrence, describeRule, occurrenceTask } from '../recurrence';
 import {
@@ -1218,6 +1219,11 @@ function plansContext(store: Store, profile: UserProfile, now: Date): string {
     const logs = store.all('habitLogs');
     const hs = store.all('habits').filter((h) => !h.deletedAt && !h.archived);
     out.push(`OBICEIURI AZI (detalii cu get_habits): ${hs.map((h) => `[${h.id}] ${h.title}: ${DAY_STATE_LABEL[dayState(h, today, logs, today)]}`).join('; ')}`);
+  }
+  // Skin Ritual: doar un rând de stare (fără pași, produse sau jurnalul tenului).
+  if (store.all('permissions')[0]?.aiAccess.skin !== false) {
+    const line = skinSummaryLine(skinData((k) => store.all(k)), toLocalDate(now, tz));
+    if (line) out.push(line);
   }
   return out.join('\n');
 }

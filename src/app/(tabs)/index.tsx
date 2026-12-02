@@ -18,6 +18,7 @@ import { MiloAvatar } from '@/ui/brand';
 import { Divider, EditorialHeader, EmptyState, Screen, SectionTitle, T } from '@/ui/components';
 import { HabitsStrip } from '@/ui/habitsUi';
 import { ShoppingTodayRow } from '@/ui/ShoppingTodayRow';
+import { SkinTodayCard } from '@/ui/skinUi';
 import { DayView } from '@/ui/DayView';
 import { Fab } from '@/ui/Fab';
 import { longDate, weekdayName } from '@/ui/format';
@@ -118,6 +119,7 @@ export default function TodayScreen() {
           <Indicator icon={<Coffee size={17} color={colors.muted} strokeWidth={1.4} />} label="Timp liber" value={formatDuration(ind.freeMinutes)} sub="pentru tine" />
         </View>
         <ShoppingTodayRow />
+        <SkinTodayCard />
         <HabitsStrip today={today} onOpen={(h) => (h ? router.push({ pathname: "/habits/[id]", params: { id: h.id } }) : router.push("/habits"))} />
         <Divider />
 

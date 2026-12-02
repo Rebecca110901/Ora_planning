@@ -245,3 +245,20 @@ Vision Board · e-mail · Apple Files · conectare bancară (v1) · plăți exec
 
 ## Decizii încă deschise
 slogan · disponibilitatea numelui · formulele scorurilor și predicțiilor · găzduirea web (Vercel sau Cloudflare Pages).
+
+## Skin Ritual (modul nou, cerut după etapa 5) ✅
+| Cerință | Status | Note |
+|---|---|---|
+| Ecran propriu „Skin Ritual. — Your daily moment of care.”, în My Life și card compact pe Today | ✅ | Accent lavender, aceleași fonturi și componente |
+| Calendar luni–duminică, navigare între săptămâni, istoric, ziua curentă evidențiată, indicator discret (dimineață/seară) | ✅ | |
+| Morning / Evening cu pași în ordine: număr, produs, categorie, foto, cantitate, instrucțiuni, bifă, omis, opțional | ✅ | Bare de progres separate; opționalele nu blochează finalizarea |
+| My Products: 17 produse preîncărcate, fișă editabilă (foto proprie, active, PAO, status, observații), refolosită în toate rutinele | ✅ | Ștergere blocată cât timp e în program |
+| Programul săptămânal preîncărcat exact; editabil integral | ✅ | Versiuni cu „valabil de la” → istoricul nu se schimbă (testat) |
+| Exfolierea de duminică doar manuală; lunea de după, retinolul → hidratare | ✅ | Testat |
+| Reguli: siguranță vs. preferințe (retinoizi doar seara, nu doi retinoizi, toner exfoliant fără retinoid/azelaic, seri iritante consecutive, SPF ultimul, sarcină, Medicube seara, Deep Vita C joi, Ceramide crema principală) | ✅ | Testat |
+| Skin Diary: foto, 6 indicatori 1–5, observații, comparare foto, evoluție pe săptămâni/luni | ✅ | Privat: nu ajunge la Milo/căutare/Insights; intră doar în backup-ul tău |
+| Progres: % rutine, dimineți/seri, frecvența activelor, evoluția pielii, calendar lunar | ✅ | Fără penalizări; zilele dinaintea modulului nu contează |
+| Personalizare: adaugă/elimină, drag & drop, înlocuiește, copiază zi, doar o dată, șablon, rutine salvate, Recovery Mode | ✅ | |
+| Notificări opționale dimineața/seara | ✅ | Doar dacă rutina nu e deja bifată |
+| Evening Review: doar un rând discret | ✅ | |
+| Dark mode | ⏳ | Aplicația nu are încă temă întunecată; modulul folosește doar culorile din temă, deci o va prelua |

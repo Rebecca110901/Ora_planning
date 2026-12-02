@@ -7,6 +7,7 @@ import { planNotifications, type PlannedNotification } from '@/domain/notificati
 import { cycleReminderItems, settings as cycleSettings } from '@/domain/cycle';
 import { budgetStatus, financeReminderItems } from '@/domain/finance';
 import { habitReminderItems } from '@/domain/habits';
+import { skinData, skinReminderItems } from '@/domain/skin';
 import { tasksWithOccurrences } from '@/domain/recurrence';
 import { addDays, toLocalDate } from '@/domain/time';
 import type { NotificationRecord } from '@/domain/types';
@@ -25,6 +26,7 @@ export function computePlan(store: Store, now = new Date()): PlannedNotification
     extraReminders: [
       ...habitReminderItems(store.all('habits'), store.all('habitLogs'), store.all('routines'), [today, addDays(today, 1), addDays(today, 2)], today),
       ...cycleReminderItems(store.all('cycleRecords'), store.all('symptomLogs'), cycleSettings(store), today),
+      ...skinReminderItems(skinData((k) => store.all(k)), [today, addDays(today, 1), addDays(today, 2)]),
       ...financeReminderItems(store.all('obligations'), budgetStatus(store.all('budgets'), store.all('transactions'), store.all('obligations'), today.slice(0, 7)), store.all('financeCategories'), today, permissions.proactive.finance !== false),
     ],
   });

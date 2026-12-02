@@ -117,3 +117,23 @@ export function pickReceiptImage(): Promise<PickedFile | null> {
     input.click();
   });
 }
+
+/** O fotografie micșorată local (produse: ~700 px, jurnal: ~1200 px). Rămâne pe dispozitiv. */
+export function pickImage(maxSide = 1200, capture = false): Promise<PickedFile | null> {
+  return new Promise((resolve, reject) => {
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = 'image/*';
+    if (capture) input.setAttribute('capture', 'environment');
+    input.onchange = async () => {
+      const f = input.files?.[0];
+      if (!f) return resolve(null);
+      try {
+        resolve(await shrinkImage(f, maxSide, maxSide, 0.8));
+      } catch (e) {
+        reject(e);
+      }
+    };
+    input.click();
+  });
+}

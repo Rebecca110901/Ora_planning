@@ -17,6 +17,7 @@ export const MODULES: ModuleInfo[] = [
   { id: 'kitchen', title: 'My kitchen', group: 'daily', icon: 'utensils', stage: 4, description: 'Meniu săptămânal, rețete și inventar opțional.' },
   { id: 'shopping', title: 'Shopping', group: 'daily', icon: 'shopping-bag', stage: 4, description: 'Liste pe magazine, shopping mode și bonuri.' },
   { id: 'habits', title: 'My habits', group: 'me', icon: 'sprout', stage: 3, description: 'Obiceiuri, rutine și tracker lunar.' },
+  { id: 'skin', title: 'Skin Ritual', group: 'me', icon: 'sparkles', stage: 5, description: 'Rutina de îngrijire a tenului: dimineața, seara, produse și jurnal.' },
   { id: 'cycle', title: 'My cycle', group: 'me', icon: 'flower', stage: 5, description: 'Calendar menstrual privat, criptat end-to-end.' },
   { id: 'notes', title: 'My notes', group: 'me', icon: 'notebook', stage: 3, description: 'Notițe, idei și atașamente introduse explicit.' },
   { id: 'inbox', title: 'Inbox', group: 'me', icon: 'inbox', stage: 3, description: 'Brain dump: captură rapidă, organizată apoi cu Milo.' },

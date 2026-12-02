@@ -2,7 +2,7 @@
  * My Life — listă editorială grupată, cu rezumat din date reale (nu grid de dashboard-uri).
  */
 import { router } from 'expo-router';
-import { BookOpen, Flower2, FolderOpen, Inbox, Search, ShoppingBag, Sprout, Target, UtensilsCrossed, Wallet } from 'lucide-react-native';
+import { BookOpen, Flower2, Sparkles, FolderOpen, Inbox, Search, ShoppingBag, Sprout, Target, UtensilsCrossed, Wallet } from 'lucide-react-native';
 import { Pressable, View } from 'react-native';
 import { useCollection, useProfile } from '@/data/StoreProvider';
 import { GROUP_TITLES, MODULES, type ModuleInfo } from '@/domain/modules';
@@ -13,14 +13,16 @@ import { longDate } from '@/ui/format';
 import { todayRing } from '@/domain/habits';
 import { balances, fmtMoney, upcomingObligations } from '@/domain/finance';
 import { toLocalDate } from '@/domain/time';
+import { dayProgress } from '@/domain/skin';
+import { useSkinData } from '@/ui/skinUi';
 
 const ICON: Record<ModuleId, React.ComponentType<{ size: number; color: string; strokeWidth: number }>> = {
   projects: FolderOpen, goals: Target, finance: Wallet, kitchen: UtensilsCrossed, shopping: ShoppingBag,
-  habits: Sprout, cycle: Flower2, notes: BookOpen, inbox: Inbox,
+  habits: Sprout, skin: Sparkles, cycle: Flower2, notes: BookOpen, inbox: Inbox,
 };
 
 /** Modulele construite au ecran propriu; celelalte încă afișează pagina „în curând”. */
-const ROUTES: Partial<Record<ModuleId, '/projects' | '/goals' | '/habits' | '/notes' | '/inbox' | '/finance' | '/shopping' | '/kitchen' | '/cycle'>> = { projects: '/projects', goals: '/goals', habits: '/habits', notes: '/notes', inbox: '/inbox', finance: '/finance', shopping: '/shopping', kitchen: '/kitchen', cycle: '/cycle' };
+const ROUTES: Partial<Record<ModuleId, '/projects' | '/goals' | '/habits' | '/notes' | '/inbox' | '/finance' | '/shopping' | '/kitchen' | '/cycle' | '/skin'>> = { skin: '/skin', projects: '/projects', goals: '/goals', habits: '/habits', notes: '/notes', inbox: '/inbox', finance: '/finance', shopping: '/shopping', kitchen: '/kitchen', cycle: '/cycle' };
 
 export default function LifeScreen() {
   const profile = useProfile();
@@ -36,7 +38,10 @@ export default function LifeScreen() {
   const shopN = useCollection('shoppingItems').filter((i) => !i.deletedAt && !i.checked).length;
   const recipesN = useCollection('recipes').filter((r) => !r.deletedAt).length;
   const todayMeals = useCollection('mealPlans').filter((m) => !m.deletedAt && m.date === toLocalDate(new Date(), profile.timezone));
+  const skin = useSkinData();
+  const skinToday = skin.schedules.length ? dayProgress(skin, toLocalDate(new Date(), profile.timezone)) : null;
   const live: Partial<Record<ModuleId, string>> = {
+    skin: skinToday ? `${skinToday.resolved.theme} · ${skinToday.completeSlots} din 2 rutine azi` : 'Rutina ta de dimineață și de seară',
     kitchen: todayMeals.length ? `Azi: ${todayMeals.map((m) => m.title).join(', ')}` : recipesN ? `${recipesN} ${recipesN === 1 ? 'rețetă' : 'rețete'} · nimic planificat azi` : 'Adaugă primele rețete',
     shopping: shopN ? `${shopN} ${shopN === 1 ? 'produs' : 'produse'} de cumpărat` : 'Lista e goală',
     finance: fin.byAccount.length ? `Disponibil ${fmtMoney(fin.available, 'RON', { decimals: false })}${dueSoon ? ` · ${dueSoon} ${dueSoon === 1 ? 'plată' : 'plăți'} în 7 zile` : ''}` : 'Adaugă primul cont',
@@ -53,6 +58,7 @@ export default function LifeScreen() {
     kitchen: useCollection('recipes').length,
     shopping: useCollection('shoppingItems').filter((i) => !i.checked).length,
     habits: useCollection('habits').filter((h) => !h.archived).length,
+    skin: 0,
     cycle: 0, // nu afișăm date sensibile în rezumate
     notes: useCollection('notes').filter((n) => !n.archived).length,
     inbox: useCollection('inbox').filter((i) => i.status === 'open').length,

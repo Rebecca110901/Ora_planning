@@ -91,6 +91,7 @@ export interface KitchenProfile {
 }
 
 export type ModuleId =
+  | 'skin'
   | 'projects'
   | 'goals'
   | 'finance'
@@ -675,6 +676,100 @@ export interface ExternalMapping extends BaseEntity {
 }
 
 /** Hartă colecție → tip, folosită de stocare. */
+
+/* ---------- Skin Ritual ---------- */
+
+export type SkinSlot = 'morning' | 'evening';
+export type SkinCategory = 'cleanser' | 'micellar' | 'toner' | 'essence' | 'ampoule' | 'serum' | 'eye' | 'moisturizer' | 'sleeping_pack' | 'spf' | 'makeup' | 'other';
+export type SkinActive =
+  | 'retinoid' | 'exfoliant' | 'azelaic' | 'vitamin_c' | 'niacinamide' | 'tranexamic' | 'arbutin' | 'zinc' | 'ferulic' | 'vitamin_e'
+  | 'hyaluronic' | 'peptides' | 'ceramides' | 'centella' | 'caffeine' | 'collagen';
+export type SkinProductStatus = 'in_use' | 'reserve' | 'finished' | 'expired';
+
+export interface SkinProduct extends BaseEntity {
+  name: string;
+  brand?: string | null;
+  category: SkinCategory;
+  actives: SkinActive[];
+  /** Concentrații/ingrediente ca text liber (ex. „acid azelaic 8%, arbutină 1%”). */
+  activesText?: string | null;
+  benefits?: string | null;
+  usage?: string | null;
+  amount?: string | null;
+  photo?: Attachment | null;
+  openedOn?: LocalDate | null;
+  paoMonths?: number | null;
+  status: SkinProductStatus;
+  notes?: string | null;
+  /** Momentul preferat (doar preferință, nu regulă). */
+  preferredSlot?: SkinSlot | null;
+  /** Produs pe care îl poate înlocui (ex. Purito Retinal ↔ CeraVe Retinol). */
+  alternativeOf?: ID | null;
+  /** Cheie stabilă pentru produsele preîncărcate. */
+  seedKey?: string | null;
+}
+
+export interface SkinStep {
+  id: ID;
+  productId: ID;
+  optional?: boolean;
+  note?: string | null;
+}
+
+export interface SkinDayTemplate {
+  theme: string;
+  morning: SkinStep[];
+  evening: SkinStep[];
+  /** Varianta de seară cu exfoliere (se folosește doar când exfolierea e activată manual). */
+  eveningAlt?: SkinStep[] | null;
+}
+
+/** Versiune a programului săptămânal; modificările se aplică de la `validFrom`, istoricul rămâne neatins. */
+export interface SkinSchedule extends BaseEntity {
+  validFrom: LocalDate;
+  /** Indexat după weekday(): 0 = duminică … 6 = sâmbătă. */
+  days: SkinDayTemplate[];
+  /** Seara de hidratare care înlocuiește retinoidul în ziua de după exfoliere. */
+  hydrationEvening: SkinStep[];
+}
+
+/** Rutină alternativă salvată (ex. „Seară calmă”). */
+export interface SkinRoutine extends BaseEntity {
+  name: string;
+  slot: SkinSlot;
+  steps: SkinStep[];
+}
+
+export interface SkinSlotLog {
+  /** Rutina modificată doar pentru această dată (null = programul). */
+  steps?: SkinStep[] | null;
+  done: ID[];
+  skipped: ID[];
+}
+
+export interface SkinDayLog extends BaseEntity {
+  date: LocalDate;
+  morning?: SkinSlotLog | null;
+  evening?: SkinSlotLog | null;
+}
+
+export interface SkinPeriod { from: LocalDate; to: LocalDate | null }
+
+export interface SkinSettings extends BaseEntity {
+  exfoliation: SkinPeriod[];
+  recovery: SkinPeriod[];
+  reminders: { morning: LocalTime | null; evening: LocalTime | null };
+}
+
+export type SkinMetric = 'hydration' | 'sebum' | 'blemishes' | 'comedones' | 'redness' | 'sensitivity';
+
+export interface SkinDiaryEntry extends BaseEntity {
+  date: LocalDate;
+  photos: Attachment[];
+  scores: Partial<Record<SkinMetric, number>>;
+  notes?: string | null;
+}
+
 export interface Collections {
   profile: UserProfile;
   permissions: Permissions;
@@ -714,6 +809,12 @@ export interface Collections {
   rituals: Ritual;
   focusSessions: FocusSession;
   externalMappings: ExternalMapping;
+  skinProducts: SkinProduct;
+  skinSchedules: SkinSchedule;
+  skinRoutines: SkinRoutine;
+  skinDayLogs: SkinDayLog;
+  skinSettings: SkinSettings;
+  skinDiary: SkinDiaryEntry;
 }
 
 export type CollectionName = keyof Collections;

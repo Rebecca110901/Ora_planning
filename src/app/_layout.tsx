@@ -102,6 +102,8 @@ export default function RootLayout() {
           <Stack.Screen name="kitchen/[id]" />
           <Stack.Screen name="cycle" />
           <Stack.Screen name="report" />
+          <Stack.Screen name="skin/index" />
+          <Stack.Screen name="skin/product/[id]" />
         </Stack>
         </TaskSheetProvider>
         <UpdateBanner />
