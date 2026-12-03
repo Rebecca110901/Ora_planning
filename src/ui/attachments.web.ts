@@ -35,24 +35,44 @@ async function shrinkImage(file: File, maxW = 1600, maxH = 1600, quality = 0.82)
   }
 }
 
-export function pickFile(accept: string): Promise<PickedFile | null> {
-  return new Promise((resolve, reject) => {
+
+/**
+ * Deschide selectorul de fișiere. Pe iPhone (mai ales din aplicația adăugată pe ecranul principal),
+ * un <input> care nu e în pagină poate pierde evenimentul „change” după ce faci poza —
+ * de aceea îl atașăm în document până primim fișierul (sau renunțarea).
+ */
+function chooseFile(accept: string, capture = false): Promise<File | null> {
+  return new Promise((resolve) => {
     const input = document.createElement('input');
     input.type = 'file';
     input.accept = accept;
-    input.onchange = async () => {
-      const f = input.files?.[0];
-      if (!f) return resolve(null);
-      try {
-        if (f.type.startsWith('image/')) return resolve(await shrinkImage(f));
-        if (f.size > 6 * 1024 * 1024) throw new Error('Fișierul e prea mare (max. 6 MB).');
-        resolve({ name: f.name, mime: f.type || 'application/octet-stream', size: f.size, dataUrl: await readAsDataUrl(f), kind: f.type.startsWith('audio/') ? 'audio' : 'file' });
-      } catch (e) {
-        reject(e);
-      }
+    if (capture) input.setAttribute('capture', 'environment');
+    input.style.position = 'fixed';
+    input.style.left = '-1000px';
+    input.style.opacity = '0';
+    input.style.width = '1px';
+    input.style.height = '1px';
+    document.body.appendChild(input);
+    let done = false;
+    const finish = (f: File | null) => {
+      if (done) return;
+      done = true;
+      resolve(f);
+      setTimeout(() => input.remove(), 0);
     };
+    input.addEventListener('change', () => finish(input.files?.[0] ?? null));
+    input.addEventListener('input', () => { if (input.files?.[0]) finish(input.files[0]); });
+    input.addEventListener('cancel', () => finish(null));
     input.click();
   });
+}
+
+export async function pickFile(accept: string): Promise<PickedFile | null> {
+  const f = await chooseFile(accept);
+  if (!f) return null;
+  if (f.type.startsWith('image/')) return shrinkImage(f);
+  if (f.size > 6 * 1024 * 1024) throw new Error('Fișierul e prea mare (max. 6 MB).');
+  return { name: f.name, mime: f.type || 'application/octet-stream', size: f.size, dataUrl: await readAsDataUrl(f), kind: f.type.startsWith('audio/') ? 'audio' : 'file' };
 }
 
 export function recorderSupported() {
@@ -99,41 +119,13 @@ export function downloadText(name: string, text: string) {
 }
 
 /** Fotografia unui bon: lățime suficientă pentru text, bonurile lungi rămân lizibile. */
-export function pickReceiptImage(): Promise<PickedFile | null> {
-  return new Promise((resolve, reject) => {
-    const input = document.createElement('input');
-    input.type = 'file';
-    input.accept = 'image/*';
-    input.setAttribute('capture', 'environment');
-    input.onchange = async () => {
-      const f = input.files?.[0];
-      if (!f) return resolve(null);
-      try {
-        resolve(await shrinkImage(f, 1100, 2800, 0.8));
-      } catch (e) {
-        reject(e);
-      }
-    };
-    input.click();
-  });
+export async function pickReceiptImage(fromGallery = false): Promise<PickedFile | null> {
+  const f = await chooseFile('image/*', !fromGallery);
+  return f ? shrinkImage(f, 1100, 2800, 0.8) : null;
 }
 
 /** O fotografie micșorată local (produse: ~700 px, jurnal: ~1200 px). Rămâne pe dispozitiv. */
-export function pickImage(maxSide = 1200, capture = false): Promise<PickedFile | null> {
-  return new Promise((resolve, reject) => {
-    const input = document.createElement('input');
-    input.type = 'file';
-    input.accept = 'image/*';
-    if (capture) input.setAttribute('capture', 'environment');
-    input.onchange = async () => {
-      const f = input.files?.[0];
-      if (!f) return resolve(null);
-      try {
-        resolve(await shrinkImage(f, maxSide, maxSide, 0.8));
-      } catch (e) {
-        reject(e);
-      }
-    };
-    input.click();
-  });
+export async function pickImage(maxSide = 1200, capture = false): Promise<PickedFile | null> {
+  const f = await chooseFile('image/*', capture);
+  return f ? shrinkImage(f, maxSide, maxSide, 0.8) : null;
 }

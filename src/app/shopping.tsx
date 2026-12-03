@@ -255,13 +255,13 @@ function ReceiptSheet({ list, items, today, onClose }: { list: ShoppingList; ite
   const [matched, setMatched] = useState<{ itemId: string; name: string; priceMinor: number | null; on: boolean }[]>([]);
   const [proposal, setProposal] = useState<ReceiptProposal | null>(null);
 
-  const photo = async () => {
+  const photo = async (fromGallery = false) => {
     setNote(null);
     try {
-      const f = await pickReceiptImage();
+      const f = await pickReceiptImage(fromGallery);
       if (!f) return;
       setImg(f.dataUrl);
-      if (!getAccessCode()) { setNote('Milo nu e conectat — completează manual.'); return; }
+      if (!getAccessCode()) { setNote('Milo nu e conectat (codul de acces lipsește din Setări › Milo), așa că nu pot citi bonul. Completează manual sau conectează-l și încearcă din nou.'); return; }
       setReading(true);
       const p = await readReceipt(store, profile, miloClient, f.dataUrl);
       setProposal(p);
@@ -292,8 +292,9 @@ function ReceiptSheet({ list, items, today, onClose }: { list: ShoppingList; ite
     <BottomSheet title="Bon" onClose={onClose} footer={<Button label={total ? `Confirmă ${fmtMoney(parseAmount(total) ?? 0)}` : 'Confirmă'} onPress={confirm} disabled={!total.trim() || !accountId || reading} />}>
       {!accounts.length ? <StatusNote>Adaugă întâi un cont în Finance, ca bonul să aibă de unde plăti.</StatusNote> : null}
       {img ? <Image source={{ uri: img }} style={styles.receiptImg} resizeMode="contain" accessibilityLabel="Fotografia bonului" /> : null}
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md, marginTop: space.sm }}>
-        <Button label={img ? 'Altă fotografie' : 'Fotografiază bonul'} variant={img ? 'ghost' : 'primary'} onPress={photo} disabled={reading} />
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md, marginTop: space.sm, flexWrap: 'wrap' }}>
+        <Button label={img ? 'Altă fotografie' : 'Fotografiază bonul'} variant={img ? 'ghost' : 'primary'} onPress={() => photo(false)} disabled={reading} />
+        {!reading ? <Button label="Din galerie" variant="ghost" onPress={() => photo(true)} /> : null}
         {reading ? <><ActivityIndicator color={colors.primary} /><T v="label">Milo citește bonul…</T></> : null}
       </View>
       {!img ? <T v="label" style={{ fontSize: 12, marginTop: 6 }}>Fotografia e trimisă lui Milo doar pentru citire (~1–2 cenți din limita lunară) și rămâne pe telefon. Poți și completa manual mai jos.</T> : null}
