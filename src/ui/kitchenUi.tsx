@@ -6,8 +6,10 @@ import { useCollection, useProfile, useStore } from '@/data/StoreProvider';
 import { importRecipe } from '@/data/recipeImport';
 import { parseAmount } from '@/domain/finance';
 import {
-  createRecipe, draftFromImport, fmtIngredient, kitchenProfile, lastUsed, parseIngredient, planMeal, recipeMinutes, updateRecipe, type RecipeDraft,
+  createRecipe, draftFromImport, fmtIngredient, kitchenProfile, lastUsed, parseIngredient, recipeMinutes, updateRecipe, type RecipeDraft,
 } from '@/domain/kitchen';
+import { DINNER, planWithPairing } from '@/domain/menu';
+import { CATEGORIES, CATEGORY_LABEL, PROTEINS } from '@/domain/recipes';
 import { addDays, toLocalDate } from '@/domain/time';
 import type { LocalDate, Recipe } from '@/domain/types';
 import { pickFile } from './attachments';
@@ -16,6 +18,7 @@ import { longDate } from './format';
 import { BottomSheet, Chip, Chips, DateField, Field, Input, kitStyles, Stepper } from './kit';
 import { TimeField } from './pickers';
 import { useTaskSheet } from './TaskSheet';
+import { RecipePicker } from './menuUi';
 import { colors, radius, space } from './theme';
 
 const TINTS = ['#E7EBDF', '#F0E4DC', '#E6E9EE', '#ECE6F0', '#EFE8DA', '#E3ECEA'];
@@ -62,12 +65,22 @@ export function RecipeForm({ recipe, onClose }: { recipe?: Recipe; onClose: () =
   const [url, setUrl] = useState(recipe?.sourceUrl ?? '');
   const [notes, setNotes] = useState(recipe?.notes ?? '');
   const [img, setImg] = useState<string | null>(recipe?.imageUri ?? null);
+  const [category, setCategory] = useState<Recipe['category']>(recipe?.category ?? null);
+  const [protein, setProtein] = useState<string | null>(recipe?.protein ?? null);
+  const [total, setTotal] = useState(recipe?.totalMinutes ? String(recipe.totalMinutes) : '');
+  const [pantry, setPantry] = useState((recipe?.pantry ?? []).join(', '));
+  const n0 = recipe?.nutrition;
+  const [nut, setNut] = useState({ kcal: n0?.kcal != null ? String(n0.kcal) : '', protein: n0?.protein != null ? String(n0.protein) : '', carbs: n0?.carbs != null ? String(n0.carbs) : '', fat: n0?.fat != null ? String(n0.fat) : '' });
+  const [more, setMore] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const num = (x: string) => (x.trim() && Number.isFinite(Number(x.replace(',', '.'))) ? Number(x.replace(',', '.')) : null);
   const save = async () => {
     const d: RecipeDraft = {
       title, servings, ingredients: ings.split('\n').map((l) => l.trim()).filter(Boolean).map(parseIngredient), steps: steps.split('\n'),
       prepMinutes: prep ? Number(prep) : undefined, cookMinutes: cook ? Number(cook) : undefined, estimatedCostMinor: cost.trim() ? parseAmount(cost) : null,
       tags: tags.split(','), sourceUrl: url.trim() || null, imageUri: img, notes: notes.trim() || undefined,
+      category, protein, totalMinutes: num(total), pantry: pantry.split(','), storage: recipe?.storage ?? null, safety: recipe?.safety ?? null,
+      nutrition: { kcal: num(nut.kcal), protein: num(nut.protein), carbs: num(nut.carbs), fat: num(nut.fat) }, favorite: recipe?.favorite, externalId: recipe?.externalId ?? null,
     };
     const r = recipe ? await run(() => updateRecipe(store, recipe, d), 'Salvat.') : await run(() => createRecipe(store, d), 'Rețetă salvată.');
     if (r) {
@@ -78,18 +91,34 @@ export function RecipeForm({ recipe, onClose }: { recipe?: Recipe; onClose: () =
   return (
     <BottomSheet title={recipe ? 'Editează rețeta' : 'Rețetă nouă'} onClose={onClose} footer={<Button label="Salvează" onPress={save} disabled={!title.trim()} />}>
       <Field label="Nume" error={error}><Input value={title} onChangeText={setTitle} placeholder="ex. Lasagna" maxLength={100} autoFocus={!recipe} accessibilityLabel="Numele rețetei" /></Field>
-      <Field label="Porții"><Stepper value={servings} onChange={setServings} min={1} max={20} label="porțiile" /></Field>
+      <Field label="Categorie"><Chips>{CATEGORIES.map((c) => <Chip key={c} small label={CATEGORY_LABEL[c]} selected={category === c} onPress={() => setCategory(category === c ? null : c)} />)}</Chips></Field>
+      <View style={{ flexDirection: 'row', gap: space.sm }}>
+        <View style={{ flex: 1 }}><Field label="Porții"><Stepper value={servings} onChange={setServings} min={1} max={20} label="porțiile" /></Field></View>
+        <View style={{ flex: 1 }}><Field label="Timp total (min)"><Input value={total} onChangeText={setTotal} keyboardType="number-pad" placeholder="ex. 35" accessibilityLabel="Timp total în minute" /></Field></View>
+      </View>
       <Field label="Ingrediente" hint="Câte unul pe rând, ex. „500 g carne tocată”, „2 cepe”, „sare după gust”.">
         <Input value={ings} onChangeText={setIngs} multiline placeholder={'500 g carne tocată\n250 g foi de lasagna\n2 cepe'} accessibilityLabel="Ingrediente" style={{ minHeight: 140 }} />
       </Field>
+      <Field label="Din cămară" hint="Nu intră pe lista de cumpărături."><Input value={pantry} onChangeText={setPantry} placeholder="ex. sare, piper, oregano" accessibilityLabel="Condimente din cămară" /></Field>
       <Field label="Pași" hint="Câte un pas pe rând."><Input value={steps} onChangeText={setSteps} multiline placeholder={'Călește ceapa…\nAdaugă carnea…'} accessibilityLabel="Pași" style={{ minHeight: 120 }} /></Field>
+      <Field label="Proteină" hint="Gol = o deduc din ingrediente."><Chips>{PROTEINS.map((p) => <Chip key={p} small label={p} selected={protein === p} onPress={() => setProtein(protein === p ? null : p)} />)}</Chips></Field>
+      <Pressable onPress={() => setMore(!more)} style={{ minHeight: 44, justifyContent: 'center' }} accessibilityRole="button" accessibilityState={{ expanded: more }}><T v="label" style={{ color: colors.ink }}>{more ? 'Mai puține detalii' : 'Mai multe detalii (timpi, cost, nutriție, sursă)'}</T></Pressable>
+      {more ? <>
       <View style={{ flexDirection: 'row', gap: space.sm }}>
         <View style={{ flex: 1 }}><Field label="Pregătire (min)"><Input value={prep} onChangeText={setPrep} keyboardType="number-pad" accessibilityLabel="Minute de pregătire" /></Field></View>
         <View style={{ flex: 1 }}><Field label="Gătire (min)"><Input value={cook} onChangeText={setCook} keyboardType="number-pad" accessibilityLabel="Minute de gătire" /></Field></View>
         <View style={{ flex: 1 }}><Field label="Cost estimat"><Input value={cost} onChangeText={setCost} keyboardType="decimal-pad" placeholder="lei" accessibilityLabel="Cost estimat în lei" /></Field></View>
       </View>
+      <Field label="Nutriție pe porție (opțional)">
+        <View style={{ flexDirection: 'row', gap: space.sm }}>
+          {([['kcal', 'kcal'], ['protein', 'proteine g'], ['carbs', 'carbo g'], ['fat', 'grăsimi g']] as const).map(([key, lab]) => (
+            <View key={key} style={{ flex: 1 }}><Input value={nut[key]} onChangeText={(v) => setNut({ ...nut, [key]: v })} keyboardType="decimal-pad" placeholder={lab} accessibilityLabel={lab} /></View>
+          ))}
+        </View>
+      </Field>
       <Field label="Etichete"><Input value={tags} onChangeText={setTags} placeholder="ex. rapid, vegetarian, cuptor" accessibilityLabel="Etichete" /></Field>
       <Field label="Link sursă"><Input value={url} onChangeText={setUrl} placeholder="https://…" autoCapitalize="none" keyboardType="url" accessibilityLabel="Link sursă" /></Field>
+      </> : null}
       <Field label="Notițe"><Input value={notes} onChangeText={setNotes} multiline placeholder="ex. mai puțină sare data viitoare" accessibilityLabel="Notițe" /></Field>
       <Field label="Fotografie" hint="Proprie sau din pagina rețetei.">
         <View style={{ flexDirection: 'row', gap: space.sm }}>
@@ -144,19 +173,19 @@ export function PlanMealSheet({ date: date0, meal: meal0, recipe: recipe0, onClo
   const [meal, setMeal] = useState(meal0 ?? k.meals[k.meals.length - 1] ?? 'cină');
   const [recipeId, setRecipeId] = useState<string | null>(recipe0?.id ?? null);
   const [title, setTitle] = useState('');
-  const [servings, setServings] = useState(k.leftovers ? k.people * 2 : k.people);
+  const defServ = (m: string) => (m === DINNER ? k.dinnerServings ?? 4 : k.leftovers ? k.people * 2 : k.people);
+  const [servings, setServings] = useState(defServ(meal0 ?? k.meals[k.meals.length - 1] ?? DINNER));
+  const [touched, setTouched] = useState(false);
   const [addMissing, setAddMissing] = useState(true);
   const [cookAt, setCookAt] = useState<string | null>(null);
-  const [q, setQ] = useState('');
   const r = recipes.find((x) => x.id === recipeId);
   const recent = r ? lastUsed(meals, r.id) : null;
   const tooSoon = recent && recent >= addDays(date, -k.varietyDays) && recent <= date;
-  const filtered = recipes.filter((x) => !q.trim() || x.title.toLowerCase().includes(q.trim().toLowerCase()));
   const { notify } = useTaskSheet();
   const save = async () => {
     try {
-      const x = await planMeal(store, { date, meal, recipeId, title: recipeId ? undefined : title, servings }, { addMissing: addMissing && !!recipeId, cookAt, tz: profile.timezone });
-      notify(`Adăugat în meniu.${x.added || x.merged ? ` Shopping: ${x.added} noi${x.merged ? `, ${x.merged} însumate` : ''}.` : ''}${cookAt ? ` Gătit la ${cookAt} în Planner.` : ''}`, x.entry.id);
+      const x = await planWithPairing(store, { date, meal, recipeId, title: recipeId ? undefined : title, servings }, { addMissing: addMissing && !!recipeId && !k.menuGrocery?.enabled, cookAt, tz: profile.timezone });
+      notify(`Adăugat în meniu.${x.paired ? ' Și prânzul de mâine.' : ''}${x.added || x.merged ? ` Shopping: ${x.added} noi${x.merged ? `, ${x.merged} însumate` : ''}.` : ''}${cookAt ? ` Gătit la ${cookAt} în Planner.` : ''}`, x.entry.id);
       onClose();
     } catch (e) {
       notify((e as Error).message);
@@ -165,23 +194,21 @@ export function PlanMealSheet({ date: date0, meal: meal0, recipe: recipe0, onClo
   return (
     <BottomSheet title="Planifică o masă" onClose={onClose} footer={<Button label="Adaugă în meniu" onPress={save} disabled={!recipeId && !title.trim()} />}>
       <Field label="Ziua"><DateField value={date} onChange={(v) => setDate(v ?? today)} label="Ziua mesei" defaultDate={today} emptyLabel="Azi" /></Field>
-      <Field label="Masa"><Chips>{['mic dejun', 'prânz', 'cină', 'gustare'].map((m) => <Chip key={m} small label={m} selected={meal === m} onPress={() => { setMeal(m); }} />)}</Chips></Field>
+      <Field label="Masa"><Chips>{['mic dejun', 'prânz', 'cină', 'gustare'].map((m) => <Chip key={m} small label={m} selected={meal === m} onPress={() => { setMeal(m); if (!touched) setServings(defServ(m)); }} />)}</Chips></Field>
       <Field label="Rețeta">
-        {recipes.length > 6 ? <Input value={q} onChangeText={setQ} placeholder="Caută în Cookbook" accessibilityLabel="Caută rețeta" /> : null}
-        <View style={{ height: space.sm }} />
-        <Chips>
-          {filtered.slice(0, 18).map((x) => <Chip key={x.id} small label={x.title} selected={recipeId === x.id} onPress={() => setRecipeId(recipeId === x.id ? null : x.id)} />)}
-        </Chips>
+        <RecipePicker value={recipeId} onChange={setRecipeId} recipes={recipes} />
         {!recipeId ? <View style={{ marginTop: space.sm }}><Input value={title} onChangeText={setTitle} placeholder="…sau scrie ce mănânci (ex. Resturi, În oraș)" maxLength={80} accessibilityLabel="Masa fără rețetă" /></View> : null}
         {tooSoon ? <T v="label" style={{ fontSize: 12, marginTop: 4, color: colors.warning }}>Ai avut-o pe {longDate(recent!)} — preferința ta e varietate la {k.varietyDays} zile.</T> : null}
       </Field>
-      <Field label="Porții" hint={k.leftovers ? 'Gătești pentru două zile (resturi).' : undefined}><Stepper value={servings} onChange={setServings} min={1} max={20} label="porțiile" /></Field>
+      <Field label="Porții" hint={meal === DINNER && k.pairLunch !== false ? 'Cina devine prânzul de mâine (dacă e liber) — fără ingrediente în plus.' : k.leftovers ? 'Gătești pentru două zile (resturi).' : undefined}><Stepper value={servings} onChange={(v) => { setTouched(true); setServings(v); }} min={1} max={20} label="porțiile" /></Field>
       {r ? (
         <>
+          {k.menuGrocery?.enabled ? <T v="label" style={{ fontSize: 12, marginTop: space.sm }}>Lista de cumpărături din meniu se actualizează singură.</T> : (
           <Pressable onPress={() => setAddMissing(!addMissing)} style={[kitStyles.row, { borderBottomWidth: 0 }]} accessibilityRole="checkbox" accessibilityState={{ checked: addMissing }}>
             <View style={[styles.box, addMissing && styles.boxOn]} />
             <T v="body" style={{ flex: 1 }}>Adaugă în Shopping ce lipsește{k.inventoryEnabled ? '' : ' (fără inventar: toate ingredientele)'}</T>
           </Pressable>
+          )}
           <Field label="Rezervă timp de gătit în Planner" hint={`Durata: ~${recipeMinutes(r) || 45} min. Lasă gol dacă nu vrei.`}>
             <View style={{ flexDirection: 'row', gap: space.sm, alignItems: 'center' }}>
               <View style={{ flex: 1 }}><TimeField value={cookAt} onChange={setCookAt} label="Ora de gătit" /></View>

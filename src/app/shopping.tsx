@@ -14,11 +14,13 @@ import {
   activeLists, addItems, clearChecked, confirmReceipt, createList, deleteItem, deleteList, duplicateList, findDuplicateReceipt, fmtQty, hashString,
   listItems, listTotals, matchReceiptItems, parseQuickItems, SHOP_CATEGORIES, toggleItem, updateItem, updateList, type ReceiptProposal,
 } from '@/domain/shopping';
+import { excludeFromMenuGrocery, groceryText, isMenuGroceryItem } from '@/domain/menu';
 import { toLocalDate } from '@/domain/time';
 import type { ShoppingItem, ShoppingList } from '@/domain/types';
 import { pickReceiptImage } from '@/ui/attachments';
 import { Button, EditorialHeader, EmptyState, Screen, StatusNote, T } from '@/ui/components';
 import { BackButton, BottomSheet, Chip, Chips, DateField, Field, Input, kitStyles, ProgressBar } from '@/ui/kit';
+import { copyText } from '@/ui/menuUi';
 import { useTaskSheet } from '@/ui/TaskSheet';
 import { colors, fonts, radius, space } from '@/ui/theme';
 
@@ -48,6 +50,7 @@ export default function ShoppingScreen() {
   const store = useStore();
   const profile = useProfile();
   const run = useRun();
+  const { notify } = useTaskSheet();
   const today = toLocalDate(new Date(), profile.timezone);
   const lists = activeLists(useCollection('shoppingLists'));
   const allItems = useCollection('shoppingItems');
@@ -158,7 +161,8 @@ export default function ShoppingScreen() {
               <Camera size={18} color={colors.onPrimary} strokeWidth={1.6} />
               <T v="button" style={{ color: colors.onPrimary, fontFamily: fonts.sansSemi }}>Am un bon</T>
             </Pressable>
-            {totals.done ? <Button label="Scoate cumpărate" variant="ghost" onPress={() => run(() => clearChecked(store, list.id), 'Scoase. Ce n-ai găsit rămâne pentru data viitoare.')} /> : null}
+            {totals.done ? <Button label="Scoate cumpărate" variant="ghost" onPress={() => run(async () => { await excludeFromMenuGrocery(store, items.filter((i) => i.checked && isMenuGroceryItem(i)).map((i) => i.name)); return clearChecked(store, list.id); }, 'Scoase. Ce n-ai găsit rămâne pentru data viitoare.')} /> : null}
+            {totals.total > totals.done ? <Button label="Copiază lista" variant="ghost" onPress={async () => { const r = await copyText(groceryText(items)); notify(r === 'copied' ? 'Lista e copiată.' : r === 'shared' ? 'Gata.' : 'Nu am putut copia lista.'); }} /> : null}
           </View>
         ) : list ? (
           <View style={{ alignSelf: 'flex-start', marginTop: space.lg }}>
@@ -200,7 +204,7 @@ function ItemSheet({ it, onClose }: { it: ShoppingItem; onClose: () => void }) {
       <Field label="Raion"><Chips>{SHOP_CATEGORIES.map((c) => <Chip key={c} small label={c} selected={cat === c} onPress={() => setCat(c)} />)}</Chips></Field>
       <Field label="Notă"><Input value={note} onChangeText={setNote} placeholder="ex. marca preferată" maxLength={120} accessibilityLabel="Notă" /></Field>
       {it.origin.length > 1 ? <T v="label" style={{ marginTop: space.sm, fontSize: 12 }}>Adunat din {it.origin.length} surse.</T> : null}
-      <View style={kitStyles.actions}><Button label="Șterge" variant="danger" onPress={async () => { if (await run(() => deleteItem(store, it), 'Șters.')) onClose(); }} /></View>
+      <View style={kitStyles.actions}><Button label="Șterge" variant="danger" onPress={async () => { if (await run(async () => { if (isMenuGroceryItem(it)) await excludeFromMenuGrocery(store, it.name); return deleteItem(store, it); }, 'Șters.')) onClose(); }} /></View>
     </BottomSheet>
   );
 }

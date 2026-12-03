@@ -1,0 +1,1529 @@
+{
+  "schemaVersion": 1,
+  "language": "ro",
+  "defaultServings": 4,
+  "quantityBasis": "Ingrediente crude, în afară de cele marcate scurse. Timpi orientativi; depind de capacitatea aparatului.",
+  "foodSafety": "Puiul și curcanul: 74°C intern; carne tocată de vită: 71°C; porc și vită bucăți întregi: 63°C și repaus 3 minute; pește: 63°C. Reîncălzire: 74°C. Nu aglomera airfryer-ul.",
+  "recipes": [
+    {
+      "id": "ora-recipe-001",
+      "title": "Ardei umpluți cu carne și orez",
+      "category": "Tradițional",
+      "servings": 4,
+      "totalMinutes": 45,
+      "ingredients": [
+        {
+          "name": "ardei gras",
+          "quantity": 800,
+          "unit": "g"
+        },
+        {
+          "name": "carne tocată de curcan",
+          "quantity": 650,
+          "unit": "g"
+        },
+        {
+          "name": "orez",
+          "quantity": 160,
+          "unit": "g"
+        },
+        {
+          "name": "ceapă",
+          "quantity": 100,
+          "unit": "g"
+        },
+        {
+          "name": "passata",
+          "quantity": 500,
+          "unit": "ml"
+        },
+        {
+          "name": "ulei",
+          "quantity": 15,
+          "unit": "ml"
+        }
+      ],
+      "pantrySeasonings": [
+        "sare",
+        "piper"
+      ],
+      "instructions": [
+        "Fierbe orezul 8 minute.",
+        "Amestecă-l cu carnea, ceapa și condimentele.",
+        "Taie ardeii în jumătăți și umple-i.",
+        "Pune passata în tavă, adaugă ardeii și coace acoperit la 200°C circa 30 minute, până când carnea este complet gătită."
+      ],
+      "storage": "Răcește prompt și păstrează la frigider (maximum 4°C); consumă a doua zi. Pentru orez, răcește în maximum o oră și consumă în 24 de ore. Reîncălzește o singură dată, până este fierbinte uniform. Păstrează salata, avocado și dressingul separat."
+    },
+    {
+      "id": "ora-recipe-002",
+      "title": "Bowl cu pui, orez, legume și sos de iaurt",
+      "category": "Bowl",
+      "servings": 4,
+      "totalMinutes": 30,
+      "ingredients": [
+        {
+          "name": "piept de pui",
+          "quantity": 650,
+          "unit": "g"
+        },
+        {
+          "name": "orez",
+          "quantity": 240,
+          "unit": "g"
+        },
+        {
+          "name": "castravete",
+          "quantity": 300,
+          "unit": "g"
+        },
+        {
+          "name": "roșii",
+          "quantity": 300,
+          "unit": "g"
+        },
+        {
+          "name": "morcov",
+          "quantity": 200,
+          "unit": "g"
+        },
+        {
+          "name": "iaurt grecesc",
+          "quantity": 200,
+          "unit": "g"
+        },
+        {
+          "name": "lămâie",
+          "quantity": 1,
+          "unit": "buc"
+        },
+        {
+          "name": "ulei",
+          "quantity": 15,
+          "unit": "ml"
+        }
+      ],
+      "pantrySeasonings": [
+        "sare",
+        "piper"
+      ],
+      "instructions": [
+        "Fierbe orezul.",
+        "Taie puiul cuburi, condimentează și gătește-l la airfryer la 190°C 12–16 minute.",
+        "Taie legumele.",
+        "Amestecă iaurtul cu lămâie și usturoi.",
+        "Distribuie în boluri."
+      ],
+      "storage": "Răcește prompt și păstrează la frigider (maximum 4°C); consumă a doua zi. Pentru orez, răcește în maximum o oră și consumă în 24 de ore. Reîncălzește o singură dată, până este fierbinte uniform. Păstrează salata, avocado și dressingul separat."
+    },
+    {
+      "id": "ora-recipe-003",
+      "title": "Bowl cu somon, orez, avocado și castraveți",
+      "category": "Bowl",
+      "servings": 4,
+      "totalMinutes": 30,
+      "ingredients": [
+        {
+          "name": "somon",
+          "quantity": 600,
+          "unit": "g"
+        },
+        {
+          "name": "orez",
+          "quantity": 240,
+          "unit": "g"
+        },
+        {
+          "name": "avocado",
+          "quantity": 2,
+          "unit": "buc"
+        },
+        {
+          "name": "castravete",
+          "quantity": 400,
+          "unit": "g"
+        },
+        {
+          "name": "morcov",
+          "quantity": 200,
+          "unit": "g"
+        },
+        {
+          "name": "iaurt grecesc",
+          "quantity": 200,
+          "unit": "g"
+        },
+        {
+          "name": "lămâie",
+          "quantity": 1,
+          "unit": "buc"
+        }
+      ],
+      "pantrySeasonings": [
+        "sare",
+        "piper"
+      ],
+      "instructions": [
+        "Fierbe orezul.",
+        "Gătește somonul la airfryer la 180°C 10–15 minute.",
+        "Taie legumele și avocado.",
+        "Amestecă iaurtul cu lămâie și servește separat."
+      ],
+      "storage": "Răcește prompt și păstrează la frigider (maximum 4°C); consumă a doua zi. Pentru orez, răcește în maximum o oră și consumă în 24 de ore. Reîncălzește o singură dată, până este fierbinte uniform. Păstrează salata, avocado și dressingul separat."
+    },
+    {
+      "id": "ora-recipe-004",
+      "title": "Bowl cu vită, cartofi copți și legume",
+      "category": "Bowl",
+      "servings": 4,
+      "totalMinutes": 35,
+      "ingredients": [
+        {
+          "name": "vită slabă",
+          "quantity": 650,
+          "unit": "g"
+        },
+        {
+          "name": "cartofi",
+          "quantity": 800,
+          "unit": "g"
+        },
+        {
+          "name": "ardei gras",
+          "quantity": 300,
+          "unit": "g"
+        },
+        {
+          "name": "dovlecel",
+          "quantity": 300,
+          "unit": "g"
+        },
+        {
+          "name": "iaurt grecesc",
+          "quantity": 200,
+          "unit": "g"
+        },
+        {
+          "name": "ulei",
+          "quantity": 20,
+          "unit": "ml"
+        }
+      ],
+      "pantrySeasonings": [
+        "sare",
+        "piper"
+      ],
+      "instructions": [
+        "Taie cartofii cuburi și coace la airfryer la 190°C 20–25 minute.",
+        "Gătește legumele în tigaie.",
+        "Rumenește vita tăiată fâșii până la gradul de gătire dorit.",
+        "Servește cu iaurt condimentat."
+      ],
+      "storage": "Răcește prompt și păstrează la frigider (maximum 4°C); consumă a doua zi. Pentru orez, răcește în maximum o oră și consumă în 24 de ore. Reîncălzește o singură dată, până este fierbinte uniform. Păstrează salata, avocado și dressingul separat."
+    },
+    {
+      "id": "ora-recipe-005",
+      "title": "Broccoli gratinat cu pui și brânză",
+      "category": "La cuptor",
+      "servings": 4,
+      "totalMinutes": 40,
+      "ingredients": [
+        {
+          "name": "piept de pui",
+          "quantity": 650,
+          "unit": "g"
+        },
+        {
+          "name": "broccoli",
+          "quantity": 700,
+          "unit": "g"
+        },
+        {
+          "name": "cartofi",
+          "quantity": 500,
+          "unit": "g"
+        },
+        {
+          "name": "lapte",
+          "quantity": 250,
+          "unit": "ml"
+        },
+        {
+          "name": "mozzarella",
+          "quantity": 150,
+          "unit": "g"
+        },
+        {
+          "name": "făină",
+          "quantity": 20,
+          "unit": "g"
+        },
+        {
+          "name": "ulei",
+          "quantity": 15,
+          "unit": "ml"
+        }
+      ],
+      "pantrySeasonings": [
+        "sare",
+        "piper"
+      ],
+      "instructions": [
+        "Fierbe cartofii cuburi 10 minute și broccoli 4 minute.",
+        "Rumenește puiul cuburi.",
+        "Amestecă laptele cu făina și încălzește până se îngroașă.",
+        "Pune totul în tavă, presară mozzarella și coace 15–20 minute la 200°C."
+      ],
+      "storage": "Răcește prompt și păstrează la frigider (maximum 4°C); consumă a doua zi. Pentru orez, răcește în maximum o oră și consumă în 24 de ore. Reîncălzește o singură dată, până este fierbinte uniform. Păstrează salata, avocado și dressingul separat."
+    },
+    {
+      "id": "ora-recipe-006",
+      "title": "Cartofi gratinați cu pui și mozzarella",
+      "category": "La cuptor",
+      "servings": 4,
+      "totalMinutes": 40,
+      "ingredients": [
+        {
+          "name": "piept de pui",
+          "quantity": 650,
+          "unit": "g"
+        },
+        {
+          "name": "cartofi",
+          "quantity": 900,
+          "unit": "g"
+        },
+        {
+          "name": "mozzarella",
+          "quantity": 150,
+          "unit": "g"
+        },
+        {
+          "name": "lapte",
+          "quantity": 250,
+          "unit": "ml"
+        },
+        {
+          "name": "făină",
+          "quantity": 20,
+          "unit": "g"
+        },
+        {
+          "name": "salată verde",
+          "quantity": 200,
+          "unit": "g"
+        },
+        {
+          "name": "roșii",
+          "quantity": 300,
+          "unit": "g"
+        },
+        {
+          "name": "ulei",
+          "quantity": 15,
+          "unit": "ml"
+        }
+      ],
+      "pantrySeasonings": [
+        "sare",
+        "piper"
+      ],
+      "instructions": [
+        "Fierbe cartofii felii subțiri 10 minute.",
+        "Rumenește puiul cuburi.",
+        "Îngroașă laptele cu făină pe foc.",
+        "Așază în tavă cartofii, puiul, sosul și mozzarella.",
+        "Coace 20 minute la 200°C.",
+        "Servește cu salată."
+      ],
+      "storage": "Răcește prompt și păstrează la frigider (maximum 4°C); consumă a doua zi. Pentru orez, răcește în maximum o oră și consumă în 24 de ore. Reîncălzește o singură dată, până este fierbinte uniform. Păstrează salata, avocado și dressingul separat."
+    },
+    {
+      "id": "ora-recipe-007",
+      "title": "Chifteluțe de curcan în sos de roșii",
+      "category": "Tradițional",
+      "servings": 4,
+      "totalMinutes": 35,
+      "ingredients": [
+        {
+          "name": "carne tocată de curcan",
+          "quantity": 650,
+          "unit": "g"
+        },
+        {
+          "name": "ou",
+          "quantity": 1,
+          "unit": "buc"
+        },
+        {
+          "name": "pesmet",
+          "quantity": 40,
+          "unit": "g"
+        },
+        {
+          "name": "passata",
+          "quantity": 500,
+          "unit": "ml"
+        },
+        {
+          "name": "ceapă",
+          "quantity": 100,
+          "unit": "g"
+        },
+        {
+          "name": "cartofi",
+          "quantity": 800,
+          "unit": "g"
+        },
+        {
+          "name": "lapte",
+          "quantity": 100,
+          "unit": "ml"
+        },
+        {
+          "name": "ulei",
+          "quantity": 15,
+          "unit": "ml"
+        }
+      ],
+      "pantrySeasonings": [
+        "sare",
+        "piper"
+      ],
+      "instructions": [
+        "Amestecă carnea cu oul, pesmetul și condimentele.",
+        "Formează chifteluțe și gătește la airfryer 12–16 minute la 190°C.",
+        "Călește ceapa, adaugă passata și fierbe 10 minute cu chifteluțele.",
+        "Fierbe cartofii și pasează cu lapte."
+      ],
+      "storage": "Răcește prompt și păstrează la frigider (maximum 4°C); consumă a doua zi. Pentru orez, răcește în maximum o oră și consumă în 24 de ore. Reîncălzește o singură dată, până este fierbinte uniform. Păstrează salata, avocado și dressingul separat."
+    },
+    {
+      "id": "ora-recipe-008",
+      "title": "Dovlecei umpluți cu carne tocată",
+      "category": "La cuptor",
+      "servings": 4,
+      "totalMinutes": 40,
+      "ingredients": [
+        {
+          "name": "dovlecel",
+          "quantity": 1000,
+          "unit": "g"
+        },
+        {
+          "name": "carne tocată de vită",
+          "quantity": 600,
+          "unit": "g"
+        },
+        {
+          "name": "ceapă",
+          "quantity": 100,
+          "unit": "g"
+        },
+        {
+          "name": "passata",
+          "quantity": 300,
+          "unit": "ml"
+        },
+        {
+          "name": "mozzarella",
+          "quantity": 120,
+          "unit": "g"
+        },
+        {
+          "name": "orez",
+          "quantity": 160,
+          "unit": "g"
+        },
+        {
+          "name": "ulei",
+          "quantity": 15,
+          "unit": "ml"
+        }
+      ],
+      "pantrySeasonings": [
+        "sare",
+        "piper"
+      ],
+      "instructions": [
+        "Fierbe orezul.",
+        "Taie dovleceii longitudinal și scobește-i.",
+        "Rumenește carnea cu ceapa și miezul, adaugă passata și orezul.",
+        "Umple dovleceii, presară mozzarella și coace 20 minute la 200°C."
+      ],
+      "storage": "Răcește prompt și păstrează la frigider (maximum 4°C); consumă a doua zi. Pentru orez, răcește în maximum o oră și consumă în 24 de ore. Reîncălzește o singură dată, până este fierbinte uniform. Păstrează salata, avocado și dressingul separat."
+    },
+    {
+      "id": "ora-recipe-009",
+      "title": "Mușchiuleț de porc cu piure și salată",
+      "category": "Tradițional",
+      "servings": 4,
+      "totalMinutes": 35,
+      "ingredients": [
+        {
+          "name": "mușchiuleț de porc",
+          "quantity": 650,
+          "unit": "g"
+        },
+        {
+          "name": "cartofi",
+          "quantity": 900,
+          "unit": "g"
+        },
+        {
+          "name": "lapte",
+          "quantity": 150,
+          "unit": "ml"
+        },
+        {
+          "name": "unt",
+          "quantity": 20,
+          "unit": "g"
+        },
+        {
+          "name": "varză",
+          "quantity": 400,
+          "unit": "g"
+        },
+        {
+          "name": "morcov",
+          "quantity": 200,
+          "unit": "g"
+        },
+        {
+          "name": "ulei",
+          "quantity": 15,
+          "unit": "ml"
+        }
+      ],
+      "pantrySeasonings": [
+        "sare",
+        "piper"
+      ],
+      "instructions": [
+        "Fierbe cartofii și pasează cu lapte și unt.",
+        "Taie mușchiulețul medalioane și gătește în tigaie sau airfryer până este făcut.",
+        "Taie varza și morcovul, asezonează cu ulei și oțet."
+      ],
+      "storage": "Răcește prompt și păstrează la frigider (maximum 4°C); consumă a doua zi. Pentru orez, răcește în maximum o oră și consumă în 24 de ore. Reîncălzește o singură dată, până este fierbinte uniform. Păstrează salata, avocado și dressingul separat."
+    },
+    {
+      "id": "ora-recipe-010",
+      "title": "Ostropel de pui cu piure",
+      "category": "Tradițional",
+      "servings": 4,
+      "totalMinutes": 35,
+      "ingredients": [
+        {
+          "name": "piept de pui",
+          "quantity": 650,
+          "unit": "g"
+        },
+        {
+          "name": "passata",
+          "quantity": 500,
+          "unit": "ml"
+        },
+        {
+          "name": "usturoi",
+          "quantity": 15,
+          "unit": "g"
+        },
+        {
+          "name": "ceapă",
+          "quantity": 100,
+          "unit": "g"
+        },
+        {
+          "name": "cartofi",
+          "quantity": 900,
+          "unit": "g"
+        },
+        {
+          "name": "lapte",
+          "quantity": 150,
+          "unit": "ml"
+        },
+        {
+          "name": "unt",
+          "quantity": 20,
+          "unit": "g"
+        },
+        {
+          "name": "ulei",
+          "quantity": 15,
+          "unit": "ml"
+        }
+      ],
+      "pantrySeasonings": [
+        "sare",
+        "piper"
+      ],
+      "instructions": [
+        "Rumenește puiul, adaugă ceapa, usturoiul și passata.",
+        "Fierbe acoperit 15–20 minute.",
+        "Fierbe cartofii și pasează cu lapte și unt.",
+        "Servește cu sosul de roșii."
+      ],
+      "storage": "Răcește prompt și păstrează la frigider (maximum 4°C); consumă a doua zi. Pentru orez, răcește în maximum o oră și consumă în 24 de ore. Reîncălzește o singură dată, până este fierbinte uniform. Păstrează salata, avocado și dressingul separat."
+    },
+    {
+      "id": "ora-recipe-011",
+      "title": "Paste bolognese cu carne slabă de vită",
+      "category": "Italian",
+      "servings": 4,
+      "totalMinutes": 35,
+      "ingredients": [
+        {
+          "name": "paste",
+          "quantity": 320,
+          "unit": "g"
+        },
+        {
+          "name": "carne tocată de vită",
+          "quantity": 600,
+          "unit": "g"
+        },
+        {
+          "name": "passata",
+          "quantity": 500,
+          "unit": "ml"
+        },
+        {
+          "name": "ceapă",
+          "quantity": 100,
+          "unit": "g"
+        },
+        {
+          "name": "morcov",
+          "quantity": 150,
+          "unit": "g"
+        },
+        {
+          "name": "parmezan",
+          "quantity": 50,
+          "unit": "g"
+        },
+        {
+          "name": "ulei",
+          "quantity": 15,
+          "unit": "ml"
+        }
+      ],
+      "pantrySeasonings": [
+        "sare",
+        "piper"
+      ],
+      "instructions": [
+        "Fierbe pastele.",
+        "Călește ceapa și morcovul, adaugă carnea și rumenește.",
+        "Adaugă passata și fierbe 15–20 minute.",
+        "Amestecă cu pastele și presară parmezan."
+      ],
+      "storage": "Răcește prompt și păstrează la frigider (maximum 4°C); consumă a doua zi. Pentru orez, răcește în maximum o oră și consumă în 24 de ore. Reîncălzește o singură dată, până este fierbinte uniform. Păstrează salata, avocado și dressingul separat."
+    },
+    {
+      "id": "ora-recipe-012",
+      "title": "Paste cu creveți și roșii cherry",
+      "category": "Italian",
+      "servings": 4,
+      "totalMinutes": 25,
+      "ingredients": [
+        {
+          "name": "paste",
+          "quantity": 320,
+          "unit": "g"
+        },
+        {
+          "name": "creveți decorticați",
+          "quantity": 650,
+          "unit": "g"
+        },
+        {
+          "name": "roșii cherry",
+          "quantity": 500,
+          "unit": "g"
+        },
+        {
+          "name": "spanac",
+          "quantity": 200,
+          "unit": "g"
+        },
+        {
+          "name": "usturoi",
+          "quantity": 15,
+          "unit": "g"
+        },
+        {
+          "name": "parmezan",
+          "quantity": 50,
+          "unit": "g"
+        },
+        {
+          "name": "ulei",
+          "quantity": 20,
+          "unit": "ml"
+        }
+      ],
+      "pantrySeasonings": [
+        "sare",
+        "piper"
+      ],
+      "instructions": [
+        "Fierbe pastele.",
+        "Rumenește usturoiul scurt, adaugă roșiile și gătește 5 minute.",
+        "Adaugă creveții până devin opaci, apoi spanacul.",
+        "Amestecă pastele cu puțină apă de la fierbere și parmezan."
+      ],
+      "storage": "Răcește prompt și păstrează la frigider (maximum 4°C); consumă a doua zi. Pentru orez, răcește în maximum o oră și consumă în 24 de ore. Reîncălzește o singură dată, până este fierbinte uniform. Păstrează salata, avocado și dressingul separat."
+    },
+    {
+      "id": "ora-recipe-013",
+      "title": "Paste cu pui, ciuperci și parmezan",
+      "category": "Italian",
+      "servings": 4,
+      "totalMinutes": 30,
+      "ingredients": [
+        {
+          "name": "paste",
+          "quantity": 320,
+          "unit": "g"
+        },
+        {
+          "name": "piept de pui",
+          "quantity": 650,
+          "unit": "g"
+        },
+        {
+          "name": "ciuperci",
+          "quantity": 400,
+          "unit": "g"
+        },
+        {
+          "name": "smântână pentru gătit",
+          "quantity": 200,
+          "unit": "ml"
+        },
+        {
+          "name": "parmezan",
+          "quantity": 60,
+          "unit": "g"
+        },
+        {
+          "name": "spanac",
+          "quantity": 150,
+          "unit": "g"
+        },
+        {
+          "name": "ulei",
+          "quantity": 15,
+          "unit": "ml"
+        }
+      ],
+      "pantrySeasonings": [
+        "sare",
+        "piper"
+      ],
+      "instructions": [
+        "Fierbe pastele.",
+        "Rumenește puiul și ciupercile.",
+        "Adaugă smântâna și spanacul, fierbe ușor până puiul este făcut.",
+        "Amestecă pastele, parmezanul și puțină apă de la fierbere."
+      ],
+      "storage": "Răcește prompt și păstrează la frigider (maximum 4°C); consumă a doua zi. Pentru orez, răcește în maximum o oră și consumă în 24 de ore. Reîncălzește o singură dată, până este fierbinte uniform. Păstrează salata, avocado și dressingul separat."
+    },
+    {
+      "id": "ora-recipe-014",
+      "title": "Paste cu somon și spanac",
+      "category": "Italian",
+      "servings": 4,
+      "totalMinutes": 25,
+      "ingredients": [
+        {
+          "name": "paste",
+          "quantity": 320,
+          "unit": "g"
+        },
+        {
+          "name": "somon",
+          "quantity": 600,
+          "unit": "g"
+        },
+        {
+          "name": "spanac",
+          "quantity": 300,
+          "unit": "g"
+        },
+        {
+          "name": "smântână pentru gătit",
+          "quantity": 150,
+          "unit": "ml"
+        },
+        {
+          "name": "lămâie",
+          "quantity": 1,
+          "unit": "buc"
+        },
+        {
+          "name": "usturoi",
+          "quantity": 10,
+          "unit": "g"
+        },
+        {
+          "name": "ulei",
+          "quantity": 10,
+          "unit": "ml"
+        }
+      ],
+      "pantrySeasonings": [
+        "sare",
+        "piper"
+      ],
+      "instructions": [
+        "Fierbe pastele.",
+        "Gătește somonul în tigaie, apoi rupe-l bucăți.",
+        "Adaugă usturoi, spanac și smântână, încălzește ușor.",
+        "Amestecă pastele și somonul, asezonează cu lămâie."
+      ],
+      "storage": "Răcește prompt și păstrează la frigider (maximum 4°C); consumă a doua zi. Pentru orez, răcește în maximum o oră și consumă în 24 de ore. Reîncălzește o singură dată, până este fierbinte uniform. Păstrează salata, avocado și dressingul separat."
+    },
+    {
+      "id": "ora-recipe-015",
+      "title": "Paste la cuptor cu carne tocată și mozzarella",
+      "category": "La cuptor",
+      "servings": 4,
+      "totalMinutes": 40,
+      "ingredients": [
+        {
+          "name": "paste",
+          "quantity": 320,
+          "unit": "g"
+        },
+        {
+          "name": "carne tocată de vită",
+          "quantity": 600,
+          "unit": "g"
+        },
+        {
+          "name": "passata",
+          "quantity": 500,
+          "unit": "ml"
+        },
+        {
+          "name": "ceapă",
+          "quantity": 100,
+          "unit": "g"
+        },
+        {
+          "name": "dovlecel",
+          "quantity": 250,
+          "unit": "g"
+        },
+        {
+          "name": "mozzarella",
+          "quantity": 150,
+          "unit": "g"
+        },
+        {
+          "name": "ulei",
+          "quantity": 15,
+          "unit": "ml"
+        }
+      ],
+      "pantrySeasonings": [
+        "sare",
+        "piper"
+      ],
+      "instructions": [
+        "Fierbe pastele cu 2 minute mai puțin decât pe ambalaj.",
+        "Rumenește carnea cu ceapa și dovlecelul, adaugă passata.",
+        "Amestecă în tavă, presară mozzarella și coace 15 minute la 200°C."
+      ],
+      "storage": "Răcește prompt și păstrează la frigider (maximum 4°C); consumă a doua zi. Pentru orez, răcește în maximum o oră și consumă în 24 de ore. Reîncălzește o singură dată, până este fierbinte uniform. Păstrează salata, avocado și dressingul separat."
+    },
+    {
+      "id": "ora-recipe-016",
+      "title": "Pilaf cu pui și legume",
+      "category": "Tradițional",
+      "servings": 4,
+      "totalMinutes": 35,
+      "ingredients": [
+        {
+          "name": "piept de pui",
+          "quantity": 650,
+          "unit": "g"
+        },
+        {
+          "name": "orez",
+          "quantity": 260,
+          "unit": "g"
+        },
+        {
+          "name": "morcov",
+          "quantity": 200,
+          "unit": "g"
+        },
+        {
+          "name": "ardei gras",
+          "quantity": 200,
+          "unit": "g"
+        },
+        {
+          "name": "ceapă",
+          "quantity": 100,
+          "unit": "g"
+        },
+        {
+          "name": "mazăre",
+          "quantity": 100,
+          "unit": "g"
+        },
+        {
+          "name": "ulei",
+          "quantity": 20,
+          "unit": "ml"
+        }
+      ],
+      "pantrySeasonings": [
+        "sare",
+        "piper"
+      ],
+      "instructions": [
+        "Rumenește puiul cuburi.",
+        "Adaugă ceapa, morcovul și ardeiul.",
+        "Pune orezul și apa conform ambalajului.",
+        "Fierbe acoperit, adaugă mazărea spre final; verifică puiul."
+      ],
+      "storage": "Răcește prompt și păstrează la frigider (maximum 4°C); consumă a doua zi. Pentru orez, răcește în maximum o oră și consumă în 24 de ore. Reîncălzește o singură dată, până este fierbinte uniform. Păstrează salata, avocado și dressingul separat."
+    },
+    {
+      "id": "ora-recipe-017",
+      "title": "Pui cu sos de ciuperci și orez",
+      "category": "Tradițional",
+      "servings": 4,
+      "totalMinutes": 30,
+      "ingredients": [
+        {
+          "name": "piept de pui",
+          "quantity": 650,
+          "unit": "g"
+        },
+        {
+          "name": "ciuperci",
+          "quantity": 500,
+          "unit": "g"
+        },
+        {
+          "name": "orez",
+          "quantity": 240,
+          "unit": "g"
+        },
+        {
+          "name": "smântână pentru gătit",
+          "quantity": 200,
+          "unit": "ml"
+        },
+        {
+          "name": "ceapă",
+          "quantity": 100,
+          "unit": "g"
+        },
+        {
+          "name": "castravete",
+          "quantity": 300,
+          "unit": "g"
+        },
+        {
+          "name": "roșii",
+          "quantity": 300,
+          "unit": "g"
+        },
+        {
+          "name": "ulei",
+          "quantity": 15,
+          "unit": "ml"
+        }
+      ],
+      "pantrySeasonings": [
+        "sare",
+        "piper"
+      ],
+      "instructions": [
+        "Fierbe orezul.",
+        "Rumenește puiul, adaugă ceapa și ciupercile.",
+        "Adaugă smântâna și fierbe ușor până puiul este făcut.",
+        "Servește cu salată de roșii și castraveți."
+      ],
+      "storage": "Răcește prompt și păstrează la frigider (maximum 4°C); consumă a doua zi. Pentru orez, răcește în maximum o oră și consumă în 24 de ore. Reîncălzește o singură dată, până este fierbinte uniform. Păstrează salata, avocado și dressingul separat."
+    },
+    {
+      "id": "ora-recipe-018",
+      "title": "Pui în sos de roșii și mozzarella",
+      "category": "Italian",
+      "servings": 4,
+      "totalMinutes": 30,
+      "ingredients": [
+        {
+          "name": "piept de pui",
+          "quantity": 650,
+          "unit": "g"
+        },
+        {
+          "name": "passata",
+          "quantity": 500,
+          "unit": "ml"
+        },
+        {
+          "name": "mozzarella",
+          "quantity": 150,
+          "unit": "g"
+        },
+        {
+          "name": "paste",
+          "quantity": 280,
+          "unit": "g"
+        },
+        {
+          "name": "dovlecel",
+          "quantity": 300,
+          "unit": "g"
+        },
+        {
+          "name": "usturoi",
+          "quantity": 10,
+          "unit": "g"
+        },
+        {
+          "name": "ulei",
+          "quantity": 15,
+          "unit": "ml"
+        }
+      ],
+      "pantrySeasonings": [
+        "sare",
+        "piper"
+      ],
+      "instructions": [
+        "Fierbe pastele.",
+        "Rumenește puiul în felii subțiri.",
+        "Adaugă dovlecel, usturoi și passata, fierbe până puiul este făcut.",
+        "Pune mozzarella deasupra și acoperă până se topește."
+      ],
+      "storage": "Răcește prompt și păstrează la frigider (maximum 4°C); consumă a doua zi. Pentru orez, răcește în maximum o oră și consumă în 24 de ore. Reîncălzește o singură dată, până este fierbinte uniform. Păstrează salata, avocado și dressingul separat."
+    },
+    {
+      "id": "ora-recipe-019",
+      "title": "Risotto cu pui și ciuperci",
+      "category": "Italian",
+      "servings": 4,
+      "totalMinutes": 40,
+      "ingredients": [
+        {
+          "name": "piept de pui",
+          "quantity": 650,
+          "unit": "g"
+        },
+        {
+          "name": "orez arborio",
+          "quantity": 280,
+          "unit": "g"
+        },
+        {
+          "name": "ciuperci",
+          "quantity": 400,
+          "unit": "g"
+        },
+        {
+          "name": "ceapă",
+          "quantity": 100,
+          "unit": "g"
+        },
+        {
+          "name": "supă de legume",
+          "quantity": 1000,
+          "unit": "ml"
+        },
+        {
+          "name": "parmezan",
+          "quantity": 60,
+          "unit": "g"
+        },
+        {
+          "name": "unt",
+          "quantity": 20,
+          "unit": "g"
+        },
+        {
+          "name": "ulei",
+          "quantity": 15,
+          "unit": "ml"
+        }
+      ],
+      "pantrySeasonings": [
+        "sare",
+        "piper"
+      ],
+      "instructions": [
+        "Rumenește puiul și ciupercile separat.",
+        "Călește ceapa și orezul, adaugă treptat supa caldă, amestecând 18–22 minute.",
+        "Încorporează puiul gătit, ciupercile, untul și parmezanul."
+      ],
+      "storage": "Răcește prompt și păstrează la frigider (maximum 4°C); consumă a doua zi. Pentru orez, răcește în maximum o oră și consumă în 24 de ore. Reîncălzește o singură dată, până este fierbinte uniform. Păstrează salata, avocado și dressingul separat."
+    },
+    {
+      "id": "ora-recipe-020",
+      "title": "Salată Caesar cu pui și dressing de iaurt",
+      "category": "Salată",
+      "servings": 4,
+      "totalMinutes": 25,
+      "ingredients": [
+        {
+          "name": "piept de pui",
+          "quantity": 650,
+          "unit": "g"
+        },
+        {
+          "name": "salată romană",
+          "quantity": 400,
+          "unit": "g"
+        },
+        {
+          "name": "pâine integrală",
+          "quantity": 160,
+          "unit": "g"
+        },
+        {
+          "name": "parmezan",
+          "quantity": 60,
+          "unit": "g"
+        },
+        {
+          "name": "iaurt grecesc",
+          "quantity": 200,
+          "unit": "g"
+        },
+        {
+          "name": "lămâie",
+          "quantity": 1,
+          "unit": "buc"
+        },
+        {
+          "name": "muștar",
+          "quantity": 15,
+          "unit": "g"
+        },
+        {
+          "name": "ulei",
+          "quantity": 15,
+          "unit": "ml"
+        }
+      ],
+      "pantrySeasonings": [
+        "sare",
+        "piper"
+      ],
+      "instructions": [
+        "Gătește puiul la airfryer 12–16 minute la 190°C.",
+        "Prăjește cuburile de pâine.",
+        "Amestecă iaurtul, muștarul și lămâia.",
+        "Combină cu salata și parmezanul chiar înainte de servire."
+      ],
+      "storage": "Răcește prompt și păstrează la frigider (maximum 4°C); consumă a doua zi. Pentru orez, răcește în maximum o oră și consumă în 24 de ore. Reîncălzește o singură dată, până este fierbinte uniform. Păstrează salata, avocado și dressingul separat."
+    },
+    {
+      "id": "ora-recipe-021",
+      "title": "Salată cu creveți, avocado și ou",
+      "category": "Salată",
+      "servings": 4,
+      "totalMinutes": 25,
+      "ingredients": [
+        {
+          "name": "creveți decorticați",
+          "quantity": 500,
+          "unit": "g"
+        },
+        {
+          "name": "ou",
+          "quantity": 4,
+          "unit": "buc"
+        },
+        {
+          "name": "avocado",
+          "quantity": 2,
+          "unit": "buc"
+        },
+        {
+          "name": "salată verde",
+          "quantity": 250,
+          "unit": "g"
+        },
+        {
+          "name": "roșii",
+          "quantity": 400,
+          "unit": "g"
+        },
+        {
+          "name": "castravete",
+          "quantity": 300,
+          "unit": "g"
+        },
+        {
+          "name": "pâine integrală",
+          "quantity": 200,
+          "unit": "g"
+        },
+        {
+          "name": "lămâie",
+          "quantity": 1,
+          "unit": "buc"
+        },
+        {
+          "name": "ulei",
+          "quantity": 15,
+          "unit": "ml"
+        }
+      ],
+      "pantrySeasonings": [
+        "sare",
+        "piper"
+      ],
+      "instructions": [
+        "Fierbe ouăle tare.",
+        "Gătește creveții până sunt opaci.",
+        "Taie legumele și avocado.",
+        "Combină cu ouăle și creveții, asezonează cu lămâie și ulei.",
+        "Servește cu pâine."
+      ],
+      "storage": "Răcește prompt și păstrează la frigider (maximum 4°C); consumă a doua zi. Pentru orez, răcește în maximum o oră și consumă în 24 de ore. Reîncălzește o singură dată, până este fierbinte uniform. Păstrează salata, avocado și dressingul separat."
+    },
+    {
+      "id": "ora-recipe-022",
+      "title": "Salată cu pui, avocado și ou",
+      "category": "Salată",
+      "servings": 4,
+      "totalMinutes": 25,
+      "ingredients": [
+        {
+          "name": "piept de pui",
+          "quantity": 500,
+          "unit": "g"
+        },
+        {
+          "name": "ou",
+          "quantity": 4,
+          "unit": "buc"
+        },
+        {
+          "name": "avocado",
+          "quantity": 2,
+          "unit": "buc"
+        },
+        {
+          "name": "salată verde",
+          "quantity": 250,
+          "unit": "g"
+        },
+        {
+          "name": "roșii",
+          "quantity": 400,
+          "unit": "g"
+        },
+        {
+          "name": "castravete",
+          "quantity": 300,
+          "unit": "g"
+        },
+        {
+          "name": "pâine integrală",
+          "quantity": 200,
+          "unit": "g"
+        },
+        {
+          "name": "iaurt grecesc",
+          "quantity": 150,
+          "unit": "g"
+        }
+      ],
+      "pantrySeasonings": [
+        "sare",
+        "piper"
+      ],
+      "instructions": [
+        "Fierbe ouăle tare și gătește puiul cuburi la airfryer.",
+        "Taie legumele și avocado.",
+        "Asamblează salata, adaugă iaurt condimentat și servește cu pâine."
+      ],
+      "storage": "Răcește prompt și păstrează la frigider (maximum 4°C); consumă a doua zi. Pentru orez, răcește în maximum o oră și consumă în 24 de ore. Reîncălzește o singură dată, până este fierbinte uniform. Păstrează salata, avocado și dressingul separat."
+    },
+    {
+      "id": "ora-recipe-023",
+      "title": "Salată cu ton, ou și cartofi",
+      "category": "Salată",
+      "servings": 4,
+      "totalMinutes": 30,
+      "ingredients": [
+        {
+          "name": "ton conservă scurs",
+          "quantity": 400,
+          "unit": "g"
+        },
+        {
+          "name": "ou",
+          "quantity": 4,
+          "unit": "buc"
+        },
+        {
+          "name": "cartofi",
+          "quantity": 800,
+          "unit": "g"
+        },
+        {
+          "name": "castravete",
+          "quantity": 300,
+          "unit": "g"
+        },
+        {
+          "name": "roșii",
+          "quantity": 400,
+          "unit": "g"
+        },
+        {
+          "name": "iaurt grecesc",
+          "quantity": 150,
+          "unit": "g"
+        },
+        {
+          "name": "muștar",
+          "quantity": 15,
+          "unit": "g"
+        },
+        {
+          "name": "lămâie",
+          "quantity": 1,
+          "unit": "buc"
+        }
+      ],
+      "pantrySeasonings": [
+        "sare",
+        "piper"
+      ],
+      "instructions": [
+        "Fierbe cartofii cuburi și ouăle tare.",
+        "Lasă să se răcorească.",
+        "Amestecă tonul scurs, legumele, cartofii și ouăle.",
+        "Adaugă dressing de iaurt, muștar și lămâie."
+      ],
+      "storage": "Răcește prompt și păstrează la frigider (maximum 4°C); consumă a doua zi. Pentru orez, răcește în maximum o oră și consumă în 24 de ore. Reîncălzește o singură dată, până este fierbinte uniform. Păstrează salata, avocado și dressingul separat."
+    },
+    {
+      "id": "ora-recipe-024",
+      "title": "Salată de paste cu ton și legume",
+      "category": "Salată",
+      "servings": 4,
+      "totalMinutes": 20,
+      "ingredients": [
+        {
+          "name": "paste",
+          "quantity": 320,
+          "unit": "g"
+        },
+        {
+          "name": "ton conservă scurs",
+          "quantity": 480,
+          "unit": "g"
+        },
+        {
+          "name": "castravete",
+          "quantity": 300,
+          "unit": "g"
+        },
+        {
+          "name": "roșii cherry",
+          "quantity": 400,
+          "unit": "g"
+        },
+        {
+          "name": "ardei gras",
+          "quantity": 200,
+          "unit": "g"
+        },
+        {
+          "name": "iaurt grecesc",
+          "quantity": 200,
+          "unit": "g"
+        },
+        {
+          "name": "lămâie",
+          "quantity": 1,
+          "unit": "buc"
+        }
+      ],
+      "pantrySeasonings": [
+        "sare",
+        "piper"
+      ],
+      "instructions": [
+        "Fierbe pastele și răcorește-le rapid.",
+        "Taie legumele, scurge tonul.",
+        "Amestecă iaurtul cu lămâie și condimente, apoi combină ingredientele."
+      ],
+      "storage": "Răcește prompt și păstrează la frigider (maximum 4°C); consumă a doua zi. Pentru orez, răcește în maximum o oră și consumă în 24 de ore. Reîncălzește o singură dată, până este fierbinte uniform. Păstrează salata, avocado și dressingul separat."
+    },
+    {
+      "id": "ora-recipe-025",
+      "title": "Somon cu cartofi și legume la cuptor",
+      "category": "La cuptor",
+      "servings": 4,
+      "totalMinutes": 35,
+      "ingredients": [
+        {
+          "name": "somon",
+          "quantity": 600,
+          "unit": "g"
+        },
+        {
+          "name": "cartofi",
+          "quantity": 800,
+          "unit": "g"
+        },
+        {
+          "name": "broccoli",
+          "quantity": 400,
+          "unit": "g"
+        },
+        {
+          "name": "morcov",
+          "quantity": 300,
+          "unit": "g"
+        },
+        {
+          "name": "iaurt grecesc",
+          "quantity": 150,
+          "unit": "g"
+        },
+        {
+          "name": "lămâie",
+          "quantity": 1,
+          "unit": "buc"
+        },
+        {
+          "name": "ulei",
+          "quantity": 20,
+          "unit": "ml"
+        }
+      ],
+      "pantrySeasonings": [
+        "sare",
+        "piper"
+      ],
+      "instructions": [
+        "Taie cartofii și morcovul în bucăți mici, coace 20 minute la 210°C.",
+        "Adaugă somonul și broccoli și mai coace 12–15 minute.",
+        "Servește cu iaurt și lămâie."
+      ],
+      "storage": "Răcește prompt și păstrează la frigider (maximum 4°C); consumă a doua zi. Pentru orez, răcește în maximum o oră și consumă în 24 de ore. Reîncălzește o singură dată, până este fierbinte uniform. Păstrează salata, avocado și dressingul separat."
+    },
+    {
+      "id": "ora-recipe-026",
+      "title": "Tocăniță de cartofi cu carne de vită",
+      "category": "Tradițional",
+      "servings": 4,
+      "totalMinutes": 45,
+      "ingredients": [
+        {
+          "name": "vită slabă fragedă",
+          "quantity": 650,
+          "unit": "g"
+        },
+        {
+          "name": "cartofi",
+          "quantity": 900,
+          "unit": "g"
+        },
+        {
+          "name": "ceapă",
+          "quantity": 150,
+          "unit": "g"
+        },
+        {
+          "name": "morcov",
+          "quantity": 200,
+          "unit": "g"
+        },
+        {
+          "name": "ardei gras",
+          "quantity": 200,
+          "unit": "g"
+        },
+        {
+          "name": "passata",
+          "quantity": 300,
+          "unit": "ml"
+        },
+        {
+          "name": "ulei",
+          "quantity": 20,
+          "unit": "ml"
+        }
+      ],
+      "pantrySeasonings": [
+        "sare",
+        "piper"
+      ],
+      "instructions": [
+        "Folosește vită fragedă tăiată cuburi mici, nu carne pentru fierbere lungă.",
+        "Rumenește carnea, adaugă ceapa și legumele.",
+        "Pune cartofii, passata și apă cât să acopere parțial.",
+        "Fierbe 20–25 minute până cartofii și carnea sunt făcute."
+      ],
+      "storage": "Răcește prompt și păstrează la frigider (maximum 4°C); consumă a doua zi. Pentru orez, răcește în maximum o oră și consumă în 24 de ore. Reîncălzește o singură dată, până este fierbinte uniform. Păstrează salata, avocado și dressingul separat."
+    },
+    {
+      "id": "ora-recipe-027",
+      "title": "Ceafă de porc cu cartofi la airfryer și salată",
+      "category": "Tradițional",
+      "servings": 4,
+      "totalMinutes": 40,
+      "ingredients": [
+        {
+          "name": "ceafă de porc",
+          "quantity": 650,
+          "unit": "g"
+        },
+        {
+          "name": "cartofi",
+          "quantity": 850,
+          "unit": "g"
+        },
+        {
+          "name": "varză",
+          "quantity": 400,
+          "unit": "g"
+        },
+        {
+          "name": "morcov",
+          "quantity": 200,
+          "unit": "g"
+        },
+        {
+          "name": "ulei",
+          "quantity": 15,
+          "unit": "ml"
+        }
+      ],
+      "pantrySeasonings": [
+        "sare",
+        "piper",
+        "boia",
+        "oțet"
+      ],
+      "instructions": [
+        "Taie cartofii și amestecă-i cu puțin ulei și boia.",
+        "Gătește cartofii la 190°C 20–25 minute, scuturând coșul.",
+        "Condimentează ceafa și gătește la 190°C până este făcută; lucrează în tranșe dacă este necesar.",
+        "Servește cu salată de varză și morcov."
+      ],
+      "storage": "Răcește prompt, păstrează la frigider și consumă a doua zi. Păstrează salata separat."
+    }
+  ]
+}

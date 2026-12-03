@@ -185,7 +185,7 @@ Decizii (1 dec. 2026): bonurile citite cu AI (propunere verificabilă); fără p
 |---|---|---|
 | My kitchen.: mesaj Milo din date, cost estimat, zile planificate, timp mediu; mesele de azi; meniu săptămânal vertical | ✅ | Micul dejun nu e impus (mesele se aleg în Profil) |
 | Profil alimentar: persoane, mese, excluderi, preferințe, alergii (sensibile, declarate), buget, magazine, timp, aparate, resturi, varietate | ✅ | |
-| Cookbook: grilă cu copertă (fără poză → copertă discretă), căutare, etichete; rețete proprii | ✅ | |
+| Cookbook: listă compactă pe categorii (Traditional, Italian, Fresh Salads, Oven & Gratin, Bowls), căutare, filtre discrete (categorie, proteină, timp, favorite), inimă, ultima dată gătită | ✅ | Fără poze mari; poza apare doar dacă o adaugi |
 | Detaliu: porții ajustabile cu unități coerente, ingrediente cu stoc, pași, durate, cost estimat, notițe, rating | ✅ | Testat |
 | Import din link (date structurate schema.org); fără ingrediente → păstrează linkul și cere completare, nu inventează | ✅ | Instagram/TikTok: doar linkul |
 | Flux „Vineri vreau lasagna”: meniu → lipsurile în Shopping fără dubluri → timp de gătit în Planner → stoc scăzut doar la „Am gătit” | ✅ | Testat cap-coadă |
@@ -193,7 +193,13 @@ Decizii (1 dec. 2026): bonurile citite cu AI (propunere verificabilă); fără p
 | Inventar opțional: din cumpărăturile confirmate, scade la gătit, neconfirmat marcat, editare manuală | ✅ | |
 | Milo: get_kitchen, plan_meal (cu confirmare), create_recipe (cu confirmare); respectă alergiile și excluderile | ✅ | „Propune-mi un meniu” din My kitchen |
 | Substituții editabile | 🟡 | Prin editarea rețetei sau a produsului din listă |
-| Nutriție orientativă | ⏳ | Opțională în spec |
+| Nutriție orientativă | ✅ | Doar dacă rețeta o are; nu e numărător de calorii |
+| Import rețete JSON (fișier, text lipit, „Rețetele Ora (27)” inclus în aplicație), fără dubluri la reimport | ✅ | Testat cu Ora_retete.json |
+| Detaliu: categorie, proteină, timp total, „din cămară”, păstrare și siguranță (pliate), favorit, „Am gătit-o azi” | ✅ | |
+| Meniu: cina implicit 4 porții, devine automat prânzul de a doua zi (dacă e liber); înlocuiește / mută / porții / gătit / scoate se propagă la pereche | ✅ | Testat; se oprește din Profil |
+| Lista din meniu: însumează, sare peste cămară și prânzurile-pereche, pe raioane, „am acasă”, se actualizează când schimbi meniul, bifat/manual rămâne | ✅ | Testat |
+| Shopping: „Copiază lista” | ✅ | Clipboard sau Share |
+| „Ce gătim?”: 3 idei din bibliotecă — evită ce ai gătit recent, alternează stil/proteină/cartofi-orez-paste, 20–45 min, ce ai în casă, favorite; „Alte idei” nu repetă | ✅ | Testat; nimic nu se planifică singur |
 | Share Sheet (Instagram etc.) | ⛔ | Necesită aplicația nativă (etapa 6); acum: lipești linkul |
 
 ## Etapa 5 — Personal wellbeing ✅

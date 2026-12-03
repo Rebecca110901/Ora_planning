@@ -15,6 +15,7 @@ export const DEFAULT_KITCHEN: KitchenProfile = {
   people: 1, meals: ['prânz', 'cină'], exclusions: [], preferences: [], allergies: [], weeklyBudgetMinor: null, stores: [],
   maxCookMinutesWeekday: 45, maxCookMinutesWeekend: 90, appliances: ['plită', 'cuptor'], leftovers: false, varietyDays: 7, inventoryEnabled: false,
   cookTimes: { 'mic dejun': '08:00', 'prânz': '12:30', 'cină': '18:30', gustare: '16:00' },
+  dinnerServings: 4, pairLunch: true, menuGrocery: null,
 };
 
 export function kitchenProfile(p: { kitchen?: KitchenProfile }): KitchenProfile {
@@ -130,7 +131,22 @@ export interface RecipeDraft {
   imageUri?: string | null;
   notes?: string;
   rating?: number | null;
+  category?: Recipe['category'];
+  protein?: string | null;
+  totalMinutes?: number | null;
+  pantry?: string[];
+  storage?: string | null;
+  safety?: string | null;
+  nutrition?: Recipe['nutrition'];
+  favorite?: boolean;
+  externalId?: string | null;
 }
+
+const extras = (d: RecipeDraft) => ({
+  category: d.category ?? null, protein: d.protein?.trim() || null, totalMinutes: d.totalMinutes ?? null,
+  pantry: (d.pantry ?? []).map((x) => x.trim()).filter(Boolean), storage: d.storage?.trim() || null, safety: d.safety?.trim() || null,
+  nutrition: d.nutrition && Object.values(d.nutrition).some((v) => v != null) ? d.nutrition : null,
+});
 
 export function validateRecipe(d: RecipeDraft) {
   if (!d.title.trim()) return 'Scrie numele rețetei.';
@@ -147,6 +163,7 @@ export async function createRecipe(store: Store, d: RecipeDraft, actor: Actor = 
     steps: d.steps.map((s) => s.trim()).filter(Boolean), prepMinutes: d.prepMinutes, cookMinutes: d.cookMinutes, estimatedCostMinor: d.estimatedCostMinor ?? null, currency: 'RON',
     imageUri: d.imageUri ?? null, sourceUrl: d.sourceUrl ?? null, tags: [...new Set((d.tags ?? []).map((t) => t.trim().toLowerCase()).filter(Boolean))], rating: d.rating ?? null, notes: d.notes,
     needsCompletion: !d.ingredients.length || !d.steps.length,
+    ...extras(d), favorite: !!d.favorite, externalId: d.externalId ?? null, lastCookedOn: null,
   };
   await store.commit({ actor, kind: 'recipe.create', description: `Rețetă: ${r.title}`, ops: [{ type: 'put', collection: 'recipes', record: r }] });
   return r;
@@ -161,6 +178,7 @@ export async function updateRecipe(store: Store, r: Recipe, d: RecipeDraft) {
     title: d.title.trim(), servings: d.servings, ingredients, steps, prepMinutes: d.prepMinutes, cookMinutes: d.cookMinutes, estimatedCostMinor: d.estimatedCostMinor ?? null,
     tags: [...new Set((d.tags ?? []).map((t) => t.trim().toLowerCase()).filter(Boolean))], sourceUrl: d.sourceUrl ?? null, imageUri: d.imageUri ?? r.imageUri ?? null, notes: d.notes, rating: d.rating ?? r.rating ?? null,
     needsCompletion: !ingredients.length || !steps.length,
+    ...extras(d),
   } }] });
 }
 
@@ -170,8 +188,8 @@ export async function deleteRecipe(store: Store, r: Recipe) {
   return store.commit({ actor: 'user', kind: 'recipe.delete', description: `Rețetă ștearsă: ${r.title}`, ops });
 }
 
-export function recipeMinutes(r: Pick<Recipe, 'prepMinutes' | 'cookMinutes'>) {
-  return (r.prepMinutes ?? 0) + (r.cookMinutes ?? 0);
+export function recipeMinutes(r: Pick<Recipe, 'prepMinutes' | 'cookMinutes'> & { totalMinutes?: number | null }) {
+  return r.totalMinutes ?? (r.prepMinutes ?? 0) + (r.cookMinutes ?? 0);
 }
 
 export function mealCost(m: Pick<MealPlan, 'servings' | 'recipeId'>, recipes: Recipe[]) {

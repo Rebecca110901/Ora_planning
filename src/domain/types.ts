@@ -88,6 +88,12 @@ export interface KitchenProfile {
   inventoryEnabled: boolean;
   /** ora implicită de gătit pentru cină/prânz, când rezervi timp în planner */
   cookTimes?: Record<string, string>;
+  /** porțiile implicite la cină (cină + prânzul de a doua zi) */
+  dinnerServings?: number;
+  /** cina devine automat prânzul zilei următoare */
+  pairLunch?: boolean;
+  /** lista de cumpărături ținută la zi după meniu */
+  menuGrocery?: { enabled: boolean; from: LocalDate; to: LocalDate; excluded: string[] } | null;
 }
 
 export type ModuleId =
@@ -393,7 +399,23 @@ export interface Recipe extends BaseEntity {
   /** importată fără ingrediente/pași — trebuie completată */
   needsCompletion?: boolean;
   favorite?: boolean;
+  /** Recipe Library */
+  category?: RecipeCategory | null;
+  /** sursa principală de proteine (dedusă din ingrediente sau aleasă) */
+  protein?: string | null;
+  /** timpul total, când rețeta nu împarte pregătirea de gătire */
+  totalMinutes?: number | null;
+  /** condimente de cămară — nu intră în lista de cumpărături */
+  pantry?: string[];
+  storage?: string | null;
+  safety?: string | null;
+  nutrition?: { kcal?: number | null; protein?: number | null; carbs?: number | null; fat?: number | null } | null;
+  lastCookedOn?: LocalDate | null;
+  /** id-ul din fișierul importat — previne dublurile la reimport */
+  externalId?: string | null;
 }
+
+export type RecipeCategory = 'traditional' | 'italian' | 'salad' | 'oven' | 'bowl';
 
 export interface MealPlan extends BaseEntity {
   date: LocalDate;
@@ -403,6 +425,8 @@ export interface MealPlan extends BaseEntity {
   servings: number;
   cookTaskId?: ID | null;
   prepared: boolean;
+  /** prânzul de a doua zi care folosește porțiile gătite la această cină */
+  leftoverOf?: ID | null;
 }
 
 export interface ShoppingList extends BaseEntity {

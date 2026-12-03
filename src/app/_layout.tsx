@@ -63,6 +63,7 @@ function CloudBackup() {
 }
 import { Button, EmptyState } from '@/ui/components';
 import { Logo } from '@/ui/brand';
+import { MenuGrocerySync } from '@/ui/menuUi';
 import { colors } from '@/ui/theme';
 
 SplashScreen.preventAutoHideAsync().catch(() => undefined);
@@ -108,6 +109,7 @@ export default function RootLayout() {
         <PushSync />
         <CloudBackup />
         <WellnessPlannerSync />
+        <MenuGrocerySync />
         <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.surface } }}>
           <Stack.Screen name="(tabs)" />
           <Stack.Screen name="settings" options={{ presentation: 'modal' }} />
