@@ -66,7 +66,7 @@ export function JourneyTab() {
       </View>
       {st.longest ? <Line label="Cea mai lungă carte" value={`${st.longest.title} · ${st.longest.pages} p.`} /> : null}
       {st.favorite ? <Line label="Cartea favorită" value={st.favorite.title} /> : null}
-      {st.finishedWithoutSessions ? <T v="label" style={{ fontSize: 12, marginTop: space.sm }}>{st.finishedWithoutSessions} {st.finishedWithoutSessions === 1 ? 'carte terminată nu are' : 'cărți terminate nu au'} sesiuni înregistrate — paginile lor nu intră în total.</T> : null}
+      {st.finishedWithoutSessions ? <T v="label" style={{ fontSize: 12, marginTop: space.sm }}>{st.finishedWithoutSessions} {st.finishedWithoutSessions === 1 ? 'carte terminată nu are' : 'cărți terminate nu au'} sesiuni înregistrate — paginile lor sunt socotite la data finalizării (fără timp sau zile de lectură).</T> : null}
 
       {kind !== 'month' ? (
         <>

@@ -78,7 +78,10 @@ export function finishedIn(d: ReadingData, p: Period) {
 export function stats(d: ReadingData, p: Period) {
   const finished = finishedIn(d, p);
   const sessions = d.sessions.filter((s) => s.date >= p.from && s.date <= p.to && d.books.some((b) => b.id === s.bookId));
-  const pages = sessions.reduce((n, s) => n + sessionPages(s), 0);
+  // Cărțile terminate fără nicio sesiune (adăugate retroactiv/importate): paginile lor se socotesc
+  // la data finalizării. Nu se inventează zile active sau timp de lectură.
+  const noSessions = finished.filter((b) => b.pages && !d.sessions.some((s) => s.bookId === b.id));
+  const pages = sessions.reduce((n, s) => n + sessionPages(s), 0) + noSessions.reduce((n, b) => n + b.pages!, 0);
   const minutes = sessions.reduce((n, s) => n + (s.minutes ?? 0), 0);
   const days = new Set(sessions.map((s) => s.date));
   const thoughts = d.thoughts.filter((t) => t.date >= p.from && t.date <= p.to);
@@ -89,6 +92,7 @@ export function stats(d: ReadingData, p: Period) {
   const byMonth = new Map<string, { finished: number; pages: number }>();
   for (const b of finished) { const k = b.finishedOn!.slice(0, 7); const v = byMonth.get(k) ?? { finished: 0, pages: 0 }; byMonth.set(k, { ...v, finished: v.finished + 1 }); }
   for (const s of sessions) { const k = s.date.slice(0, 7); const v = byMonth.get(k) ?? { finished: 0, pages: 0 }; byMonth.set(k, { ...v, pages: v.pages + sessionPages(s) }); }
+  for (const b of noSessions) { const k = b.finishedOn!.slice(0, 7); const v = byMonth.get(k) ?? { finished: 0, pages: 0 }; byMonth.set(k, { ...v, pages: v.pages + b.pages! }); }
   const bestMonth = [...byMonth].filter(([, v]) => v.pages > 0).sort((a, b) => b[1].pages - a[1].pages)[0]?.[0] ?? null;
   return {
     finished, finishedCount: finished.length, pages, minutes, activeDays: days.size, thoughts: thoughts.length,
@@ -97,7 +101,7 @@ export function stats(d: ReadingData, p: Period) {
     genres: [...genres].map(([genre, count]) => ({ genre, count })).sort((a, b) => b.count - a.count),
     longest, byMonth, bestMonth,
     favorite: favoriteOf(finished),
-    /** Cărți terminate fără nicio sesiune înregistrată (paginile lor nu intră în total). */
+    /** Cărți terminate fără nicio sesiune (paginile lor sunt socotite la data finalizării). */
     finishedWithoutSessions: finished.filter((b) => !d.sessions.some((s) => s.bookId === b.id)).length,
   };
 }
@@ -131,7 +135,7 @@ export function challengeProgress(d: ReadingData, year: number, today: LocalDate
   const y = yearRecord(d, year);
   const p = { from: `${year}-01-01`, to: `${year}-12-31` };
   const books = finishedIn(d, p).length;
-  const pages = d.sessions.filter((s) => s.date >= p.from && s.date <= p.to).reduce((n, s) => n + sessionPages(s), 0);
+  const pages = stats(d, p).pages;
   const goal = y?.booksGoal ?? null;
   const ty = Number(today.slice(0, 4));
   const monthsLeft = year < ty ? 0 : year > ty ? 12 : 12 - Number(today.slice(5, 7)) + 1;
@@ -237,7 +241,7 @@ export type BookDraft = Omit<Book, keyof import('./types').BaseEntity>;
 export function validateBook(b: BookDraft): string | null {
   if (!b.title.trim()) return 'Titlul e obligatoriu.';
   if (b.pages != null && (!Number.isInteger(b.pages) || b.pages < 1 || b.pages > 20000)) return 'Numărul de pagini trebuie să fie între 1 și 20000.';
-  if (b.rating != null && (!Number.isInteger(b.rating) || b.rating < 1 || b.rating > 5)) return 'Ratingul e de la 1 la 5.';
+  if (b.rating != null && (!Number.isInteger(b.rating * 2) || b.rating < 0.5 || b.rating > 5)) return 'Ratingul e de la ½ la 5 stele (din jumătate în jumătate).';
   if (b.startedOn && b.finishedOn && b.finishedOn < b.startedOn) return 'Data finalizării e înaintea datei de început.';
   if (b.startPage != null && b.pages && b.startPage > b.pages) return 'Pagina de start depășește numărul de pagini.';
   if (b.status === 'finished' && !b.finishedOn) return 'Alege data finalizării (pentru challenge-ul anului potrivit).';
@@ -399,4 +403,75 @@ export const yearPeriod = (y: number): Period => ({ from: `${y}-01-01`, to: `${y
 export function monthPeriod(ym: string): Period {
   const [y, m] = ym.split('-').map(Number);
   return { from: `${ym}-01`, to: addDays(`${m === 12 ? y + 1 : y}-${String(m === 12 ? 1 : m + 1).padStart(2, '0')}-01`, -1) };
+}
+
+/* ---------- Import din JSON ---------- */
+
+/** Cheie de comparare: fără diacritice (ş/ș, ţ/ț), fără spații multiple și semne. */
+export function bookKey(title: string, author?: string | null) {
+  const f = (x: string) => x.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+  return `${f(title)}|${f(author ?? '')}`;
+}
+
+const STATUS_MAP: Record<string, BookStatus> = {
+  read: 'finished', finished: 'finished', done: 'finished', completed: 'finished', citita: 'finished', terminata: 'finished',
+  reading: 'reading', 'currently-reading': 'reading', currently_reading: 'reading', 'in progress': 'reading', current: 'reading',
+  'to-read': 'want', to_read: 'want', tbr: 'want', want: 'want', 'want to read': 'want', 'want-to-read': 'want', planned: 'want',
+  'on hold': 'on_hold', on_hold: 'on_hold', paused: 'on_hold', dnf: 'dnf', 'did not finish': 'dnf', abandoned: 'dnf',
+};
+
+const isDate = (x: unknown): x is string => typeof x === 'string' && /^\d{4}-\d{2}-\d{2}/.test(x);
+const pick = (o: Record<string, unknown>, ...keys: string[]) => { for (const k of keys) if (o[k] != null && o[k] !== '') return o[k]; return null; };
+
+export interface ImportPreview {
+  add: BookDraft[];
+  duplicates: { title: string; author: string | null }[];
+  invalid: number;
+  counts: Record<BookStatus, number>;
+}
+
+/** Transformă un fișier JSON (listă de cărți) în cărți Ora; fără sesiuni inventate. */
+export function previewImport(d: ReadingData, json: unknown, today: LocalDate): ImportPreview {
+  const list = Array.isArray(json) ? json : json && typeof json === 'object' && Array.isArray((json as { books?: unknown }).books) ? (json as { books: unknown[] }).books : null;
+  if (!list) throw new Error('Fișierul nu conține o listă de cărți.');
+  const seen = new Set<string>();
+  const isbns = new Set(d.books.map((b) => b.isbn).filter(Boolean) as string[]);
+  for (const b of d.books) seen.add(bookKey(b.title, b.author));
+  const out: ImportPreview = { add: [], duplicates: [], invalid: 0, counts: { reading: 0, want: 0, finished: 0, on_hold: 0, dnf: 0 } };
+  for (const raw of list) {
+    if (!raw || typeof raw !== 'object') { out.invalid++; continue; }
+    const o = raw as Record<string, unknown>;
+    const title = String(pick(o, 'title', 'Title', 'titlu') ?? '').replace(/\s+/g, ' ').trim();
+    if (!title) { out.invalid++; continue; }
+    const author = String(pick(o, 'author', 'Author', 'autor') ?? '').replace(/\s+/g, ' ').trim() || null;
+    const isbn = String(pick(o, 'isbn', 'ISBN', 'isbn13', 'ISBN13') ?? '').replace(/[^0-9Xx]/g, '') || null;
+    const key = bookKey(title, author);
+    if (seen.has(key) || (isbn && isbns.has(isbn))) { out.duplicates.push({ title, author }); continue; }
+    seen.add(key);
+    if (isbn) isbns.add(isbn);
+    const st = String(pick(o, 'status', 'shelf', 'Exclusive Shelf') ?? '').trim().toLowerCase();
+    let status: BookStatus = STATUS_MAP[st] ?? 'want';
+    const pagesN = Number(pick(o, 'pages', 'pageCount', 'Number of Pages', 'numberOfPages'));
+    const pages = Number.isFinite(pagesN) && pagesN >= 1 ? Math.round(pagesN) : null;
+    const ratingN = Number(pick(o, 'rating', 'My Rating', 'stars'));
+    const rating = Number.isFinite(ratingN) && ratingN > 0 ? Math.min(5, Math.max(0.5, Math.round(ratingN * 2) / 2)) : null;
+    let startedOn = isDate(pick(o, 'dateStarted', 'startedOn', 'started', 'Date Started')) ? String(pick(o, 'dateStarted', 'startedOn', 'started', 'Date Started')).slice(0, 10) : null;
+    let finishedOn = isDate(pick(o, 'dateFinished', 'finishedOn', 'finished', 'Date Read')) ? String(pick(o, 'dateFinished', 'finishedOn', 'finished', 'Date Read')).slice(0, 10) : null;
+    if (status === 'finished' && !finishedOn) finishedOn = startedOn ?? today;
+    if (startedOn && finishedOn && finishedOn < startedOn) startedOn = null;
+    if (status !== 'finished' && status !== 'dnf') finishedOn = null;
+    const cp = Number(pick(o, 'currentPage', 'progress', 'page'));
+    const startPage = status !== 'finished' && Number.isFinite(cp) && cp > 0 ? Math.min(Math.round(cp), pages ?? Math.round(cp)) : null;
+    if (status === 'reading' && !startedOn) startedOn = today;
+    out.add.push({ title, author, pages, status, rating, startedOn, finishedOn, startPage, isbn, favorite: false, toBuy: false });
+    out.counts[status]++;
+  }
+  return out;
+}
+
+export async function importBooks(store: Store, drafts: BookDraft[]) {
+  const ops: import('@/data/store').Op[] = drafts.filter((x) => !validateBook(x)).map((x) => ({ type: 'put' as const, collection: 'books' as const, record: { ...store.base('import'), ...x } as Book }));
+  if (!ops.length) return 0;
+  await store.commit({ actor: 'user', kind: 'reading.import', description: `Import: ${ops.length} ${ops.length === 1 ? 'carte' : 'cărți'}`, ops });
+  return ops.length;
 }

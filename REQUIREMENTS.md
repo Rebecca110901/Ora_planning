@@ -273,7 +273,7 @@ slogan · disponibilitatea numelui · formulele scorurilor și predicțiilor · 
 | Pagina cărții: detalii, progres, sesiuni, idei, rating, impresie; editare/status/ștergere | ✅ | Ștergerea păstrează ideile |
 | Thoughts: 4 tipuri + favorite, carte opțională (autor preluat), pagină, etichete, căutare, filtre, Rediscover | ✅ | |
 | Ideas into action: activitate sau obicei, doar la alegere | ✅ | |
-| Journey: lună/an/tot, statistici, grafice discrete, Reading Calendar cu detaliile zilei, istoric sesiuni | ✅ | Paginile doar din sesiuni; cărțile retroactive nu primesc istoric inventat |
+| Journey: lună/an/tot, statistici, grafice discrete, Reading Calendar cu detaliile zilei, istoric sesiuni | ✅ | Paginile din sesiuni; cărțile terminate fără sesiuni se socotesc la data finalizării (fără zile sau timp inventat) |
 | A year of reading: obiectiv cărți/pagini, cărți planificate, inel subțire, rămase, media lunară, depășire, arhivă pe ani | ✅ | Cartea intră în anul în care a fost terminată (testat) |
 | A year between pages: retrospectivă pe an, carte favorită aleasă manual | ✅ | |
 | Today (carte + Log), Evening Review (notă facultativă, fără dublare), obicei legat, memento opțional | ✅ | Memento-ul nu apare în zilele în care ai citit |
@@ -296,3 +296,4 @@ slogan · disponibilitatea numelui · formulele scorurilor și predicțiilor · 
 | Notificări grupate pe oră, oprite după confirmare; „Remind me later”; memento antrenament | ✅ | Pe iPhone, notificările web nu au butoane: atingerea deschide grupul cu „Mark all as taken”. Pe Android/desktop apar butoanele |
 | Milo: rezumat Movement + Daily Dose în briefing și Evening Review; antrenament ratat → propunere, fără mutare automată; fără recomandări de doze | ✅ | |
 | Today: un singur indicator compact Wellness (Movement / Daily Dose) | ✅ | Ascuns când nu e nimic programat |
+| Import JSON în Library (fișier sau text lipit): status → Finished / Currently reading / Want to read, date, pagini, progres, ISBN, rating cu jumătăți de stea; fără duplicate (titlu+autor fără diacritice sau ISBN) | ✅ | Testat cu fișierul real: 21 terminate + 1 în lectură |

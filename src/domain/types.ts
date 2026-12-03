@@ -804,6 +804,7 @@ export interface Book extends BaseEntity {
   wouldRecommend?: boolean | null;
   wouldReread?: boolean | null;
   impactful?: boolean | null;
+  isbn?: string | null;
 }
 
 export interface ReadingSession extends BaseEntity {

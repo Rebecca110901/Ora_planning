@@ -46,13 +46,25 @@ export function fmtMinutes(m: number) {
 /* ---------- Stele ---------- */
 
 export function Stars({ value, onChange, size = 16 }: { value: number | null | undefined; onChange?: (v: number | null) => void; size?: number }) {
+  const v = value ?? 0;
+  const label = `${String(v).replace('.', ',')} din 5 stele`;
   return (
-    <View style={{ flexDirection: 'row', gap: onChange ? 6 : 2 }} accessibilityRole={onChange ? 'adjustable' : 'text'} accessibilityLabel={`Rating ${value ?? 0} din 5`}>
+    <View style={{ flexDirection: 'row', gap: onChange ? 6 : 2 }} accessibilityRole={onChange ? 'adjustable' : 'text'} accessibilityLabel={`Rating ${label}`}>
       {[1, 2, 3, 4, 5].map((n) => {
-        const on = (value ?? 0) >= n;
-        const icon = <Star size={size} color={on ? READ_ACCENT : colors.divider} fill={on ? READ_ACCENT : 'transparent'} strokeWidth={1.4} />;
+        const full = v >= n, half = !full && v >= n - 0.5;
+        const icon = (
+          <View style={{ width: size, height: size }}>
+            <Star size={size} color={full ? READ_ACCENT : colors.divider} fill={full ? READ_ACCENT : 'transparent'} strokeWidth={1.4} />
+            {half ? (
+              <View style={{ position: 'absolute', left: 0, top: 0, width: size / 2, height: size, overflow: 'hidden' }}>
+                <Star size={size} color={READ_ACCENT} fill={READ_ACCENT} strokeWidth={1.4} />
+              </View>
+            ) : null}
+          </View>
+        );
+        // Atingere: stea întreagă → a doua atingere: jumătate → a treia: șterge.
         return onChange ? (
-          <Pressable key={n} onPress={() => onChange(value === n ? null : n)} accessibilityRole="button" accessibilityLabel={`${n} stele`} style={{ minWidth: 36, minHeight: 40, alignItems: 'center', justifyContent: 'center' }}>{icon}</Pressable>
+          <Pressable key={n} onPress={() => onChange(v === n ? n - 0.5 : v === n - 0.5 ? null : n)} accessibilityRole="button" accessibilityLabel={`${n} stele (atinge din nou pentru ${String(n - 0.5).replace('.', ',')})`} style={{ minWidth: 36, minHeight: 40, alignItems: 'center', justifyContent: 'center' }}>{icon}</Pressable>
         ) : <View key={n}>{icon}</View>;
       })}
     </View>

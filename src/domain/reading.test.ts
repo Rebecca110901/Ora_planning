@@ -4,7 +4,7 @@ import { ensureDefaults } from '@/data/defaults';
 import { Store } from '@/data/store';
 import { createHabit, logFor } from './habits';
 import {
-  bookProgress, challengeProgress, dayDetail, deleteBook, deleteSession, filterThoughts, library, logSession, monthPeriod, parseTags,
+  bookProgress, challengeProgress, dayDetail, deleteBook, deleteSession, filterThoughts, importBooks, library, previewImport, logSession, monthPeriod, parseTags,
   readingData, readingReminderItems, rediscover, saveBook, saveCollection, saveSettings, saveThought, saveYear, setStatus, stats,
   thoughtOfTheDay, toggleFlag, updateSession, upNext, yearInBooks, yearPeriod, type BookDraft,
 } from './reading';
@@ -23,7 +23,7 @@ beforeEach(async () => {
 describe('cărți', () => {
   it('doar titlul e obligatoriu; validări de bun-simț', async () => {
     await expect(saveBook(store, draft({ title: '  ' }))).rejects.toThrow(/Titlul/);
-    await expect(saveBook(store, draft({ rating: 6 }))).rejects.toThrow(/1 la 5/);
+    await expect(saveBook(store, draft({ rating: 6 }))).rejects.toThrow(/5 stele/);
     await expect(saveBook(store, draft({ startedOn: '2026-05-02', finishedOn: '2026-05-01', status: 'finished' }))).rejects.toThrow(/înaintea/);
     await expect(saveBook(store, draft({ status: 'finished' }))).rejects.toThrow(/data finalizării/);
     const id = await saveBook(store, draft({ title: ' Stoner ', author: 'John Williams' }));
@@ -159,7 +159,7 @@ describe('Journey și challenge', () => {
     await logSession(store, d(), book(id), { mode: 'page', value: 25, date: '2026-12-02', minutes: 20 });
     await saveThought(store, d(), { text: 'O idee', type: 'idea', date: '2026-12-02', tags: [] });
     const s = stats(d(), yearPeriod(2026));
-    expect(s).toMatchObject({ finishedCount: 1, pages: 25, minutes: 20, activeDays: 1, thoughts: 1, avgRating: 4, finishedWithoutSessions: 1 });
+    expect(s).toMatchObject({ finishedCount: 1, pages: 525, minutes: 20, activeDays: 1, thoughts: 1, avgRating: 4, finishedWithoutSessions: 1 });
     expect(s.genres).toEqual([{ genre: 'Roman', count: 1 }]);
     expect(s.longest?.title).toBe('Retro');
     const day = dayDetail(d(), '2026-12-02');
@@ -187,5 +187,38 @@ describe('Journey și challenge', () => {
     await logSession(store, d(), book(id), { mode: 'pages', value: 5, date: '2026-12-02' });
     expect(readingReminderItems(d(), ['2026-12-02', '2026-12-03']).map((x) => x.date)).toEqual(['2026-12-03']);
     expect(readingReminderItems(d(), ['2026-12-03'])[0].body).not.toMatch(/trebuie|ratat/);
+  });
+});
+
+describe('import JSON', () => {
+  const sample = [
+    { title: 'Arta de a dărui timp', author: 'Veronique Aïache', pages: 137, currentPage: 137, status: 'read', rating: 3.5, dateStarted: '2026-10-27', dateFinished: '2026-10-31', isbn: '9786068977928' },
+    { title: 'Glasul pădurii', author: 'Liz    Moore', pages: 576, currentPage: 576, status: 'read', rating: 4.0, dateStarted: '2026-03-16', dateFinished: '2026-03-16', isbn: null },
+    { title: 'Invitaţie la vals', author: 'Mihail Drumeş', pages: 284, currentPage: 284, status: 'read', rating: 5.0, dateStarted: '2026-05-26', dateFinished: '2026-06-07', isbn: null },
+    { title: 'Marfil', author: 'Mercedes Ron', pages: 416, currentPage: 0, status: 'reading', rating: null, dateStarted: '2026-11-01', dateFinished: null, isbn: '9786303058078' },
+    { title: 'Marfil', author: 'Mercedes  Ron', status: 'reading' },
+    { author: 'Fără titlu' },
+  ];
+
+  it('mapează statusurile, păstrează jumătățile de stea, evită duplicatele, nu inventează sesiuni', async () => {
+    await saveBook(store, draft({ title: 'Invitație la vals', author: 'Mihail Drumeș', status: 'want' }));
+    const p = previewImport(d(), sample, '2026-12-03');
+    expect(p.counts).toMatchObject({ finished: 2, reading: 1, want: 0 });
+    expect(p.duplicates.map((x) => x.title)).toEqual(['Invitaţie la vals', 'Marfil']);
+    expect(p.invalid).toBe(1);
+    expect(await importBooks(store, p.add)).toBe(3);
+    const arta = store.all('books').find((b) => b.title === 'Arta de a dărui timp')!;
+    expect(arta).toMatchObject({ rating: 3.5, status: 'finished', startedOn: '2026-10-27', finishedOn: '2026-10-31', pages: 137, isbn: '9786068977928', source: 'import' });
+    expect(store.all('books').find((b) => b.title === 'Glasul pădurii')!.author).toBe('Liz Moore');
+    const marfil = store.all('books').find((b) => b.title === 'Marfil')!;
+    expect(marfil).toMatchObject({ status: 'reading', startedOn: '2026-11-01', finishedOn: null, startPage: null });
+    expect(store.all('readingSessions')).toHaveLength(0);
+    const st = stats(d(), yearPeriod(2026));
+    expect(st).toMatchObject({ finishedCount: 2, pages: 713, activeDays: 0, minutes: 0, avgRating: 3.8 });
+    expect(challengeProgress(d(), 2026, '2026-12-03').books).toBe(2);
+    // al doilea import al aceluiași fișier nu adaugă nimic
+    expect(previewImport(d(), sample, '2026-12-03').add).toHaveLength(0);
+    await expect(saveBook(store, draft({ title: 'X', rating: 4.3 }))).rejects.toThrow(/jumătate/);
+    expect(() => previewImport(d(), { foo: 1 }, '2026-12-03')).toThrow(/listă/);
   });
 });

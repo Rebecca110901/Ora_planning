@@ -8,6 +8,7 @@ import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useProfile, useStore } from '@/data/StoreProvider';
 import {
+  importBooks, previewImport, type ImportPreview,
   bookProgress, deleteCollection, deleteThought, filterThoughts, genres, library, rediscover, saveCollection, stats, STATUS_LABEL,
   thoughtOfTheDay, THOUGHT_LABEL, toggleThoughtFavorite, upNext, yearPeriod, type LibraryFilter, type LibrarySort,
 } from '@/domain/reading';
@@ -20,6 +21,7 @@ import { BackButton, BottomSheet, Chip, Chips, Field, Input, kitStyles, Progress
 import { JourneyTab } from '@/ui/readingJourney';
 import { BookForm, BookTitle, fmtInt, LogProgressSheet, READ_ACCENT, Stars, ThoughtItem, ThoughtSheet, useReadingData } from '@/ui/readingUi';
 import { useTaskSheet } from '@/ui/TaskSheet';
+import { pickFile } from '@/ui/attachments';
 import { colors, fonts, hairline, lining, space } from '@/ui/theme';
 
 type TabId = 'reading' | 'library' | 'thoughts' | 'journey';
@@ -139,6 +141,7 @@ function LibraryTab() {
   const [add, setAdd] = useState(false);
   const [coll, setColl] = useState<BookCollection | 'new' | null>(null);
   const [showOpts, setShowOpts] = useState(false);
+  const [importing, setImporting] = useState(false);
   const list = library(d, filter, { q, genre, sort });
   const gs = genres(d);
   const activeColl = typeof filter === 'object' ? d.collections.find((c) => c.id === filter.collection) : null;
@@ -188,13 +191,70 @@ function LibraryTab() {
           </View>
         ) : null}
       </View>
-      <Pressable onPress={() => setAdd(true)} accessibilityRole="button" style={[s.link, { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: space.lg }]}>
-        <Plus size={16} color={colors.ink} strokeWidth={1.5} /><T v="body">Adaugă o carte</T>
-      </Pressable>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.xl, marginTop: space.lg }}>
+        <Pressable onPress={() => setAdd(true)} accessibilityRole="button" style={[s.link, { flexDirection: 'row', alignItems: 'center', gap: 6 }]}>
+          <Plus size={16} color={colors.ink} strokeWidth={1.5} /><T v="body">Adaugă o carte</T>
+        </Pressable>
+        <Pressable onPress={() => setImporting(true)} accessibilityRole="button" style={s.link}><T v="label" style={s.linkText}>Importă cărți</T></Pressable>
+      </View>
+      {importing ? <ImportSheet onClose={() => setImporting(false)} /> : null}
 
       {add ? <BookForm initialStatus={typeof filter === 'string' && ['reading', 'want', 'finished', 'on_hold', 'dnf'].includes(filter) ? (filter as Book['status']) : 'want'} onClose={() => setAdd(false)} /> : null}
       {coll ? <CollectionSheet coll={coll === 'new' ? null : coll} books={d.books} onClose={() => setColl(null)} onSave={(name, ids) => saveCollection(store, name, ids, coll === 'new' ? undefined : coll.id)} /> : null}
     </View>
+  );
+}
+
+function ImportSheet({ onClose }: { onClose: () => void }) {
+  const store = useStore();
+  const profile = useProfile();
+  const d = useReadingData();
+  const today = toLocalDate(new Date(), profile.timezone);
+  const [text, setText] = useState('');
+  const [prev, setPrev] = useState<ImportPreview | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+  const [done, setDone] = useState<number | null>(null);
+  const read = (raw: string) => {
+    setErr(null); setPrev(null);
+    try { setPrev(previewImport(d, JSON.parse(raw), today)); } catch (e) { setErr(e instanceof SyntaxError ? 'Fișierul nu e un JSON valid.' : (e as Error).message); }
+  };
+  const choose = async () => {
+    try {
+      const f = await pickFile('application/json,.json,text/plain');
+      if (!f) return;
+      const b64 = f.dataUrl.split(',')[1] ?? '';
+      const bin = atob(b64);
+      const bytes = Uint8Array.from(bin, (c) => c.charCodeAt(0));
+      read(new TextDecoder('utf-8').decode(bytes));
+    } catch (e) { setErr((e as Error).message); }
+  };
+  if (done != null) {
+    return (
+      <BottomSheet title="Import gata" onClose={onClose} footer={<Button label="Închide" onPress={onClose} />}>
+        <T style={{ fontFamily: fonts.serif, fontSize: 22, color: colors.ink }}>{done} {done === 1 ? 'carte adăugată' : 'cărți adăugate'} în bibliotecă.</T>
+        <T v="label" style={{ marginTop: space.sm }}>Journey și A year of reading s-au actualizat după datele de finalizare.</T>
+      </BottomSheet>
+    );
+  }
+  return (
+    <BottomSheet title="Importă cărți" onClose={onClose} footer={prev?.add.length ? <Button label={`Importă ${prev.add.length} ${prev.add.length === 1 ? 'carte' : 'cărți'}`} onPress={async () => { try { setDone(await importBooks(store, prev.add)); } catch (e) { setErr((e as Error).message); } }} /> : undefined}>
+      <T v="label">Alege un fișier JSON cu cărțile tale (titlu, autor, pagini, status, rating, date). Cărțile deja existente nu se dublează.</T>
+      <View style={{ alignSelf: 'flex-start', marginTop: space.md }}><Button label="Alege fișierul" variant="ghost" onPress={choose} /></View>
+      <Field label="Sau lipește conținutul"><Input value={text} onChangeText={(v) => { setText(v); if (v.trim().startsWith('[') || v.trim().startsWith('{')) read(v); }} multiline placeholder='[ { "title": … } ]' style={{ minHeight: 90, fontSize: 13 }} autoCapitalize="none" /></Field>
+      {err ? <T v="label" style={{ color: colors.warning, marginTop: space.sm }}>{err}</T> : null}
+      {prev ? (
+        <View style={{ marginTop: space.lg }}>
+          <T v="meta">Ce se adaugă</T>
+          {(['finished', 'reading', 'want', 'on_hold', 'dnf'] as const).filter((k) => prev.counts[k]).map((k) => (
+            <T key={k} v="body" style={{ marginTop: 4 }}>{STATUS_LABEL[k]}: {prev.counts[k]}</T>
+          ))}
+          {prev.duplicates.length ? <T v="label" style={{ marginTop: space.sm }}>Sărite (există deja): {prev.duplicates.map((x) => x.title).join(', ')}</T> : null}
+          {prev.invalid ? <T v="label" style={{ marginTop: 4 }}>{prev.invalid} intrări fără titlu, ignorate.</T> : null}
+          {!prev.add.length ? <T v="label" style={{ marginTop: space.sm }}>Nimic nou de adăugat.</T> : null}
+          <T v="label" style={{ fontSize: 12, marginTop: space.sm }}>Nu se inventează sesiuni: progresul cărților începute se păstrează ca pagina la care ai ajuns, iar paginile cărților terminate se socotesc la data finalizării.</T>
+        </View>
+      ) : null}
+    </BottomSheet>
   );
 }
 
