@@ -17,10 +17,38 @@ import { UpdateBanner } from '@/ui/UpdateBanner';
 import { usePushSync } from '@/data/usePushSync';
 import { requestPersistentStorage, startCloudBackup } from '@/data/backup';
 import { ensureDefaults } from '@/data/defaults';
+import { movementData, syncPlanner } from '@/domain/movement';
+import { toLocalDate } from '@/domain/time';
 import { useStore } from '@/data/StoreProvider';
 
 function PushSync() {
   usePushSync();
+  return null;
+}
+
+/** Antrenamentele alese pentru planner rămân sincronizate (fără duplicate), inclusiv la schimbarea zilei. */
+function WellnessPlannerSync() {
+  const store = useStore();
+  useEffect(() => {
+    let t: ReturnType<typeof setTimeout> | null = null;
+    let running = false;
+    const run = async () => {
+      if (running) return;
+      running = true;
+      try {
+        const profile = store.all('profile')[0];
+        if (!profile) return;
+        const d = movementData((k) => store.all(k));
+        if (!d.settings?.plan.some((p) => p.showInPlanner) && !store.all('tasks').some((x) => x.workoutKey && !x.deletedAt)) return;
+        await syncPlanner(store, d, toLocalDate(new Date(), profile.timezone), profile.timezone);
+      } catch { /* se reîncearcă la următoarea schimbare */ } finally { running = false; }
+    };
+    const schedule = () => { if (t) clearTimeout(t); t = setTimeout(run, 1500); };
+    void run();
+    const unsub = store.subscribe((ch) => { if (ch.has('wellnessSettings') || ch.has('planOverrides') || ch.has('workoutRoutines')) schedule(); });
+    const daily = setInterval(run, 30 * 60 * 1000);
+    return () => { unsub(); clearInterval(daily); if (t) clearTimeout(t); };
+  }, [store]);
   return null;
 }
 
@@ -79,6 +107,7 @@ export default function RootLayout() {
         <TaskSheetProvider>
         <PushSync />
         <CloudBackup />
+        <WellnessPlannerSync />
         <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.surface } }}>
           <Stack.Screen name="(tabs)" />
           <Stack.Screen name="settings" options={{ presentation: 'modal' }} />
@@ -104,6 +133,9 @@ export default function RootLayout() {
           <Stack.Screen name="report" />
           <Stack.Screen name="skin/index" />
           <Stack.Screen name="skin/product/[id]" />
+          <Stack.Screen name="wellness/index" />
+          <Stack.Screen name="wellness/workout" options={{ gestureEnabled: false }} />
+          <Stack.Screen name="wellness/history" />
           <Stack.Screen name="reading/index" />
           <Stack.Screen name="reading/book/[id]" />
           <Stack.Screen name="reading/year/[year]" />

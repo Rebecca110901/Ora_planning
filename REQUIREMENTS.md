@@ -278,3 +278,21 @@ slogan · disponibilitatea numelui · formulele scorurilor și predicțiilor · 
 | A year between pages: retrospectivă pe an, carte favorită aleasă manual | ✅ | |
 | Today (carte + Log), Evening Review (notă facultativă, fără dublare), obicei legat, memento opțional | ✅ | Memento-ul nu apare în zilele în care ai citit |
 | Căutare globală: cărți și însemnări | ✅ | |
+
+## Wellness (modul nou) ✅
+| Cerință | Status | Note |
+|---|---|---|
+| O singură secțiune „Wellness. — Feel good, at your own pace.” cu segmented control Movement / Daily Dose | ✅ | Fără pagină intermediară; Skin Ritual și Reading Room neatinse |
+| Movement: calendar săptămânal (planificat / făcut / azi / odihnă), Today's Movement + Start workout, mesaj fără antrenament, Weekly Goal, 3 accesări | ✅ | |
+| My Routines: denumire, tip, durată, exerciții (serii, repetări, greutate, pauză, observații), reordonare, duplicare, arhivare | ✅ | Fără rutine predefinite |
+| Training Plan: rutină pe zi, săptămânal; mutare/omitere doar pentru o dată; apare în planner doar dacă aleg | ✅ | Activități reale în planner cu cheie unică → fără duplicate (testat) |
+| Active Workout: valori precompletate din ultima sesiune, ajustare rapidă, bife pe serii, odihnă automată opțională, serie în plus, omite/înlocuiește/reordonează/adaugă, pauză/reluare, salvare automată | ✅ | Rezistă la reîncărcare (testat) |
+| Finish workout salvează sesiunea fără a modifica rutina; rezumat cu durată, exerciții, serii, recorduri, observație opțională | ✅ | „You showed up for yourself today.” |
+| Log activity în câteva secunde (8 tipuri, dată, durată opțională) | ✅ | |
+| Workout History: calendar, istoric, număr pe săptămâni/luni, evoluția fiecărui exercițiu, recorduri, durate | ✅ | Graficele doar aici |
+| Daily Dose: data, calendar (sage / bej / gri / neutru), progres, grupat Morning/Midday/Evening/Before bed, bifă dintr-o atingere | ✅ | „Your daily ritual is complete.” |
+| Manage supplements: doză + unitate, momente și ore (mai multe pe zi), frecvență, zile, instrucțiuni, motiv, început/final cură, notificări, stoc | ✅ | Pauză, reluare, arhivare fără pierderea istoricului |
+| Smart Inventory: scădere o singură dată, revenire la anulare, Restock, zile rămase, alertă discretă | ✅ | Testat |
+| Notificări grupate pe oră, oprite după confirmare; „Remind me later”; memento antrenament | ✅ | Pe iPhone, notificările web nu au butoane: atingerea deschide grupul cu „Mark all as taken”. Pe Android/desktop apar butoanele |
+| Milo: rezumat Movement + Daily Dose în briefing și Evening Review; antrenament ratat → propunere, fără mutare automată; fără recomandări de doze | ✅ | |
+| Today: un singur indicator compact Wellness (Movement / Daily Dose) | ✅ | Ascuns când nu e nimic programat |

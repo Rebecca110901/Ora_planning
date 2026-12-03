@@ -2,7 +2,7 @@
  * My Life — listă editorială grupată, cu rezumat din date reale (nu grid de dashboard-uri).
  */
 import { router } from 'expo-router';
-import { BookMarked, BookOpen, Flower2, Sparkles, FolderOpen, Inbox, Search, ShoppingBag, Sprout, Target, UtensilsCrossed, Wallet } from 'lucide-react-native';
+import { Activity, BookMarked, BookOpen, Flower2, Sparkles, FolderOpen, Inbox, Search, ShoppingBag, Sprout, Target, UtensilsCrossed, Wallet } from 'lucide-react-native';
 import { Pressable, View } from 'react-native';
 import { useCollection, useProfile } from '@/data/StoreProvider';
 import { GROUP_TITLES, MODULES, type ModuleInfo } from '@/domain/modules';
@@ -18,11 +18,11 @@ import { useSkinData } from '@/ui/skinUi';
 
 const ICON: Record<ModuleId, React.ComponentType<{ size: number; color: string; strokeWidth: number }>> = {
   projects: FolderOpen, goals: Target, finance: Wallet, kitchen: UtensilsCrossed, shopping: ShoppingBag,
-  habits: Sprout, skin: Sparkles, reading: BookMarked, cycle: Flower2, notes: BookOpen, inbox: Inbox,
+  habits: Sprout, wellness: Activity, skin: Sparkles, reading: BookMarked, cycle: Flower2, notes: BookOpen, inbox: Inbox,
 };
 
 /** Modulele construite au ecran propriu; celelalte încă afișează pagina „în curând”. */
-const ROUTES: Partial<Record<ModuleId, '/projects' | '/goals' | '/habits' | '/notes' | '/inbox' | '/finance' | '/shopping' | '/kitchen' | '/cycle' | '/skin' | '/reading'>> = { skin: '/skin', reading: '/reading', projects: '/projects', goals: '/goals', habits: '/habits', notes: '/notes', inbox: '/inbox', finance: '/finance', shopping: '/shopping', kitchen: '/kitchen', cycle: '/cycle' };
+const ROUTES: Partial<Record<ModuleId, '/projects' | '/goals' | '/habits' | '/notes' | '/inbox' | '/finance' | '/shopping' | '/kitchen' | '/cycle' | '/skin' | '/reading' | '/wellness'>> = { skin: '/skin', reading: '/reading', wellness: '/wellness', projects: '/projects', goals: '/goals', habits: '/habits', notes: '/notes', inbox: '/inbox', finance: '/finance', shopping: '/shopping', kitchen: '/kitchen', cycle: '/cycle' };
 
 export default function LifeScreen() {
   const profile = useProfile();
@@ -43,6 +43,7 @@ export default function LifeScreen() {
   const books = useCollection('books').filter((b) => !b.deletedAt);
   const nowReading = books.filter((b) => b.status === 'reading');
   const live: Partial<Record<ModuleId, string>> = {
+    wellness: 'Movement și Daily Dose',
     reading: nowReading.length ? `Citești ${nowReading.map((b) => `„${b.title}”`).slice(0, 2).join(', ')}` : books.length ? `${books.length} ${books.length === 1 ? 'carte' : 'cărți'} în bibliotecă` : 'Lecturi, idei și challenge-ul anual',
     skin: skinToday ? `${skinToday.resolved.theme} · ${skinToday.completeSlots} din 2 rutine azi` : 'Rutina ta de dimineață și de seară',
     kitchen: todayMeals.length ? `Azi: ${todayMeals.map((m) => m.title).join(', ')}` : recipesN ? `${recipesN} ${recipesN === 1 ? 'rețetă' : 'rețete'} · nimic planificat azi` : 'Adaugă primele rețete',
@@ -63,6 +64,7 @@ export default function LifeScreen() {
     habits: useCollection('habits').filter((h) => !h.archived).length,
     skin: 0,
     reading: 0,
+    wellness: 0,
     cycle: 0, // nu afișăm date sensibile în rezumate
     notes: useCollection('notes').filter((n) => !n.archived).length,
     inbox: useCollection('inbox').filter((i) => i.status === 'open').length,

@@ -91,6 +91,7 @@ export interface KitchenProfile {
 }
 
 export type ModuleId =
+  | 'wellness'
   | 'skin'
   | 'reading'
   | 'projects'
@@ -179,6 +180,8 @@ export interface Task extends BaseEntity {
   virtual?: boolean;
   /** Blocul unei rutine (pașii se deschid la atingere). */
   routineId?: ID | null;
+  /** Antrenament din Wellness afișat în planner (`${date}:${entryId}`). */
+  workoutKey?: string | null;
 }
 
 export interface ScheduleBlock extends BaseEntity {
@@ -844,6 +847,124 @@ export interface ReadingSettings extends BaseEntity {
   habitId?: ID | null;
 }
 
+
+/* ---------- Wellness ---------- */
+
+export type MovementType = 'strength' | 'pilates' | 'cardio' | 'stretching' | 'yoga' | 'walking' | 'running' | 'cycling' | 'other';
+
+export interface ExerciseTemplate {
+  id: ID;
+  name: string;
+  sets: number;
+  reps?: number | null;
+  /** kg; null = fără greutate */
+  weight?: number | null;
+  restSec?: number | null;
+  notes?: string | null;
+}
+
+export interface WorkoutRoutine extends BaseEntity {
+  name: string;
+  type: MovementType;
+  estMinutes?: number | null;
+  exercises: ExerciseTemplate[];
+  notes?: string | null;
+  archived?: boolean;
+}
+
+export interface PlanEntry {
+  id: ID;
+  /** weekday(): 0 = duminică … 6 = sâmbătă */
+  weekday: number;
+  routineId: ID;
+  time?: LocalTime | null;
+  showInPlanner: boolean;
+}
+
+/** Schimbare doar pentru o dată: sărit, mutat sau adăugat. */
+export interface PlanOverride extends BaseEntity {
+  date: LocalDate;
+  type: 'skip' | 'add';
+  /** pentru skip: intrarea din plan; pentru add: intrarea mutată (dacă e o mutare) */
+  entryId?: ID | null;
+  routineId?: ID | null;
+  time?: LocalTime | null;
+  movedFrom?: LocalDate | null;
+}
+
+export interface SetLog { id: ID; reps?: number | null; weight?: number | null; done: boolean; doneAt?: Instant | null }
+
+export interface ExerciseLog {
+  id: ID;
+  name: string;
+  /** numele normalizat — leagă istoricul aceluiași exercițiu între rutine */
+  key: string;
+  sets: SetLog[];
+  skipped?: boolean;
+  restSec?: number | null;
+}
+
+export interface Workout extends BaseEntity {
+  kind: 'workout' | 'activity';
+  type: MovementType;
+  name: string;
+  date: LocalDate;
+  routineId?: ID | null;
+  /** `${date}:${entryId}` — antrenamentul din plan pe care îl realizează */
+  planKey?: string | null;
+  status: 'active' | 'paused' | 'done';
+  startedAt?: Instant | null;
+  endedAt?: Instant | null;
+  pausedAt?: Instant | null;
+  pausedMs?: number;
+  /** pentru activități rapide (sau durata finală a unui antrenament) */
+  minutes?: number | null;
+  exercises: ExerciseLog[];
+  restUntil?: Instant | null;
+  notes?: string | null;
+}
+
+export type DoseMoment = 'morning' | 'midday' | 'evening' | 'bed';
+
+export interface DoseSlot { id: ID; moment: DoseMoment; time: LocalTime }
+
+export interface Supplement extends BaseEntity {
+  name: string;
+  brand?: string | null;
+  dose: number;
+  doseUnit: string;
+  slots: DoseSlot[];
+  frequency: { kind: 'daily' } | { kind: 'weekdays'; days: number[] } | { kind: 'every_n'; n: number };
+  instructions?: string | null;
+  reason?: string | null;
+  startDate: LocalDate;
+  endDate?: LocalDate | null;
+  notify: boolean;
+  stock?: { enabled: boolean; qty: number; unit: string; perDose: number; threshold: number } | null;
+  status: 'active' | 'archived';
+  pauses: { from: LocalDate; to: LocalDate | null }[];
+}
+
+export interface DoseLog extends BaseEntity {
+  date: LocalDate;
+  supplementId: ID;
+  slotId: ID;
+  status: 'taken' | 'skipped';
+  at: Instant;
+  /** cât s-a scăzut din stoc la confirmare (se adaugă înapoi la anulare) */
+  stockDeducted: number;
+}
+
+export interface WellnessSettings extends BaseEntity {
+  plan: PlanEntry[];
+  weeklyGoal?: number | null;
+  autoRest: boolean;
+  defaultRestSec: number;
+  workoutReminder?: LocalTime | null;
+  /** „Remind me later” pentru un grup de suplimente */
+  doseSnoozes: { date: LocalDate; time: LocalTime; until: Instant }[];
+}
+
 export interface Collections {
   profile: UserProfile;
   permissions: Permissions;
@@ -895,6 +1016,12 @@ export interface Collections {
   bookCollections: BookCollection;
   readingYears: ReadingYear;
   readingSettings: ReadingSettings;
+  workoutRoutines: WorkoutRoutine;
+  planOverrides: PlanOverride;
+  workouts: Workout;
+  supplements: Supplement;
+  doseLogs: DoseLog;
+  wellnessSettings: WellnessSettings;
 }
 
 export type CollectionName = keyof Collections;

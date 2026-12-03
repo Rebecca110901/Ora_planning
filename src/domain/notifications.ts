@@ -43,7 +43,7 @@ export function planNotifications(opts: {
   now: Date;
   days?: number;
   /** Remindere suplimentare (obiceiuri, rutine, facturi), deja filtrate (nu includ ce e realizat/plătit/pe pauză). */
-  extraReminders?: { key: string; date: LocalDate; time: LocalTime; title: string; body: string; url: string }[];
+  extraReminders?: { key: string; date: LocalDate; time: LocalTime; fireAt?: string; title: string; body: string; url: string; ignoreQuiet?: boolean }[];
 }): PlannedNotification[] {
   const { tasks, categories, rituals, permissions, profile, now } = opts;
   const tz = profile.timezone;
@@ -61,6 +61,7 @@ export function planNotifications(opts: {
   /* ----- Activități ----- */
   for (const t of tasks) {
     if (t.deletedAt || INACTIVE.includes(t.status) || !t.start || !t.end) continue;
+    if (t.workoutKey) continue; // memento-ul vine din Wellness (fără dubluri)
     const s = Date.parse(t.start);
     const e = Date.parse(t.end);
     const when = `${toLocalTime(t.start, tz)}–${toLocalTime(t.end, tz)}`;
@@ -160,7 +161,7 @@ export function planNotifications(opts: {
   }
 
   for (const r of opts.extraReminders ?? []) {
-    push({ key: r.key, fireAt: localToInstant(r.date, r.time, tz).toISOString(), title: r.title, body: r.body, url: r.url, kind: 'reminder' });
+    push({ key: r.key, fireAt: r.fireAt ?? localToInstant(r.date, r.time, tz).toISOString(), title: r.title, body: r.body, url: r.url, kind: 'reminder' }, !r.ignoreQuiet);
   }
 
   // deduplicare după cheie, ordonat cronologic

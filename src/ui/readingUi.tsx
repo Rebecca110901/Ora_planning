@@ -77,14 +77,14 @@ export function ThinRing({ fraction, size = 168, children }: { fraction: number 
 
 /* ---------- Mini-grafic cu bare ---------- */
 
-export function MiniBars({ data, height = 72, format = (n: number) => String(n) }: { data: { label: string; value: number }[]; height?: number; format?: (n: number) => string }) {
+export function MiniBars({ data, height = 72, format = (n: number) => String(n), color = READ_ACCENT }: { data: { label: string; value: number }[]; height?: number; format?: (n: number) => string; color?: string }) {
   const max = Math.max(1, ...data.map((x) => x.value));
   return (
     <View accessible accessibilityLabel={data.map((x) => `${x.label}: ${format(x.value)}`).join(', ')}>
       <View style={{ flexDirection: 'row', alignItems: 'flex-end', height, gap: 3 }}>
         {data.map((x, i) => (
           <View key={i} style={{ flex: 1, alignItems: 'center', justifyContent: 'flex-end', height }}>
-            <View style={{ width: '62%', height: x.value ? Math.max(2, (x.value / max) * height) : 1, backgroundColor: x.value ? READ_ACCENT : colors.divider, borderRadius: 1 }} />
+            <View style={{ width: '62%', height: x.value ? Math.max(2, (x.value / max) * height) : 1, backgroundColor: x.value ? color : colors.divider, borderRadius: 1 }} />
           </View>
         ))}
       </View>

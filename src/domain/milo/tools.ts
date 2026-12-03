@@ -5,6 +5,8 @@
  */
 import { skinData, skinSummaryLine } from '../skin';
 import { readingData, readingSummaryLine } from '../reading';
+import { doseData, doseSummaryLine } from '../dose';
+import { movementData, movementSummaryLine } from '../movement';
 import type { Store } from '@/data/store';
 import { createRecurrence, describeRule, occurrenceTask } from '../recurrence';
 import {
@@ -1225,6 +1227,10 @@ function plansContext(store: Store, profile: UserProfile, now: Date): string {
   if (store.all('permissions')[0]?.aiAccess.skin !== false) {
     const line = skinSummaryLine(skinData((k) => store.all(k)), toLocalDate(now, tz));
     if (line) out.push(line);
+  }
+  if (store.all('permissions')[0]?.aiAccess.wellness !== false) {
+    const day = toLocalDate(now, tz);
+    for (const line of [movementSummaryLine(movementData((k) => store.all(k)), day), doseSummaryLine(doseData((k) => store.all(k)), day)]) if (line) out.push(line);
   }
   if (store.all('permissions')[0]?.aiAccess.reading !== false) {
     const line = readingSummaryLine(readingData((k) => store.all(k)), toLocalDate(now, tz));

@@ -10,20 +10,27 @@ self.addEventListener('push', (event) => {
     data = { title: 'Ora', body: event.data ? event.data.text() : '' };
   }
   const title = data.title || 'Ora';
+  const url = data.url || '/';
+  // Suplimente: acțiuni rapide acolo unde browserul le afișează (Android, desktop). Pe iPhone,
+  // atingerea deschide Daily Dose cu grupul pregătit pentru confirmare.
+  const dose = url.indexOf('/wellness?tab=dose') === 0;
   event.waitUntil(
     self.registration.showNotification(title, {
       body: data.body || '',
       tag: data.tag || undefined,
       icon: '/icon-192.png',
       badge: '/icon-192.png',
-      data: { url: data.url || '/' },
+      data: { url },
+      actions: dose ? [{ action: 'taken', title: 'Mark as taken' }, { action: 'later', title: 'Remind me later' }] : [],
     }),
   );
 });
 
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
-  const url = (event.notification.data && event.notification.data.url) || '/';
+  let url = (event.notification.data && event.notification.data.url) || '/';
+  if (event.action === 'taken') url += '&confirm=1';
+  if (event.action === 'later') url += '&snooze=1';
   event.waitUntil(
     self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((list) => {
       for (const c of list) {
