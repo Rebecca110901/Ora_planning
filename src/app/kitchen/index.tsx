@@ -58,7 +58,11 @@ function Menu({ onTab }: { onTab: (t: Tab) => void }) {
   const [open, setOpen] = useState<MealPlan | null>(null);
   const days = Array.from({ length: 7 }, (_, i) => addDays(weekStart, i));
   const week = weekMeals(meals, days[0], days[6]);
-  const todays = weekMeals(meals, today, today);
+  const MEAL_ORDER = ['mic dejun', 'prânz', 'cină', 'gustare'];
+  const slotRank = (x: string) => { const i = MEAL_ORDER.indexOf(x); return i < 0 ? MEAL_ORDER.length : i; };
+  const todays = weekMeals(meals, today, today).sort((a, b) => slotRank(a.meal) - slotRank(b.meal));
+  // la micul dejun și gustare nu urmărim „gătit / negătit”
+  const cooks = (m: MealPlan) => m.meal !== 'mic dejun' && m.meal !== 'gustare';
   const R = (m: MealPlan) => (m.recipeId ? recipes.find((r) => r.id === m.recipeId) : undefined);
   const costs = week.map((m) => mealCost(m, recipes)).filter((x): x is number => x != null);
   const times = week.map((m) => R(m)).filter((r): r is Recipe => !!r && recipeMinutes(r) > 0).map(recipeMinutes);
@@ -93,10 +97,10 @@ function Menu({ onTab }: { onTab: (t: Tab) => void }) {
               <T v="meta">{m.meal}{m.leftoverOf ? ' · din cina de ieri' : ''}</T>
               <Pressable onPress={() => setOpen(m)} accessibilityRole="button" accessibilityHint="Opțiuni pentru masă"><T v="itemTitle">{m.title}</T></Pressable>
               <T v="label" style={{ fontSize: 13 }}>
-                {portions(m.servings)}{r && recipeMinutes(r) ? ` · ${recipeMinutes(r)} min` : ''}{st ? ` · ${st.filter((x) => x.status === 'have').length}/${st.length} ingrediente în casă` : ''}{m.prepared ? ' · gătit' : ''}
+                {portions(m.servings)}{r && recipeMinutes(r) ? ` · ${recipeMinutes(r)} min` : ''}{st ? ` · ${st.filter((x) => x.status === 'have').length}/${st.length} ingrediente în casă` : ''}{cooks(m) && m.prepared ? ' · gătit' : ''}
               </T>
               <View style={[kitStyles.actions, { marginTop: space.sm }]}>
-                <Button label={m.prepared ? 'Negătit' : 'Am gătit'} variant={m.prepared ? 'ghost' : 'primary'} onPress={() => run(() => markPrepared(store, m, !m.prepared), m.prepared ? 'Redeschis.' : k.inventoryEnabled ? 'Poftă bună! Stocul a fost actualizat.' : 'Poftă bună!')} />
+                {cooks(m) ? <Button label={m.prepared ? 'Negătit' : 'Am gătit'} variant={m.prepared ? 'ghost' : 'primary'} onPress={() => run(() => markPrepared(store, m, !m.prepared), m.prepared ? 'Redeschis.' : k.inventoryEnabled ? 'Poftă bună! Stocul a fost actualizat.' : 'Poftă bună!')} /> : null}
                 {r ? <Button label="Rețeta" variant="ghost" onPress={() => router.push({ pathname: '/kitchen/[id]', params: { id: r.id, servings: String(m.servings) } })} /> : null}
                 <Button label="Schimbă" variant="ghost" onPress={() => setOpen(m)} />
               </View>
@@ -136,7 +140,7 @@ function Menu({ onTab }: { onTab: (t: Tab) => void }) {
                 <View key={m.id} style={styles.slot}>
                   <T v="label" style={{ width: 70, fontSize: 12 }}>{slot}</T>
                   <Pressable style={{ flex: 1 }} onPress={() => setOpen(m)} accessibilityRole="button" accessibilityHint="Înlocuiește, mută, porții, gătit">
-                    <T v="body" style={m.prepared ? { color: colors.muted } : undefined}>{m.title}{m.prepared ? ' ✓' : ''}</T>
+                    <T v="body" style={cooks(m) && m.prepared ? { color: colors.muted } : undefined}>{m.title}{cooks(m) && m.prepared ? ' ✓' : ''}</T>
                     <T v="label" style={{ fontSize: 12, color: m.leftoverOf ? colors.sage : colors.muted }}>{m.leftoverOf ? `din cina de ieri · ${portions(m.servings)}` : `${portions(m.servings)}${r && recipeMinutes(r) ? ` · ${recipeMinutes(r)} min` : ''}${m.cookTaskId ? ' · în Planner' : ''}`}</T>
                   </Pressable>
                   <Pressable onPress={() => run(() => removeWithPair(store, m), 'Scos din meniu.')} accessibilityRole="button" accessibilityLabel={`Scoate ${m.title}`} style={kitStyles.iconBtn}><Trash2 size={15} color={colors.muted} strokeWidth={1.5} /></Pressable>
