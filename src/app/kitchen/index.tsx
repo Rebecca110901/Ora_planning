@@ -8,7 +8,7 @@ import { Pressable, StyleSheet, Switch, View } from 'react-native';
 import { useCollection, useProfile, useStore } from '@/data/StoreProvider';
 import { fmtMoney, parseAmount } from '@/domain/finance';
 import {
-  ingredientStatus, kitchenProfile, markPrepared, portions, mealCost, recipeMinutes, removeInventoryItem, saveKitchenProfile, scaleIngredients,
+  ingredientStatus, kitchenProfile, portions, mealCost, recipeMinutes, removeInventoryItem, saveKitchenProfile, scaleIngredients,
   setInventoryItem, upsertInventory, weekMeals,
 } from '@/domain/kitchen';
 import { activeLists, fmtQty, toggleItem } from '@/domain/shopping';
@@ -20,7 +20,7 @@ import { MiloAvatar } from '@/ui/brand';
 import { Button, EditorialHeader, EmptyState, Screen, StatusNote, T } from '@/ui/components';
 import { longDate, startOfWeek, weekdayName } from '@/ui/format';
 import { BackButton, Chip, Chips, Field, Input, kitStyles, ProgressBar, Stat, Stepper, Tabs } from '@/ui/kit';
-import { ImportSheet, PlanMealSheet, RecipeForm, RecipeImage, useKitchenRun } from '@/ui/kitchenUi';
+import { ImportSheet, PlanMealSheet, RecipeForm, useKitchenRun } from '@/ui/kitchenUi';
 import { MealSheet, MenuGrocerySheet, RecipeImportSheet, WhatToCook } from '@/ui/menuUi';
 import { colors, fonts, hairline, radius, space } from '@/ui/theme';
 
@@ -86,33 +86,6 @@ function Menu({ onTab }: { onTab: (t: Tab) => void }) {
       </View>
       {costs.length && costs.length < week.length ? <T v="label" style={{ fontSize: 12 }}>Costul include doar rețetele cu cost estimat.</T> : null}
 
-      <T v="meta" style={{ marginTop: space.xl, marginBottom: space.sm }}>Azi</T>
-      {todays.length ? todays.map((m) => {
-        const r = R(m);
-        const st = r && k.inventoryEnabled ? ingredientStatus(scaleIngredients(r, m.servings), inventory, true) : null;
-        return (
-          <View key={m.id} style={styles.todayCard}>
-            {r?.imageUri ? <Pressable onPress={() => router.push({ pathname: '/kitchen/[id]', params: { id: r.id, servings: String(m.servings) } })}><RecipeImage r={r} height={120} /></Pressable> : null}
-            <View style={{ padding: space.md }}>
-              <T v="meta">{m.meal}{m.leftoverOf ? ' · din cina de ieri' : ''}</T>
-              <Pressable onPress={() => setOpen(m)} accessibilityRole="button" accessibilityHint="Opțiuni pentru masă"><T v="itemTitle">{m.title}</T></Pressable>
-              <T v="label" style={{ fontSize: 13 }}>
-                {portions(m.servings)}{r && recipeMinutes(r) ? ` · ${recipeMinutes(r)} min` : ''}{st ? ` · ${st.filter((x) => x.status === 'have').length}/${st.length} ingrediente în casă` : ''}{cooks(m) && m.prepared ? ' · gătit' : ''}
-              </T>
-              <View style={[kitStyles.actions, { marginTop: space.sm }]}>
-                {cooks(m) ? <Button label={m.prepared ? 'Negătit' : 'Am gătit'} variant={m.prepared ? 'ghost' : 'primary'} onPress={() => run(() => markPrepared(store, m, !m.prepared), m.prepared ? 'Redeschis.' : k.inventoryEnabled ? 'Poftă bună! Stocul a fost actualizat.' : 'Poftă bună!')} /> : null}
-                {r ? <Button label="Rețeta" variant="ghost" onPress={() => router.push({ pathname: '/kitchen/[id]', params: { id: r.id, servings: String(m.servings) } })} /> : null}
-                <Button label="Schimbă" variant="ghost" onPress={() => setOpen(m)} />
-              </View>
-            </View>
-          </View>
-        );
-      }) : (
-        <Pressable onPress={() => setPlan({ date: today, meal: k.meals[k.meals.length - 1] ?? 'cină' })} style={kitStyles.row} accessibilityRole="button">
-          <T v="label" style={{ flex: 1 }}>Nimic planificat azi.</T>
-          <T v="label" style={{ color: colors.ink }}>+ Planifică</T>
-        </Pressable>
-      )}
       <WhatToCook date={today} />
 
       <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: space.xl }}>

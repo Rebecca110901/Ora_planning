@@ -184,7 +184,7 @@ export function MealSheet({ meal: m, onClose }: { meal: MealPlan; onClose: () =>
       ) : null}
       <View style={[kitStyles.actions, { marginTop: space.lg }]}>
         {r ? <Button label="Rețeta" variant="ghost" onPress={() => { onClose(); router.push({ pathname: '/kitchen/[id]', params: { id: r.id, servings: String(m.servings) } }); }} /> : null}
-        <Button label={m.prepared ? 'Negătit' : 'Am gătit'} variant={m.prepared ? 'ghost' : 'primary'} onPress={async () => { if (await run(() => markPrepared(store, m, !m.prepared), m.prepared ? 'Redeschis.' : 'Poftă bună!')) onClose(); }} />
+        {m.meal !== 'mic dejun' && m.meal !== 'gustare' ? <Button label={m.prepared ? 'Negătit' : 'Am gătit'} variant={m.prepared ? 'ghost' : 'primary'} onPress={async () => { if (await run(() => markPrepared(store, m, !m.prepared), m.prepared ? 'Redeschis.' : 'Poftă bună!')) onClose(); }} /> : null}
         {!m.leftoverOf ? <Button label="Înlocuiește" variant="ghost" onPress={() => setMode('replace')} /> : null}
         <Button label="Mută" variant="ghost" onPress={() => setMode('move')} />
         <Button label="Scoate" variant="danger" onPress={async () => { if (await run(() => removeWithPair(store, m), 'Scos din meniu.')) onClose(); }} />
