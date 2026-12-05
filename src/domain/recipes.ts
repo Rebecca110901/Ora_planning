@@ -9,13 +9,15 @@ import { createRecipe, recipeMinutes, type RecipeDraft } from './kitchen';
 import { addDays } from './time';
 import type { InventoryItem, LocalDate, MealPlan, Recipe, RecipeCategory } from './types';
 
-export const CATEGORY_LABEL: Record<RecipeCategory, string> = { traditional: 'Traditional', italian: 'Italian', salad: 'Fresh Salads', oven: 'Oven & Gratin', bowl: 'Bowls' };
+export const CATEGORY_LABEL: Record<RecipeCategory, string> = {
+  breakfast: 'Breakfast', traditional: 'Traditional', italian: 'Italian', oven: 'Oven & Gratin', bowl: 'Bowls', salad: 'Fresh Salads', modern: 'Quick & Modern', snack: 'Snacks',
+};
 export const CATEGORIES = Object.keys(CATEGORY_LABEL) as RecipeCategory[];
 
 const fold = (x: string) => x.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 
 const CATEGORY_IN: [RegExp, RecipeCategory][] = [
-  [/tradi/, 'traditional'], [/ital/, 'italian'], [/salat|salad/, 'salad'], [/cuptor|gratin|oven/, 'oven'], [/bowl/, 'bowl'],
+  [/mic dejun|breakfast/, 'breakfast'], [/gustar|snack/, 'snack'], [/tradi/, 'traditional'], [/ital/, 'italian'], [/salat|salad/, 'salad'], [/cuptor|gratin|oven/, 'oven'], [/bowl/, 'bowl'], [/modern|rapid|quick/, 'modern'],
 ];
 export function mapCategory(raw?: string | null): RecipeCategory | null {
   if (!raw) return null;
@@ -118,7 +120,7 @@ export function previewRecipeImport(existing: Recipe[], json: unknown): RecipeIm
       id: newId(), name: String(i?.name ?? i?.item ?? '').trim(), quantity: Number.isFinite(Number(i?.quantity)) && i?.quantity != null ? Number(i.quantity) : null, unit: typeof i?.unit === 'string' && i.unit ? i.unit : null,
     })).filter((i) => i.name) : [];
     const steps = Array.isArray(o.instructions) ? (o.instructions as unknown[]).map(String) : Array.isArray(o.steps) ? (o.steps as unknown[]).map(String) : [];
-    const category = mapCategory(typeof o.category === 'string' ? o.category : null);
+    const category = mapCategory(typeof o.category === 'string' ? o.category : null) ?? (o.meal_type === 'mic_dejun' ? 'breakfast' : o.meal_type === 'gustare' ? 'snack' : null);
     const n = (o.nutrition ?? o.nutrition_per_serving_estimate) as Record<string, unknown> | undefined;
     const meal = typeof o.meal_type === 'string' ? MEAL_TAG[o.meal_type] ?? null : null;
     const tags = [...(meal ? [meal] : []), ...(Array.isArray(o.tags) ? (o.tags as unknown[]).map(String) : [])];

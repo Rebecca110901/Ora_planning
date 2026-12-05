@@ -4,7 +4,7 @@
 import { router } from 'expo-router';
 import { Check, ChevronLeft, ChevronRight, Heart, SlidersHorizontal, Trash2 } from 'lucide-react-native';
 import { useState } from 'react';
-import { Pressable, StyleSheet, Switch, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Switch, View } from 'react-native';
 import { useCollection, useProfile, useStore } from '@/data/StoreProvider';
 import { fmtMoney, parseAmount } from '@/domain/finance';
 import {
@@ -158,7 +158,8 @@ function Cookbook() {
   const [jsonImp, setJsonImp] = useState(false);
   const list = filterRecipes(recipes, { q, category, protein, maxMinutes, favorites });
   const proteins = PROTEINS.filter((p) => recipes.some((r) => detectProtein(r) === p));
-  const active = [category, protein, maxMinutes, favorites || null].filter(Boolean).length;
+  const active = [protein, maxMinutes, favorites || null].filter(Boolean).length;
+  const presentCats = CATEGORIES.filter((c) => recipes.some((r) => r.category === c));
   const groups: { key: string; label: string; items: Recipe[] }[] = [
     ...CATEGORIES.map((c) => ({ key: c, label: CATEGORY_LABEL[c], items: list.filter((r) => r.category === c) })),
     { key: 'none', label: 'Alte rețete', items: list.filter((r) => !r.category) },
@@ -178,15 +179,20 @@ function Cookbook() {
           </Pressable>
         </View>
       ) : null}
+      {presentCats.length > 1 ? (
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: space.sm, flexGrow: 0 }} contentContainerStyle={{ gap: space.xs }}>
+            <Chip small label="Toate" selected={!category} onPress={() => setCategory(null)} />
+            {presentCats.map((c) => <Chip key={c} small label={`${CATEGORY_LABEL[c]} · ${recipes.filter((r) => r.category === c).length}`} selected={category === c} onPress={() => setCategory(category === c ? null : c)} />)}
+        </ScrollView>
+      ) : null}
       {filters ? (
         <View style={{ gap: space.sm, marginTop: space.sm }}>
-          <Chips>{CATEGORIES.map((c) => <Chip key={c} small label={CATEGORY_LABEL[c]} selected={category === c} onPress={() => setCategory(category === c ? null : c)} />)}</Chips>
           {proteins.length > 1 ? <Chips>{proteins.map((p) => <Chip key={p} small label={p} selected={protein === p} onPress={() => setProtein(protein === p ? null : p)} />)}</Chips> : null}
           <Chips>
             {TIME_FILTERS.map((t) => <Chip key={t} small label={`≤ ${t} min`} selected={maxMinutes === t} onPress={() => setMaxMinutes(maxMinutes === t ? null : t)} />)}
             <Chip small label="♥ favorite" selected={favorites} onPress={() => setFavorites(!favorites)} />
           </Chips>
-          {active ? <Pressable onPress={() => { setCategory(null); setProtein(null); setMaxMinutes(null); setFavorites(false); }} style={{ minHeight: 36, justifyContent: 'center' }} accessibilityRole="button"><T v="label" style={{ color: colors.ink }}>Fără filtre</T></Pressable> : null}
+          {active ? <Pressable onPress={() => { setProtein(null); setMaxMinutes(null); setFavorites(false); }} style={{ minHeight: 36, justifyContent: 'center' }} accessibilityRole="button"><T v="label" style={{ color: colors.ink }}>Fără filtre</T></Pressable> : null}
         </View>
       ) : null}
       {!recipes.length ? <EmptyState title="Cookbook-ul e gol." body="Adaugă rețetele tale, importă un fișier sau rețetele Ora (Importă)." /> : null}

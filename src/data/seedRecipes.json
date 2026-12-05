@@ -1574,7 +1574,8 @@
         "meal-prep",
         "protein"
       ],
-      "notes": "Pregătește seara; nu necesită gătire."
+      "notes": "Pregătește seara; nu necesită gătire.",
+      "category": "Mic dejun"
     },
     {
       "id": "ora-b02",
@@ -1620,7 +1621,8 @@
         "birou",
         "sărat"
       ],
-      "notes": "Fierbe 2 ouă simultan pentru alt mic dejun."
+      "notes": "Fierbe 2 ouă simultan pentru alt mic dejun.",
+      "category": "Mic dejun"
     },
     {
       "id": "ora-b03",
@@ -1665,7 +1667,8 @@
         "birou",
         "fără gătire"
       ],
-      "notes": "Păstrează granola separat pentru crocant."
+      "notes": "Păstrează granola separat pentru crocant.",
+      "category": "Mic dejun"
     },
     {
       "id": "ora-b04",
@@ -1717,7 +1720,8 @@
         "sărat",
         "5-minute"
       ],
-      "notes": "Legumele uscate bine împiedică înmuierea lipiei."
+      "notes": "Legumele uscate bine împiedică înmuierea lipiei.",
+      "category": "Mic dejun"
     },
     {
       "id": "ora-b05",
@@ -1763,7 +1767,8 @@
         "birou",
         "fără gătire"
       ],
-      "notes": "Pregătește seara într-un borcan cu capac."
+      "notes": "Pregătește seara într-un borcan cu capac.",
+      "category": "Mic dejun"
     },
     {
       "id": "ora-b06",
@@ -1808,7 +1813,8 @@
         "birou",
         "fără gătire"
       ],
-      "notes": "Taie mărul dimineața sau stropește-l cu puțină lămâie."
+      "notes": "Taie mărul dimineața sau stropește-l cu puțină lămâie.",
+      "category": "Mic dejun"
     },
     {
       "id": "ora-b07",
@@ -1866,7 +1872,8 @@
         "meal-prep",
         "sărat"
       ],
-      "notes": "Coace duminică; păstrează cel mult 2 zile la rece."
+      "notes": "Coace duminică; păstrează cel mult 2 zile la rece.",
+      "category": "Mic dejun"
     },
     {
       "id": "ora-l01",
@@ -2127,7 +2134,8 @@
         "caserolă",
         "meal-prep"
       ],
-      "notes": "Fă chifteluțe în plus pentru o altă masă cu garnitură diferită."
+      "notes": "Fă chifteluțe în plus pentru o altă masă cu garnitură diferită.",
+      "category": "Modern"
     },
     {
       "id": "ora-l05",
@@ -2310,7 +2318,8 @@
         "modern",
         "rapid"
       ],
-      "notes": "Poți pregăti puiul în același timp cu cel pentru bowl."
+      "notes": "Poți pregăti puiul în același timp cu cel pentru bowl.",
+      "category": "Modern"
     },
     {
       "id": "ora-d03",
@@ -2428,7 +2437,8 @@
         "pește",
         "airfryer"
       ],
-      "notes": "Poți înlocui somonul cu păstrăv dacă bugetul este strâns."
+      "notes": "Poți înlocui somonul cu păstrăv dacă bugetul este strâns.",
+      "category": "Modern"
     },
     {
       "id": "ora-d05",
@@ -2666,7 +2676,8 @@
         "birou",
         "proteine"
       ],
-      "notes": "Coace seara; ține skyrul separat la rece."
+      "notes": "Coace seara; ține skyrul separat la rece.",
+      "category": "Mic dejun"
     },
     {
       "id": "ora-b09",
@@ -2712,7 +2723,8 @@
         "birou",
         "sărat"
       ],
-      "notes": "Fierbe oul de seara."
+      "notes": "Fierbe oul de seara.",
+      "category": "Mic dejun"
     },
     {
       "id": "ora-b10",
@@ -2762,7 +2774,8 @@
         "birou",
         "fără-gătire"
       ],
-      "notes": "Pregătește borcanul de seara."
+      "notes": "Pregătește borcanul de seara.",
+      "category": "Mic dejun"
     },
     {
       "id": "ora-b11",
@@ -2812,7 +2825,8 @@
         "birou",
         "sărat"
       ],
-      "notes": "Nu folosi ca rețetă zilnică; alternează sursele de proteină."
+      "notes": "Nu folosi ca rețetă zilnică; alternează sursele de proteină.",
+      "category": "Mic dejun"
     },
     {
       "id": "ora-b12",
@@ -2867,7 +2881,8 @@
         "birou",
         "meal-prep"
       ],
-      "notes": "Borcan la frigider peste noapte."
+      "notes": "Borcan la frigider peste noapte.",
+      "category": "Mic dejun"
     },
     {
       "id": "ora-b13",
@@ -2912,7 +2927,8 @@
         "birou",
         "5-minute"
       ],
-      "notes": "Se asamblează seara sau dimineața."
+      "notes": "Se asamblează seara sau dimineața.",
+      "category": "Mic dejun"
     },
     {
       "id": "ora-b14",
@@ -2962,7 +2978,8 @@
         "birou",
         "fără-coacere"
       ],
-      "notes": "Păstrează biscuiții separat dacă vrei să rămână crocanți."
+      "notes": "Păstrează biscuiții separat dacă vrei să rămână crocanți.",
+      "category": "Mic dejun"
     },
     {
       "id": "ora-b15",
@@ -3012,7 +3029,8 @@
         "birou",
         "sărat"
       ],
-      "notes": "Crema se poate pregăti seara. Nu conține năut."
+      "notes": "Crema se poate pregăti seara. Nu conține năut.",
+      "category": "Mic dejun"
     },
     {
       "id": "ora-b16",
@@ -3061,7 +3079,8 @@
         "birou",
         "sărat"
       ],
-      "notes": "Prepară seara și reîncălzește bine la birou."
+      "notes": "Prepară seara și reîncălzește bine la birou.",
+      "category": "Mic dejun"
     },
     {
       "id": "ora-b17",
@@ -3105,7 +3124,8 @@
         "birou",
         "rapid"
       ],
-      "notes": "Feliază para dimineața pentru prospețime."
+      "notes": "Feliază para dimineața pentru prospețime.",
+      "category": "Mic dejun"
     },
     {
       "id": "ora-l08",
@@ -3347,7 +3367,8 @@
         "caserolă",
         "modern"
       ],
-      "notes": "Păstrează orezul răcit rapid separat; consumă în 24 h sau congelează."
+      "notes": "Păstrează orezul răcit rapid separat; consumă în 24 h sau congelează.",
+      "category": "Modern"
     },
     {
       "id": "ora-l12",
@@ -3699,7 +3720,8 @@
         "caserolă",
         "pește"
       ],
-      "notes": "Reîncălzește peștele bine; consumă în 1–2 zile."
+      "notes": "Reîncălzește peștele bine; consumă în 1–2 zile.",
+      "category": "Modern"
     },
     {
       "id": "ora-d08",
@@ -3809,7 +3831,8 @@
         "cină",
         "wrap"
       ],
-      "notes": "Umplutura poate fi făcută cu o zi înainte."
+      "notes": "Umplutura poate fi făcută cu o zi înainte.",
+      "category": "Modern"
     },
     {
       "id": "ora-d10",
@@ -4034,7 +4057,8 @@
         "cină",
         "airfryer"
       ],
-      "notes": "Ține sosul și salata separat până la servire."
+      "notes": "Ține sosul și salata separat până la servire.",
+      "category": "Modern"
     },
     {
       "id": "ora-d14",
@@ -4089,7 +4113,8 @@
         "cină",
         "rapid"
       ],
-      "notes": "Merge și rece dacă este păstrată la frigider."
+      "notes": "Merge și rece dacă este păstrată la frigider.",
+      "category": "Modern"
     },
     {
       "id": "ora-d15",

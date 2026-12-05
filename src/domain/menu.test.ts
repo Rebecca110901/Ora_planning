@@ -26,11 +26,11 @@ const live = () => store.all('mealPlans').filter((m) => !m.deletedAt);
 const menuItems = () => store.all('shoppingItems').filter((i) => !i.deletedAt);
 
 describe('biblioteca de rețete', () => {
-  it('importă cele 76 de rețete pe 5 categorii, fără dubluri la reimport', async () => {
+  it('importă cele 76 de rețete pe 7 categorii, fără dubluri la reimport', async () => {
     const p = await seed();
     expect(p.drafts).toHaveLength(76);
     expect(p.invalid).toBe(0);
-    expect(Object.keys(p.byCategory).sort()).toEqual(['Bowls', 'Fresh Salads', 'Fără categorie', 'Italian', 'Oven & Gratin', 'Traditional']);
+    expect(Object.keys(p.byCategory).sort()).toEqual(['Bowls', 'Breakfast', 'Fresh Salads', 'Italian', 'Oven & Gratin', 'Quick & Modern', 'Traditional']);
     const r = byTitle('Ardei umpluți');
     expect(r).toMatchObject({ category: 'traditional', servings: 4, totalMinutes: 45, pantry: ['sare', 'piper'], externalId: 'ora-recipe-001' });
     expect(r.ingredients[0]).toMatchObject({ name: 'ardei gras', quantity: 800, unit: 'g' });
@@ -42,6 +42,7 @@ describe('biblioteca de rețete', () => {
     const b = byTitle('Overnight oats');
     expect(b).toMatchObject({ servings: 1, totalMinutes: 5, externalId: 'ora-b01', nutrition: { kcal: 310, protein: 24, carbs: 39, fat: 6 } });
     expect(b.tags).toContain('mic dejun');
+    expect(b.category).toBe('breakfast');
     expect(b.notes).toContain('seara');
   });
 
@@ -186,5 +187,19 @@ describe('mic dejun și gustare în meniu', () => {
     const s = suggest(recipes(), [], { date: '2026-12-07', maxMinutes: 120 }, 100);
     expect(s.length).toBeGreaterThan(0);
     expect(s.some((x) => x.recipe.tags.includes('mic dejun'))).toBe(false);
+  });
+});
+
+describe('categorii noi în Cookbook', () => {
+  it('rețetele de mic dejun importate fără categorie primesc «breakfast», cele moderne «modern»', async () => {
+    const p = await seed();
+    expect(p.drafts.length).toBe(76);
+    const ids = recipes().filter((r) => r.category === 'breakfast' || r.category === 'modern').map((r) => r.id);
+    // simulăm rețete importate înainte de categoriile noi
+    for (const id of ids) await store.commit({ actor: 'user', kind: 'test', description: 't', ops: [{ type: 'patch', collection: 'recipes', id, changes: { category: null } }] });
+    await ensureDefaults(store);
+    expect(byTitle('Overnight oats').category).toBe('breakfast');
+    expect(byTitle('Quesadilla').category).toBe('modern');
+    expect(recipes().filter((r) => !r.category)).toHaveLength(0);
   });
 });

@@ -115,6 +115,12 @@ async function ensureDefaultsInner(store: Store) {
       const meals = [...order.filter((m) => m === 'mic dejun' || m === 'gustare' || pkMeals.includes(m)), ...pkMeals.filter((m) => !order.includes(m))];
       await store.commit({ actor: 'system', kind: 'migrate.kitchen', description: 'Meniu: mic dejun și gustare', ops: [{ type: 'patch', collection: 'profile', id: pk.id, changes: { kitchen: { ...kitchenProfile(pk), meals } } }], idempotencyKey: 'migrate.kitchen.meals.breakfast-snack' });
     }
+    // Cookbook: micul dejun și preparatele moderne primesc categorie (rețetele importate înainte de categoriile noi).
+    const MODERN_IDS = ['ora-l04',  'ora-d01',  'ora-d04',  'ora-l11',  'ora-l17',  'ora-d09',  'ora-d13',  'ora-d14'];
+    const uncategorized = store.all('recipes').filter((r) => !r.deletedAt && !r.category && ((r.tags ?? []).includes('mic dejun') || (r.externalId && MODERN_IDS.includes(r.externalId))));
+    if (uncategorized.length) {
+      await store.commit({ actor: 'system', kind: 'migrate.recipes', description: 'Cookbook: categorii noi', ops: uncategorized.map((r) => ({ type: 'patch' as const, collection: 'recipes' as const, id: r.id, changes: { category: (r.tags ?? []).includes('mic dejun') ? 'breakfast' as const : 'modern' as const } })), idempotencyKey: 'migrate.recipes.categories.v2' });
+    }
     // Skin Ritual: modul nou, adăugat după My habits în ordinea existentă.
     const prof = store.all('profile')[0];
     if (prof && !prof.moduleOrder.includes('skin')) {

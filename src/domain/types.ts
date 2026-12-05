@@ -415,7 +415,7 @@ export interface Recipe extends BaseEntity {
   externalId?: string | null;
 }
 
-export type RecipeCategory = 'traditional' | 'italian' | 'salad' | 'oven' | 'bowl';
+export type RecipeCategory = 'breakfast' | 'traditional' | 'italian' | 'oven' | 'bowl' | 'salad' | 'modern' | 'snack';
 
 export interface MealPlan extends BaseEntity {
   date: LocalDate;
