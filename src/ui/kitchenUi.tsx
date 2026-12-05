@@ -173,7 +173,8 @@ export function PlanMealSheet({ date: date0, meal: meal0, recipe: recipe0, onClo
   const [meal, setMeal] = useState(meal0 ?? k.meals[k.meals.length - 1] ?? 'cină');
   const [recipeId, setRecipeId] = useState<string | null>(recipe0?.id ?? null);
   const [title, setTitle] = useState('');
-  const defServ = (m: string) => (m === DINNER ? k.dinnerServings ?? 4 : k.leftovers ? k.people * 2 : k.people);
+  // micul dejun și gustarea: o porție (le pregătești pentru tine); restul după profil
+  const defServ = (m: string) => (m === DINNER ? k.dinnerServings ?? 4 : m === 'mic dejun' || m === 'gustare' ? 1 : k.leftovers ? k.people * 2 : k.people);
   const [servings, setServings] = useState(defServ(meal0 ?? k.meals[k.meals.length - 1] ?? DINNER));
   const [touched, setTouched] = useState(false);
   const [addMissing, setAddMissing] = useState(true);
@@ -196,7 +197,7 @@ export function PlanMealSheet({ date: date0, meal: meal0, recipe: recipe0, onClo
       <Field label="Ziua"><DateField value={date} onChange={(v) => setDate(v ?? today)} label="Ziua mesei" defaultDate={today} emptyLabel="Azi" /></Field>
       <Field label="Masa"><Chips>{['mic dejun', 'prânz', 'cină', 'gustare'].map((m) => <Chip key={m} small label={m} selected={meal === m} onPress={() => { setMeal(m); if (!touched) setServings(defServ(m)); }} />)}</Chips></Field>
       <Field label="Rețeta">
-        <RecipePicker value={recipeId} onChange={setRecipeId} recipes={recipes} />
+        <RecipePicker key={meal} value={recipeId} onChange={setRecipeId} recipes={recipes} meal={meal} />
         {!recipeId ? <View style={{ marginTop: space.sm }}><Input value={title} onChangeText={setTitle} placeholder="…sau scrie ce mănânci (ex. Resturi, În oraș)" maxLength={80} accessibilityLabel="Masa fără rețetă" /></View> : null}
         {tooSoon ? <T v="label" style={{ fontSize: 12, marginTop: 4, color: colors.warning }}>Ai avut-o pe {longDate(recent!)} — preferința ta e varietate la {k.varietyDays} zile.</T> : null}
       </Field>

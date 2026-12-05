@@ -163,3 +163,28 @@ describe('Ce gătim?', () => {
     expect(lastCooked(a, live())).toBe('2026-12-02');
   });
 });
+
+describe('mic dejun și gustare în meniu', () => {
+  it('profilul nou are toate cele patru mese', () => {
+    expect(kitchenProfile(store.all('profile')[0]).meals).toEqual(['mic dejun', 'prânz', 'cină', 'gustare']);
+  });
+
+  it('profilul vechi primește o singură dată micul dejun și gustarea', async () => {
+    await saveKitchenProfile(store, { meals: ['prânz', 'cină'] });
+    // simulăm un profil de dinainte de migrare
+    (store as unknown as { actions: { idempotencyKey?: string }[] }).actions = (store as unknown as { actions: { idempotencyKey?: string }[] }).actions.filter((a) => a.idempotencyKey !== 'migrate.kitchen.meals.breakfast-snack');
+    await ensureDefaults(store);
+    expect(kitchenProfile(store.all('profile')[0]).meals).toEqual(['mic dejun', 'prânz', 'cină', 'gustare']);
+    // dacă le scoate din Profil, nu revin
+    await saveKitchenProfile(store, { meals: ['prânz', 'cină'] });
+    await ensureDefaults(store);
+    expect(kitchenProfile(store.all('profile')[0]).meals).toEqual(['prânz', 'cină']);
+  });
+
+  it('„Ce gătim?” nu propune rețete de mic dejun', async () => {
+    await seed();
+    const s = suggest(recipes(), [], { date: '2026-12-07', maxMinutes: 120 }, 100);
+    expect(s.length).toBeGreaterThan(0);
+    expect(s.some((x) => x.recipe.tags.includes('mic dejun'))).toBe(false);
+  });
+});

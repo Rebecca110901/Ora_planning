@@ -87,6 +87,10 @@ export function filterRecipes(recipes: Recipe[], f: RecipeFilter) {
 
 export interface RecipeImportPreview { drafts: RecipeDraft[]; duplicates: string[]; invalid: number; byCategory: Record<string, number> }
 
+/** Rețete gândite pentru o anumită masă (eticheta „mic dejun” / „gustare”). */
+export const isLightMealTag = (t: string) => t === 'mic dejun' || t === 'gustare';
+export function mealTagsOf(r: Pick<Recipe, 'tags'>) { return (r.tags ?? []).map((t) => t.toLowerCase()).filter(isLightMealTag); }
+
 const MEAL_TAG: Record<string, string> = { mic_dejun: 'mic dejun', pranz: 'prânz', cina: 'cină', gustare: 'gustare' };
 
 const recipeKey = (title: string) => fold(title).replace(/[^a-z0-9]+/g, ' ').trim();
@@ -170,6 +174,7 @@ export function suggest(recipes: Recipe[], meals: MealPlan[], o: SuggestOptions,
   const out: Suggestion[] = [];
   for (const r of recipes) {
     if (r.deletedAt || o.exclude?.includes(r.id) || !r.ingredients.length) continue;
+    if (mealTagsOf(r).length) continue; // „Ce gătim?” e pentru prânz/cină
     const mins = recipeMinutes(r);
     if (mins && mins > o.maxMinutes) continue;
     let score = 50;

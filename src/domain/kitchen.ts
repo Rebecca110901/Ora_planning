@@ -12,7 +12,7 @@ import { localToInstant } from './time';
 import type { ID, Ingredient, InventoryItem, KitchenProfile, LocalDate, MealPlan, Recipe, Task } from './types';
 
 export const DEFAULT_KITCHEN: KitchenProfile = {
-  people: 1, meals: ['prânz', 'cină'], exclusions: [], preferences: [], allergies: [], weeklyBudgetMinor: null, stores: [],
+  people: 1, meals: ['mic dejun', 'prânz', 'cină', 'gustare'], exclusions: [], preferences: [], allergies: [], weeklyBudgetMinor: null, stores: [],
   maxCookMinutesWeekday: 45, maxCookMinutesWeekend: 90, appliances: ['plită', 'cuptor'], leftovers: false, varietyDays: 7, inventoryEnabled: false,
   cookTimes: { 'mic dejun': '08:00', 'prânz': '12:30', 'cină': '18:30', gustare: '16:00' },
   dinnerServings: 4, pairLunch: true, menuGrocery: null,

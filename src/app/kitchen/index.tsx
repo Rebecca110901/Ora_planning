@@ -153,7 +153,7 @@ function Menu({ onTab }: { onTab: (t: Tab) => void }) {
         </View>
         <ChevronRight size={18} color={colors.muted} strokeWidth={1.5} />
       </Pressable>
-      <T v="label" style={{ fontSize: 12, marginTop: space.sm }}>Mesele afișate le alegi în Profil (micul dejun și gustările sunt opționale).</T>
+      <T v="label" style={{ fontSize: 12, marginTop: space.sm }}>Mesele afișate (mic dejun, prânz, cină, gustare) le alegi în Profil.</T>
       {plan ? <PlanMealSheet date={plan.date} meal={plan.meal} onClose={() => setPlan(null)} /> : null}
       {open ? <MealSheet meal={open} onClose={() => setOpen(null)} /> : null}
       {grocery ? <MenuGrocerySheet from={days[0]} to={days[6]} onClose={() => setGrocery(false)} /> : null}

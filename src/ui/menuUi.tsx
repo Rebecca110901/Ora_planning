@@ -12,7 +12,7 @@ import {
   buildGrocery, DINNER, moveMeal, pairedLunch, planWithPairing, removeWithPair, replaceMeal, setServings, shoppingMeals,
   startMenuGrocery, stopMenuGrocery, syncMenuGrocery,
 } from '@/domain/menu';
-import { CATEGORY_LABEL, CATEGORIES, importRecipes, previewRecipeImport, suggest, type RecipeImportPreview } from '@/domain/recipes';
+import { CATEGORY_LABEL, CATEGORIES, importRecipes, isLightMealTag, mealTagsOf, previewRecipeImport, suggest, type RecipeImportPreview } from '@/domain/recipes';
 import { fmtQty } from '@/domain/shopping';
 import { addDays, toLocalDate } from '@/domain/time';
 import type { LocalDate, MealPlan, Recipe } from '@/domain/types';
@@ -101,16 +101,22 @@ export function RecipeImportSheet({ onClose }: { onClose: () => void }) {
 
 /* ---------- Alege o rețetă (pentru înlocuire / plan) ---------- */
 
-export function RecipePicker({ value, onChange, recipes }: { value: string | null; onChange: (id: string | null) => void; recipes: Recipe[] }) {
+export function RecipePicker({ value, onChange, recipes, meal }: { value: string | null; onChange: (id: string | null) => void; recipes: Recipe[]; meal?: string }) {
   const [q, setQ] = useState('');
   const [cat, setCat] = useState<string | null>(null);
+  // La mic dejun / gustare arătăm întâi rețetele etichetate așa; la prânz și cină le trimitem la final.
+  const light = meal && isLightMealTag(meal) ? meal : null;
+  const hasLight = !!light && recipes.some((r) => mealTagsOf(r).includes(light));
+  const [onlyMeal, setOnlyMeal] = useState(hasLight);
   const f = q.trim().toLowerCase();
-  const list = recipes.filter((r) => (!cat || r.category === cat) && (!f || r.title.toLowerCase().includes(f))).sort((a, b) => Number(!!b.favorite) - Number(!!a.favorite) || a.title.localeCompare(b.title, 'ro'));
+  const rank = (r: Recipe) => (light ? (mealTagsOf(r).includes(light) ? 0 : 1) : mealTagsOf(r).length ? 1 : 0);
+  const list = recipes.filter((r) => (!cat || r.category === cat) && (!f || r.title.toLowerCase().includes(f)) && (!onlyMeal || !light || mealTagsOf(r).includes(light)))
+    .sort((a, b) => rank(a) - rank(b) || Number(!!b.favorite) - Number(!!a.favorite) || a.title.localeCompare(b.title, 'ro'));
   const cats = CATEGORIES.filter((c) => recipes.some((r) => r.category === c));
   return (
     <View>
       {recipes.length > 6 ? <Input value={q} onChangeText={setQ} placeholder="Caută în Cookbook" accessibilityLabel="Caută rețeta" /> : null}
-      {cats.length > 1 ? <View style={{ marginTop: space.sm }}><Chips>{cats.map((c) => <Chip key={c} small label={CATEGORY_LABEL[c]} selected={cat === c} onPress={() => setCat(cat === c ? null : c)} />)}</Chips></View> : null}
+      {hasLight || cats.length > 1 ? <View style={{ marginTop: space.sm }}><Chips>{hasLight ? <Chip small label={`Pentru ${light}`} selected={onlyMeal} onPress={() => setOnlyMeal(!onlyMeal)} /> : null}{(onlyMeal && hasLight ? [] : cats).map((c) => <Chip key={c} small label={CATEGORY_LABEL[c]} selected={cat === c} onPress={() => setCat(cat === c ? null : c)} />)}</Chips></View> : null}
       <View style={{ marginTop: space.xs }}>
         {list.slice(0, 12).map((r) => (
           <Pressable key={r.id} onPress={() => onChange(value === r.id ? null : r.id)} style={[styles.pick, value === r.id && styles.pickOn]} accessibilityRole="radio" accessibilityState={{ selected: value === r.id }}>
@@ -153,7 +159,7 @@ export function MealSheet({ meal: m, onClose }: { meal: MealPlan; onClose: () =>
     return (
       <BottomSheet title="Înlocuiește" onClose={onClose} footer={<Button label="Înlocuiește" disabled={!pick} onPress={async () => { const x = recipes.find((y) => y.id === pick); if (x && await run(() => replaceMeal(store, m, x), pair ? 'Înlocuit — și prânzul de a doua zi.' : 'Înlocuit.')) onClose(); }} />}>
         <T v="label" style={{ marginBottom: space.sm }}>În loc de {m.title}</T>
-        <RecipePicker value={pick} onChange={setPick} recipes={recipes.filter((x) => x.id !== m.recipeId)} />
+        <RecipePicker value={pick} onChange={setPick} recipes={recipes.filter((x) => x.id !== m.recipeId)} meal={m.meal} />
       </BottomSheet>
     );
   }

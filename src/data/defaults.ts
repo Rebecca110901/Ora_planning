@@ -2,6 +2,7 @@
  * Configurația inițială a unui utilizator nou. Nu conține date personale.
  */
 import { ensureFinanceDefaults } from '@/domain/finance';
+import { kitchenProfile } from '@/domain/kitchen';
 import type { Category, Permissions, Ritual, UserProfile } from '@/domain/types';
 import type { Op, Store } from './store';
 
@@ -105,6 +106,14 @@ async function ensureDefaultsInner(store: Store) {
     const p = store.all('profile')[0];
     if (p.aiMonthlyBudgetUsd === 10 && !p.budgetSetByUser) {
       await store.commit({ actor: 'system', kind: 'migrate.budget', description: 'Limita AI: 5 USD', ops: [{ type: 'patch', collection: 'profile', id: p.id, changes: { aiMonthlyBudgetUsd: 5 } }], idempotencyKey: 'migrate.budget.5' });
+    }
+    // My kitchen: micul dejun și gustarea apar în meniu (o singură dată; le poți scoate din Profil).
+    const pk = store.all('profile')[0];
+    const pkMeals = pk?.kitchen?.meals ?? ['prânz', 'cină'];
+    if (pk && (!pkMeals.includes('mic dejun') || !pkMeals.includes('gustare'))) {
+      const order = ['mic dejun', 'prânz', 'cină', 'gustare'];
+      const meals = [...order.filter((m) => m === 'mic dejun' || m === 'gustare' || pkMeals.includes(m)), ...pkMeals.filter((m) => !order.includes(m))];
+      await store.commit({ actor: 'system', kind: 'migrate.kitchen', description: 'Meniu: mic dejun și gustare', ops: [{ type: 'patch', collection: 'profile', id: pk.id, changes: { kitchen: { ...kitchenProfile(pk), meals } } }], idempotencyKey: 'migrate.kitchen.meals.breakfast-snack' });
     }
     // Skin Ritual: modul nou, adăugat după My habits în ordinea existentă.
     const prof = store.all('profile')[0];
