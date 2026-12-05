@@ -1,5 +1,5 @@
 /**
- * My kitchen. — Meniu (azi + săptămâna) · Cookbook · Inventar (opțional) · Profil alimentar.
+ * My kitchen. — Meniu (azi + săptămâna) · Cookbook · Cumpărături (mâncarea din Shopping) · Inventar (opțional) · Profil alimentar.
  */
 import { router } from 'expo-router';
 import { Check, ChevronLeft, ChevronRight, Heart, SlidersHorizontal, Trash2 } from 'lucide-react-native';
@@ -11,20 +11,20 @@ import {
   ingredientStatus, kitchenProfile, markPrepared, portions, mealCost, recipeMinutes, removeInventoryItem, saveKitchenProfile, scaleIngredients,
   setInventoryItem, upsertInventory, weekMeals,
 } from '@/domain/kitchen';
-import { fmtQty } from '@/domain/shopping';
+import { activeLists, fmtQty, toggleItem } from '@/domain/shopping';
 import { addDays, toLocalDate } from '@/domain/time';
-import { removeWithPair } from '@/domain/menu';
+import { buildGrocery, isMenuGroceryItem, removeWithPair, shoppingMeals } from '@/domain/menu';
 import { CATEGORIES, CATEGORY_LABEL, detectProtein, filterRecipes, lastCooked, PROTEINS, toggleFavorite } from '@/domain/recipes';
 import type { KitchenProfile, MealPlan, Recipe, RecipeCategory } from '@/domain/types';
 import { MiloAvatar } from '@/ui/brand';
 import { Button, EditorialHeader, EmptyState, Screen, StatusNote, T } from '@/ui/components';
 import { longDate, startOfWeek, weekdayName } from '@/ui/format';
-import { BackButton, Chip, Chips, Field, Input, kitStyles, Stat, Stepper, Tabs } from '@/ui/kit';
+import { BackButton, Chip, Chips, Field, Input, kitStyles, ProgressBar, Stat, Stepper, Tabs } from '@/ui/kit';
 import { ImportSheet, PlanMealSheet, RecipeForm, RecipeImage, useKitchenRun } from '@/ui/kitchenUi';
 import { MealSheet, MenuGrocerySheet, RecipeImportSheet, WhatToCook } from '@/ui/menuUi';
 import { colors, fonts, hairline, radius, space } from '@/ui/theme';
 
-type Tab = 'menu' | 'book' | 'inventory' | 'profile';
+type Tab = 'menu' | 'book' | 'shop' | 'inventory' | 'profile';
 
 export default function KitchenScreen() {
   const [tab, setTab] = useState<Tab>('menu');
@@ -32,9 +32,10 @@ export default function KitchenScreen() {
     <Screen bottomInset={64}>
       <BackButton />
       <EditorialHeader title="My kitchen." compact />
-      <Tabs value={tab} onChange={(v) => setTab(v as Tab)} options={[{ value: 'menu', label: 'Meniu' }, { value: 'book', label: 'Cookbook' }, { value: 'inventory', label: 'Inventar' }, { value: 'profile', label: 'Profil' }]} />
+      <Tabs value={tab} onChange={(v) => setTab(v as Tab)} options={[{ value: 'menu', label: 'Meniu' }, { value: 'book', label: 'Cookbook' }, { value: 'shop', label: 'Cumpărături' }, { value: 'inventory', label: 'Inventar' }, { value: 'profile', label: 'Profil' }]} />
       {tab === 'menu' ? <Menu onTab={setTab} /> : null}
       {tab === 'book' ? <Cookbook /> : null}
+      {tab === 'shop' ? <Groceries /> : null}
       {tab === 'inventory' ? <Inventory onTab={setTab} /> : null}
       {tab === 'profile' ? <Profile /> : null}
     </Screen>
@@ -55,7 +56,6 @@ function Menu({ onTab }: { onTab: (t: Tab) => void }) {
   const inventory = useCollection('inventory');
   const [plan, setPlan] = useState<{ date: string; meal: string } | null>(null);
   const [open, setOpen] = useState<MealPlan | null>(null);
-  const [grocery, setGrocery] = useState(false);
   const days = Array.from({ length: 7 }, (_, i) => addDays(weekStart, i));
   const week = weekMeals(meals, days[0], days[6]);
   const todays = weekMeals(meals, today, today);
@@ -146,7 +146,7 @@ function Menu({ onTab }: { onTab: (t: Tab) => void }) {
           })}
         </View>
       ))}
-      <Pressable onPress={() => setGrocery(true)} style={[kitStyles.row, { marginTop: space.md, minHeight: 52 }]} accessibilityRole="button">
+      <Pressable onPress={() => onTab('shop')} style={[kitStyles.row, { marginTop: space.md, minHeight: 52 }]} accessibilityRole="button">
         <View style={{ flex: 1 }}>
           <T v="body" style={{ fontFamily: fonts.sansMedium }}>Lista de cumpărături din meniu</T>
           <T v="label" style={{ fontSize: 12 }}>{k.menuGrocery?.enabled ? `Se ține la zi · ${longDate(k.menuGrocery.from)} – ${longDate(k.menuGrocery.to)}` : 'Ingredientele însumate, pe raioane, fără dubluri.'}</T>
@@ -156,7 +156,6 @@ function Menu({ onTab }: { onTab: (t: Tab) => void }) {
       <T v="label" style={{ fontSize: 12, marginTop: space.sm }}>Mesele afișate (mic dejun, prânz, cină, gustare) le alegi în Profil.</T>
       {plan ? <PlanMealSheet date={plan.date} meal={plan.meal} onClose={() => setPlan(null)} /> : null}
       {open ? <MealSheet meal={open} onClose={() => setOpen(null)} /> : null}
-      {grocery ? <MenuGrocerySheet from={days[0]} to={days[6]} onClose={() => setGrocery(false)} /> : null}
       {!recipes.length ? <View style={{ alignSelf: 'flex-start', marginTop: space.md }}><Button label="Mergi la Cookbook" variant="ghost" onPress={() => onTab('book')} /></View> : null}
     </View>
   );
@@ -293,6 +292,71 @@ function Inventory({ onTab }: { onTab: (t: Tab) => void }) {
   );
 }
 
+/* ---------- Cumpărături: partea de mâncare din Shopping ---------- */
+
+/** Raioanele care nu țin de bucătărie rămân doar în Shopping. */
+const NOT_FOOD = ['Casă & curățenie', 'Îngrijire'];
+
+function Groceries() {
+  const store = useStore();
+  const profile = useProfile();
+  const run = useKitchenRun();
+  const k = kitchenProfile(profile);
+  const today = toLocalDate(new Date(), profile.timezone);
+  const weekStart = startOfWeek(today, profile.weekStartsOn);
+  const lists = activeLists(useCollection('shoppingLists'));
+  const items = useCollection('shoppingItems').filter((i) => !i.deletedAt && lists.some((l) => l.id === i.listId) && !NOT_FOOD.includes(i.category ?? ''));
+  const recipes = useCollection('recipes');
+  const meals = useCollection('mealPlans');
+  const [sheet, setSheet] = useState(false);
+  const pending = buildGrocery(shoppingMeals(meals, today, addDays(weekStart, 6)), recipes).length;
+  const done = items.filter((i) => i.checked).length;
+  const fromMenu = items.filter(isMenuGroceryItem).length;
+  const cats = [...new Set(items.map((i) => i.category ?? 'Altele'))];
+  const firstList = lists.find((l) => items.some((i) => i.listId === l.id)) ?? lists[0];
+
+  return (
+    <View>
+      <Pressable onPress={() => setSheet(true)} style={[kitStyles.row, { minHeight: 56 }]} accessibilityRole="button">
+        <View style={{ flex: 1 }}>
+          <T v="body" style={{ fontFamily: fonts.sansMedium }}>{k.menuGrocery?.enabled ? 'Lista din meniu se ține la zi' : 'Fă lista din meniu'}</T>
+          <T v="label" style={{ fontSize: 12 }}>{k.menuGrocery?.enabled ? `${longDate(k.menuGrocery.from)} – ${longDate(k.menuGrocery.to)} · ${fromMenu} produse din rețete` : pending ? `${pending} ingrediente pentru mesele planificate săptămâna asta` : 'Planifică mese în Meniu și strâng ingredientele aici.'}</T>
+        </View>
+        <ChevronRight size={18} color={colors.muted} strokeWidth={1.5} />
+      </Pressable>
+
+      {items.length ? (
+        <View style={{ marginTop: space.md }}>
+          <T v="label">{done} din {items.length} în coș</T>
+          <ProgressBar value={done / items.length} label="Progres cumpărături" />
+        </View>
+      ) : (
+        <EmptyState title="Nimic de cumpărat pentru bucătărie." body="Produsele din meniu și cele de mâncare adăugate în Shopping apar aici. Lucrurile pentru casă și îngrijire rămân în Shopping." />
+      )}
+
+      {cats.map((c) => (
+        <View key={c} style={{ marginTop: space.lg }}>
+          <T v="meta" style={{ marginBottom: space.xs }}>{c}</T>
+          {items.filter((i) => (i.category ?? 'Altele') === c).sort((a, b) => Number(a.checked) - Number(b.checked) || a.name.localeCompare(b.name, 'ro')).map((i) => (
+            <Pressable key={i.id} onPress={() => run(() => toggleItem(store, i))} style={[kitStyles.row, { minHeight: 48 }]} accessibilityRole="checkbox" accessibilityState={{ checked: i.checked }} accessibilityLabel={`${i.name} ${fmtQty(i)}`}>
+              <View style={[styles.check, i.checked && styles.checkOn]}>{i.checked ? <Check size={15} color={colors.onPrimary} strokeWidth={2.4} /> : null}</View>
+              <T v="body" style={[{ flex: 1 }, i.checked && { color: colors.muted, textDecorationLine: 'line-through' }]}>{i.name}</T>
+              <T v="label" style={{ fontSize: 13 }}>{fmtQty(i)}</T>
+            </Pressable>
+          ))}
+        </View>
+      ))}
+
+      <View style={[kitStyles.actions, { marginTop: space.lg }]}>
+        {items.length && firstList ? <Button label="Sunt în magazin" onPress={() => router.push({ pathname: '/shopping', params: { mode: 'shop', list: firstList.id } })} /> : null}
+        <Button label="Toate listele" variant="ghost" onPress={() => router.push('/shopping')} />
+      </View>
+      <T v="label" style={{ fontSize: 12, marginTop: space.sm }}>Bonurile și lucrurile pentru casă le găsești în Shopping.</T>
+      {sheet ? <MenuGrocerySheet from={today} to={addDays(weekStart, 6)} onClose={() => setSheet(false)} /> : null}
+    </View>
+  );
+}
+
 /* ---------- Profil alimentar ---------- */
 
 const ALL_MEALS = ['mic dejun', 'prânz', 'cină', 'gustare'];
@@ -350,6 +414,8 @@ function Profile() {
 }
 
 const styles = StyleSheet.create({
+  check: { width: 26, height: 26, borderRadius: 8, borderWidth: 1.5, borderColor: colors.faint, alignItems: 'center', justifyContent: 'center' },
+  checkOn: { backgroundColor: colors.primary, borderColor: colors.primary },
   milo: { flexDirection: 'row', alignItems: 'center', gap: space.md, backgroundColor: colors.surfaceMilo, borderRadius: radius.md, padding: space.md },
   stats: { flexDirection: 'row', gap: space.lg, marginTop: space.lg, paddingBottom: space.md, borderBottomWidth: hairline, borderBottomColor: colors.divider },
   todayCard: { borderWidth: hairline, borderColor: colors.divider, borderRadius: radius.md, overflow: 'hidden', marginBottom: space.md, backgroundColor: colors.surfaceRaised },

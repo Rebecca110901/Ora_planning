@@ -2,6 +2,7 @@
  * Shopping. — liste pe magazine/scopuri, produse pe categorii cu cantități și sursă,
  * shopping mode (bife mari, progres, ascunde bifate) și bonuri citite cu AI.
  */
+import { useLocalSearchParams } from 'expo-router';
 import { Camera, Check, EyeOff, Eye, MoreHorizontal } from 'lucide-react-native';
 import { useState } from 'react';
 import { ActivityIndicator, Image, Pressable, StyleSheet, View } from 'react-native';
@@ -55,11 +56,12 @@ export default function ShoppingScreen() {
   const lists = activeLists(useCollection('shoppingLists'));
   const allItems = useCollection('shoppingItems');
   const recipes = useCollection('recipes');
-  const [listId, setListId] = useState<string | null>(null);
+  const params = useLocalSearchParams<{ mode?: string; list?: string }>();
+  const [listId, setListId] = useState<string | null>(params.list ?? null);
   const list = lists.find((l) => l.id === listId) ?? lists[0];
   const items = list ? listItems(allItems, list.id) : [];
   const [text, setText] = useState('');
-  const [mode, setMode] = useState<'list' | 'shop'>('list');
+  const [mode, setMode] = useState<'list' | 'shop'>(params.mode === 'shop' ? 'shop' : 'list');
   const [hideDone, setHideDone] = useState(false);
   const [edit, setEdit] = useState<ShoppingItem | null>(null);
   const [listOpts, setListOpts] = useState(false);
