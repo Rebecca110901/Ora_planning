@@ -1524,6 +1524,2737 @@
         "Servește cu salată de varză și morcov."
       ],
       "storage": "Răcește prompt, păstrează la frigider și consumă a doua zi. Păstrează salata separat."
+    },
+    {
+      "id": "ora-b01",
+      "title": "Overnight oats cu skyr și fructe",
+      "servings": 1,
+      "totalMinutes": 5,
+      "ingredients": [
+        {
+          "name": "fulgi de ovăz",
+          "quantity": 30,
+          "unit": "g"
+        },
+        {
+          "name": "skyr natural",
+          "quantity": 170,
+          "unit": "g"
+        },
+        {
+          "name": "lapte 1.5%",
+          "quantity": 60,
+          "unit": "ml"
+        },
+        {
+          "name": "fructe de pădure",
+          "quantity": 80,
+          "unit": "g"
+        },
+        {
+          "name": "semințe chia",
+          "quantity": 5,
+          "unit": "g"
+        }
+      ],
+      "instructions": [
+        "Amestecă ovăzul, laptele, skyrul și chia într-un borcan.",
+        "Adaugă fructele, acoperă și lasă peste noapte la frigider."
+      ],
+      "storage": "Păstrează la frigider (max. 4°C) și transportă la birou în geantă termoizolantă; consumă în 24 de ore de la pregătire.",
+      "nutrition": {
+        "kcal": 310,
+        "protein": 24,
+        "carbs": 39,
+        "fat": 6
+      },
+      "tags": [
+        "mic dejun",
+        "birou",
+        "meal-prep",
+        "protein"
+      ],
+      "notes": "Pregătește seara; nu necesită gătire."
+    },
+    {
+      "id": "ora-b02",
+      "title": "Sandviș integral cu ou și cottage",
+      "servings": 1,
+      "totalMinutes": 12,
+      "ingredients": [
+        {
+          "name": "pâine integrală",
+          "quantity": 65,
+          "unit": "g"
+        },
+        {
+          "name": "ou",
+          "quantity": 1,
+          "unit": "buc"
+        },
+        {
+          "name": "brânză cottage",
+          "quantity": 70,
+          "unit": "g"
+        },
+        {
+          "name": "castravete",
+          "quantity": 80,
+          "unit": "g"
+        }
+      ],
+      "instructions": [
+        "Fierbe oul 9–10 minute și răcește-l.",
+        "Unge pâinea cu cottage, pune feliile de ou și castravete.",
+        "Împachetează și păstrează la rece."
+      ],
+      "storage": "Păstrează la frigider (max. 4°C) și transportă la birou în geantă termoizolantă; consumă în 24 de ore de la pregătire.",
+      "nutrition": {
+        "kcal": 330,
+        "protein": 23,
+        "carbs": 34,
+        "fat": 11
+      },
+      "tags": [
+        "mic dejun",
+        "birou",
+        "sărat"
+      ],
+      "notes": "Fierbe 2 ouă simultan pentru alt mic dejun."
+    },
+    {
+      "id": "ora-b03",
+      "title": "Skyr cu banană și granola",
+      "servings": 1,
+      "totalMinutes": 3,
+      "ingredients": [
+        {
+          "name": "skyr natural",
+          "quantity": 200,
+          "unit": "g"
+        },
+        {
+          "name": "banană",
+          "quantity": 90,
+          "unit": "g"
+        },
+        {
+          "name": "granola simplă",
+          "quantity": 25,
+          "unit": "g"
+        },
+        {
+          "name": "scorțișoară",
+          "quantity": 1,
+          "unit": "g"
+        }
+      ],
+      "instructions": [
+        "Pune skyrul într-o caserolă.",
+        "Adaugă banana feliată și granola chiar înainte de consum."
+      ],
+      "storage": "Păstrează la frigider (max. 4°C) și transportă la birou în geantă termoizolantă; consumă în 24 de ore de la pregătire.",
+      "nutrition": {
+        "kcal": 320,
+        "protein": 24,
+        "carbs": 48,
+        "fat": 4
+      },
+      "tags": [
+        "mic dejun",
+        "birou",
+        "fără gătire"
+      ],
+      "notes": "Păstrează granola separat pentru crocant."
+    },
+    {
+      "id": "ora-b04",
+      "title": "Wrap mic cu curcan și cremă de brânză",
+      "servings": 1,
+      "totalMinutes": 5,
+      "ingredients": [
+        {
+          "name": "lipie integrală mică",
+          "quantity": 45,
+          "unit": "g"
+        },
+        {
+          "name": "șuncă de curcan",
+          "quantity": 70,
+          "unit": "g"
+        },
+        {
+          "name": "cremă de brânză light",
+          "quantity": 35,
+          "unit": "g"
+        },
+        {
+          "name": "salată verde",
+          "quantity": 30,
+          "unit": "g"
+        },
+        {
+          "name": "roșie",
+          "quantity": 80,
+          "unit": "g"
+        }
+      ],
+      "instructions": [
+        "Unge lipia cu cremă de brânză.",
+        "Pune șunca și legumele; rulează strâns.",
+        "Împachetează și refrigerază."
+      ],
+      "storage": "Păstrează la frigider (max. 4°C) și transportă la birou în geantă termoizolantă; consumă în 24 de ore de la pregătire.",
+      "nutrition": {
+        "kcal": 305,
+        "protein": 23,
+        "carbs": 31,
+        "fat": 9
+      },
+      "tags": [
+        "mic dejun",
+        "birou",
+        "sărat",
+        "5-minute"
+      ],
+      "notes": "Legumele uscate bine împiedică înmuierea lipiei."
+    },
+    {
+      "id": "ora-b05",
+      "title": "Budincă de chia cu iaurt proteic",
+      "servings": 1,
+      "totalMinutes": 5,
+      "ingredients": [
+        {
+          "name": "iaurt proteic natural",
+          "quantity": 180,
+          "unit": "g"
+        },
+        {
+          "name": "semințe chia",
+          "quantity": 18,
+          "unit": "g"
+        },
+        {
+          "name": "lapte 1.5%",
+          "quantity": 70,
+          "unit": "ml"
+        },
+        {
+          "name": "căpșuni",
+          "quantity": 100,
+          "unit": "g"
+        }
+      ],
+      "instructions": [
+        "Amestecă iaurtul, chia și laptele.",
+        "Lasă peste noapte la frigider.",
+        "Adaugă căpșunile înainte de servire."
+      ],
+      "storage": "Păstrează la frigider (max. 4°C) și transportă la birou în geantă termoizolantă; consumă în 24 de ore de la pregătire.",
+      "nutrition": {
+        "kcal": 290,
+        "protein": 23,
+        "carbs": 24,
+        "fat": 9
+      },
+      "tags": [
+        "mic dejun",
+        "birou",
+        "fără gătire"
+      ],
+      "notes": "Pregătește seara într-un borcan cu capac."
+    },
+    {
+      "id": "ora-b06",
+      "title": "Cottage cu măr, nuci și scorțișoară",
+      "servings": 1,
+      "totalMinutes": 4,
+      "ingredients": [
+        {
+          "name": "brânză cottage",
+          "quantity": 180,
+          "unit": "g"
+        },
+        {
+          "name": "măr",
+          "quantity": 130,
+          "unit": "g"
+        },
+        {
+          "name": "nuci",
+          "quantity": 12,
+          "unit": "g"
+        },
+        {
+          "name": "scorțișoară",
+          "quantity": 1,
+          "unit": "g"
+        }
+      ],
+      "instructions": [
+        "Pune cottage într-o caserolă.",
+        "Taie mărul; adaugă-l împreună cu nucile și scorțișoara."
+      ],
+      "storage": "Păstrează la frigider (max. 4°C) și transportă la birou în geantă termoizolantă; consumă în 24 de ore de la pregătire.",
+      "nutrition": {
+        "kcal": 315,
+        "protein": 23,
+        "carbs": 25,
+        "fat": 12
+      },
+      "tags": [
+        "mic dejun",
+        "birou",
+        "fără gătire"
+      ],
+      "notes": "Taie mărul dimineața sau stropește-l cu puțină lămâie."
+    },
+    {
+      "id": "ora-b07",
+      "title": "Brioșe cu ou, spanac și brânză",
+      "servings": 2,
+      "totalMinutes": 25,
+      "ingredients": [
+        {
+          "name": "ouă",
+          "quantity": 3,
+          "unit": "buc"
+        },
+        {
+          "name": "albuș lichid",
+          "quantity": 100,
+          "unit": "ml"
+        },
+        {
+          "name": "spanac",
+          "quantity": 80,
+          "unit": "g"
+        },
+        {
+          "name": "brânză telemea slabă",
+          "quantity": 50,
+          "unit": "g"
+        },
+        {
+          "name": "pâine integrală",
+          "quantity": 90,
+          "unit": "g"
+        },
+        {
+          "name": "roșii",
+          "quantity": 160,
+          "unit": "g"
+        }
+      ],
+      "instructions": [
+        "Încălzește cuptorul la 180°C.",
+        "Bate ouăle și albușurile, adaugă spanacul și brânza mărunțită.",
+        "Toarnă în forme de brioșe și coace 15–18 minute, până sunt ferme.",
+        "Servește jumătate din brioșe cu pâine și roșii."
+      ],
+      "storage": "Păstrează la frigider (max. 4°C) și transportă la birou în geantă termoizolantă; consumă în 24 de ore de la pregătire.",
+      "nutrition": {
+        "kcal": 325,
+        "protein": 25,
+        "carbs": 29,
+        "fat": 12
+      },
+      "tags": [
+        "mic dejun",
+        "birou",
+        "meal-prep",
+        "sărat"
+      ],
+      "notes": "Coace duminică; păstrează cel mult 2 zile la rece."
+    },
+    {
+      "id": "ora-l01",
+      "title": "Bowl cu pui, orez și legume",
+      "category": "Bowl",
+      "servings": 2,
+      "totalMinutes": 35,
+      "ingredients": [
+        {
+          "name": "piept de pui crud",
+          "quantity": 300,
+          "unit": "g"
+        },
+        {
+          "name": "orez crud",
+          "quantity": 110,
+          "unit": "g"
+        },
+        {
+          "name": "broccoli",
+          "quantity": 300,
+          "unit": "g"
+        },
+        {
+          "name": "morcov",
+          "quantity": 150,
+          "unit": "g"
+        },
+        {
+          "name": "iaurt grecesc 2%",
+          "quantity": 100,
+          "unit": "g"
+        },
+        {
+          "name": "ulei de măsline",
+          "quantity": 10,
+          "unit": "g"
+        },
+        {
+          "name": "usturoi",
+          "quantity": 5,
+          "unit": "g"
+        }
+      ],
+      "instructions": [
+        "Fierbe orezul și răcește-l rapid pentru caserole.",
+        "Gătește puiul condimentat la tigaie sau airfryer, până este făcut complet.",
+        "Gătește broccoli și morcovul la abur; amestecă iaurtul cu usturoiul.",
+        "Împarte în 2 caserole, cu sosul separat."
+      ],
+      "storage": "Răcește și pune la frigider în cel mult 2 ore; consumă în 1–2 zile sau congelează porțiile. Transportă caserola la rece și reîncălzește bine.",
+      "nutrition": {
+        "kcal": 475,
+        "protein": 43,
+        "carbs": 51,
+        "fat": 10
+      },
+      "tags": [
+        "prânz",
+        "caserolă",
+        "protein",
+        "meal-prep"
+      ],
+      "notes": "Pregătește pui în plus pentru wrapuri; consumă orezul refrigerat în 24 h sau congelează imediat."
+    },
+    {
+      "id": "ora-l02",
+      "title": "Ostropel de pui cu piure și salată",
+      "category": "Tradițional",
+      "servings": 2,
+      "totalMinutes": 50,
+      "ingredients": [
+        {
+          "name": "piept sau pulpă de pui dezosată crudă",
+          "quantity": 320,
+          "unit": "g"
+        },
+        {
+          "name": "cartofi",
+          "quantity": 440,
+          "unit": "g"
+        },
+        {
+          "name": "passata",
+          "quantity": 260,
+          "unit": "g"
+        },
+        {
+          "name": "ceapă",
+          "quantity": 80,
+          "unit": "g"
+        },
+        {
+          "name": "usturoi",
+          "quantity": 10,
+          "unit": "g"
+        },
+        {
+          "name": "lapte 1.5%",
+          "quantity": 60,
+          "unit": "ml"
+        },
+        {
+          "name": "ulei",
+          "quantity": 10,
+          "unit": "g"
+        },
+        {
+          "name": "castravete",
+          "quantity": 180,
+          "unit": "g"
+        }
+      ],
+      "instructions": [
+        "Călește ușor ceapa în ulei; adaugă puiul și rumenește.",
+        "Adaugă passata, usturoiul și apă; fierbe până se gătește carnea.",
+        "Fierbe cartofii și pasează cu laptele; servește cu castravete."
+      ],
+      "storage": "Răcește și pune la frigider în cel mult 2 ore; consumă în 1–2 zile sau congelează porțiile. Transportă caserola la rece și reîncălzește bine.",
+      "nutrition": {
+        "kcal": 485,
+        "protein": 39,
+        "carbs": 54,
+        "fat": 11
+      },
+      "tags": [
+        "prânz",
+        "tradițional",
+        "caserolă"
+      ],
+      "notes": "Pregătește două porții o dată: cină + prânz a doua zi."
+    },
+    {
+      "id": "ora-l03",
+      "title": "Paste bolognese cu carne slabă",
+      "category": "Italian",
+      "servings": 2,
+      "totalMinutes": 40,
+      "ingredients": [
+        {
+          "name": "paste uscate",
+          "quantity": 130,
+          "unit": "g"
+        },
+        {
+          "name": "carne tocată slabă de curcan",
+          "quantity": 280,
+          "unit": "g"
+        },
+        {
+          "name": "passata",
+          "quantity": 300,
+          "unit": "g"
+        },
+        {
+          "name": "ceapă",
+          "quantity": 80,
+          "unit": "g"
+        },
+        {
+          "name": "morcov",
+          "quantity": 100,
+          "unit": "g"
+        },
+        {
+          "name": "ulei de măsline",
+          "quantity": 10,
+          "unit": "g"
+        },
+        {
+          "name": "parmezan",
+          "quantity": 15,
+          "unit": "g"
+        }
+      ],
+      "instructions": [
+        "Sotează ceapa și morcovul tocate în ulei.",
+        "Adaugă carnea și gătește bine; pune passata și fierbe sosul 15 minute.",
+        "Fierbe pastele al dente; împarte în porții și adaugă parmezanul."
+      ],
+      "storage": "Răcește și pune la frigider în cel mult 2 ore; consumă în 1–2 zile sau congelează porțiile. Transportă caserola la rece și reîncălzește bine.",
+      "nutrition": {
+        "kcal": 505,
+        "protein": 41,
+        "carbs": 57,
+        "fat": 12
+      },
+      "tags": [
+        "prânz",
+        "caserolă",
+        "italian",
+        "protein"
+      ],
+      "notes": "Sosul poate fi pregătit în avans și congelat; fierbe pastele separat."
+    },
+    {
+      "id": "ora-l04",
+      "title": "Chifteluțe de curcan cu couscous și salată",
+      "servings": 2,
+      "totalMinutes": 45,
+      "ingredients": [
+        {
+          "name": "carne tocată curcan",
+          "quantity": 320,
+          "unit": "g"
+        },
+        {
+          "name": "ou",
+          "quantity": 1,
+          "unit": "buc"
+        },
+        {
+          "name": "pesmet",
+          "quantity": 20,
+          "unit": "g"
+        },
+        {
+          "name": "couscous uscat",
+          "quantity": 100,
+          "unit": "g"
+        },
+        {
+          "name": "roșii",
+          "quantity": 250,
+          "unit": "g"
+        },
+        {
+          "name": "castraveți",
+          "quantity": 200,
+          "unit": "g"
+        },
+        {
+          "name": "iaurt grecesc 2%",
+          "quantity": 100,
+          "unit": "g"
+        },
+        {
+          "name": "ulei",
+          "quantity": 10,
+          "unit": "g"
+        }
+      ],
+      "instructions": [
+        "Amestecă carnea cu oul, pesmetul și condimentele; formează chifteluțe.",
+        "Coace la 190°C circa 20–25 minute, până sunt făcute complet.",
+        "Hidratează couscousul conform ambalajului și taie salata.",
+        "Porționează, păstrând sosul și salata separat."
+      ],
+      "storage": "Răcește și pune la frigider în cel mult 2 ore; consumă în 1–2 zile sau congelează porțiile. Transportă caserola la rece și reîncălzește bine.",
+      "nutrition": {
+        "kcal": 495,
+        "protein": 43,
+        "carbs": 49,
+        "fat": 14
+      },
+      "tags": [
+        "prânz",
+        "caserolă",
+        "meal-prep"
+      ],
+      "notes": "Fă chifteluțe în plus pentru o altă masă cu garnitură diferită."
+    },
+    {
+      "id": "ora-l05",
+      "title": "Salată de paste cu pui și iaurt",
+      "category": "Salată",
+      "servings": 2,
+      "totalMinutes": 30,
+      "ingredients": [
+        {
+          "name": "paste uscate",
+          "quantity": 120,
+          "unit": "g"
+        },
+        {
+          "name": "piept de pui crud",
+          "quantity": 300,
+          "unit": "g"
+        },
+        {
+          "name": "iaurt grecesc 2%",
+          "quantity": 130,
+          "unit": "g"
+        },
+        {
+          "name": "roșii cherry",
+          "quantity": 200,
+          "unit": "g"
+        },
+        {
+          "name": "castravete",
+          "quantity": 160,
+          "unit": "g"
+        },
+        {
+          "name": "porumb conservă scurs",
+          "quantity": 80,
+          "unit": "g"
+        },
+        {
+          "name": "ulei",
+          "quantity": 8,
+          "unit": "g"
+        }
+      ],
+      "instructions": [
+        "Fierbe pastele și răcește-le rapid.",
+        "Gătește puiul complet și taie-l cuburi.",
+        "Amestecă pastele, puiul, legumele și iaurtul; condimentează.",
+        "Porționează în caserole răcite."
+      ],
+      "storage": "Păstrează cel mult 24 h la frigider; transportă la rece și nu lăsa pe birou ore întregi.",
+      "nutrition": {
+        "kcal": 495,
+        "protein": 43,
+        "carbs": 53,
+        "fat": 11
+      },
+      "tags": [
+        "prânz",
+        "caserolă",
+        "rece"
+      ],
+      "notes": "Utilizează pui pregătit separat din sesiunea de meal prep."
+    },
+    {
+      "id": "ora-l07",
+      "title": "Mușchiuleț de porc cu piure și fasole verde",
+      "category": "Tradițional",
+      "servings": 2,
+      "totalMinutes": 45,
+      "ingredients": [
+        {
+          "name": "mușchiuleț de porc crud",
+          "quantity": 320,
+          "unit": "g"
+        },
+        {
+          "name": "cartofi",
+          "quantity": 440,
+          "unit": "g"
+        },
+        {
+          "name": "fasole verde congelată",
+          "quantity": 350,
+          "unit": "g"
+        },
+        {
+          "name": "lapte",
+          "quantity": 60,
+          "unit": "ml"
+        },
+        {
+          "name": "unt",
+          "quantity": 10,
+          "unit": "g"
+        },
+        {
+          "name": "ulei",
+          "quantity": 10,
+          "unit": "g"
+        }
+      ],
+      "instructions": [
+        "Fierbe cartofii; pasează-i cu lapte și unt.",
+        "Rumenește mușchiulețul la tigaie și finalizează gătirea la foc mic, până este făcut.",
+        "Gătește fasolea verde la abur și asezonează cu ulei.",
+        "Împarte în două caserole."
+      ],
+      "storage": "Răcește și pune la frigider în cel mult 2 ore; consumă în 1–2 zile sau congelează porțiile. Transportă caserola la rece și reîncălzește bine.",
+      "nutrition": {
+        "kcal": 485,
+        "protein": 39,
+        "carbs": 43,
+        "fat": 16
+      },
+      "tags": [
+        "prânz",
+        "tradițional",
+        "caserolă"
+      ],
+      "notes": "Caserola se poate reîncălzi; păstrează verdeața separat."
+    },
+    {
+      "id": "ora-d01",
+      "title": "Wrap cu pui, mozzarella și sos de iaurt",
+      "servings": 2,
+      "totalMinutes": 25,
+      "ingredients": [
+        {
+          "name": "lipii integrale",
+          "quantity": 120,
+          "unit": "g"
+        },
+        {
+          "name": "piept de pui crud",
+          "quantity": 300,
+          "unit": "g"
+        },
+        {
+          "name": "mozzarella",
+          "quantity": 80,
+          "unit": "g"
+        },
+        {
+          "name": "iaurt grecesc 2%",
+          "quantity": 100,
+          "unit": "g"
+        },
+        {
+          "name": "roșii",
+          "quantity": 180,
+          "unit": "g"
+        },
+        {
+          "name": "salată verde",
+          "quantity": 80,
+          "unit": "g"
+        },
+        {
+          "name": "ulei",
+          "quantity": 8,
+          "unit": "g"
+        }
+      ],
+      "instructions": [
+        "Gătește puiul condimentat și taie-l fâșii.",
+        "Amestecă iaurtul cu usturoi și piper.",
+        "Umple lipiile cu pui, mozzarella și legume.",
+        "Rumenește scurt lipiile în tigaie și servește cu sos."
+      ],
+      "storage": "Consumă proaspăt; ingredientele separate pot sta la frigider 1 zi.",
+      "nutrition": {
+        "kcal": 510,
+        "protein": 44,
+        "carbs": 43,
+        "fat": 17
+      },
+      "tags": [
+        "cină",
+        "modern",
+        "rapid"
+      ],
+      "notes": "Poți pregăti puiul în același timp cu cel pentru bowl."
+    },
+    {
+      "id": "ora-d03",
+      "title": "Chifteluțe în sos de roșii cu mămăligă",
+      "category": "Tradițional",
+      "servings": 2,
+      "totalMinutes": 50,
+      "ingredients": [
+        {
+          "name": "carne tocată de curcan",
+          "quantity": 320,
+          "unit": "g"
+        },
+        {
+          "name": "ou",
+          "quantity": 1,
+          "unit": "buc"
+        },
+        {
+          "name": "pesmet",
+          "quantity": 20,
+          "unit": "g"
+        },
+        {
+          "name": "passata",
+          "quantity": 300,
+          "unit": "g"
+        },
+        {
+          "name": "mălai",
+          "quantity": 110,
+          "unit": "g"
+        },
+        {
+          "name": "ceapă",
+          "quantity": 80,
+          "unit": "g"
+        },
+        {
+          "name": "ulei",
+          "quantity": 10,
+          "unit": "g"
+        }
+      ],
+      "instructions": [
+        "Amestecă carnea cu ou și pesmet; formează chifteluțe.",
+        "Coace la 190°C aproximativ 20 minute, până sunt făcute.",
+        "Fierbe passata cu ceapă și condimente; adaugă chifteluțele.",
+        "Pregătește mămăliga și servește."
+      ],
+      "storage": "Răcește și pune la frigider în cel mult 2 ore; consumă în 1–2 zile sau congelează porțiile. Transportă caserola la rece și reîncălzește bine.",
+      "nutrition": {
+        "kcal": 530,
+        "protein": 40,
+        "carbs": 52,
+        "fat": 16
+      },
+      "tags": [
+        "cină",
+        "tradițional"
+      ],
+      "notes": "Poți forma chifteluțele în avans și congela crude."
+    },
+    {
+      "id": "ora-d04",
+      "title": "Somon cu orez și castraveți",
+      "servings": 2,
+      "totalMinutes": 30,
+      "ingredients": [
+        {
+          "name": "file de somon",
+          "quantity": 280,
+          "unit": "g"
+        },
+        {
+          "name": "orez crud",
+          "quantity": 110,
+          "unit": "g"
+        },
+        {
+          "name": "castravete",
+          "quantity": 250,
+          "unit": "g"
+        },
+        {
+          "name": "morcov",
+          "quantity": 150,
+          "unit": "g"
+        },
+        {
+          "name": "iaurt grecesc",
+          "quantity": 100,
+          "unit": "g"
+        },
+        {
+          "name": "lămâie",
+          "quantity": 50,
+          "unit": "g"
+        }
+      ],
+      "instructions": [
+        "Fierbe orezul.",
+        "Condimentează somonul și gătește la airfryer aproximativ 10–14 minute, în funcție de grosime, până e făcut.",
+        "Pregătește salata de castravete și morcov și sosul de iaurt cu lămâie."
+      ],
+      "storage": "Peștele este preferabil consumat proaspăt; răcește și pune imediat la frigider eventualele resturi.",
+      "nutrition": {
+        "kcal": 545,
+        "protein": 37,
+        "carbs": 48,
+        "fat": 22
+      },
+      "tags": [
+        "cină",
+        "pește",
+        "airfryer"
+      ],
+      "notes": "Poți înlocui somonul cu păstrăv dacă bugetul este strâns."
+    },
+    {
+      "id": "ora-d05",
+      "title": "Ostropel de pui cu mămăligă și salată",
+      "category": "Tradițional",
+      "servings": 2,
+      "totalMinutes": 45,
+      "ingredients": [
+        {
+          "name": "pulpe dezosate de pui crude",
+          "quantity": 340,
+          "unit": "g"
+        },
+        {
+          "name": "passata",
+          "quantity": 300,
+          "unit": "g"
+        },
+        {
+          "name": "ceapă",
+          "quantity": 80,
+          "unit": "g"
+        },
+        {
+          "name": "usturoi",
+          "quantity": 12,
+          "unit": "g"
+        },
+        {
+          "name": "mălai",
+          "quantity": 110,
+          "unit": "g"
+        },
+        {
+          "name": "ulei",
+          "quantity": 10,
+          "unit": "g"
+        },
+        {
+          "name": "castraveți",
+          "quantity": 220,
+          "unit": "g"
+        }
+      ],
+      "instructions": [
+        "Rumenește ușor puiul și ceapa.",
+        "Adaugă passata, usturoi și apă; fierbe până e gătit.",
+        "Pregătește mămăliga și o salată simplă."
+      ],
+      "storage": "Răcește și pune la frigider în cel mult 2 ore; consumă în 1–2 zile sau congelează porțiile. Transportă caserola la rece și reîncălzește bine.",
+      "nutrition": {
+        "kcal": 510,
+        "protein": 37,
+        "carbs": 54,
+        "fat": 15
+      },
+      "tags": [
+        "cină",
+        "tradițional"
+      ],
+      "notes": "O porție poate deveni prânzul de a doua zi; schimbă garnitura dacă dorești."
+    },
+    {
+      "id": "ora-d06",
+      "title": "Paste cremoase cu pui și ciuperci",
+      "category": "Italian",
+      "servings": 2,
+      "totalMinutes": 35,
+      "ingredients": [
+        {
+          "name": "paste uscate",
+          "quantity": 130,
+          "unit": "g"
+        },
+        {
+          "name": "piept de pui crud",
+          "quantity": 280,
+          "unit": "g"
+        },
+        {
+          "name": "ciuperci",
+          "quantity": 250,
+          "unit": "g"
+        },
+        {
+          "name": "smântână de gătit 15%",
+          "quantity": 130,
+          "unit": "ml"
+        },
+        {
+          "name": "parmezan",
+          "quantity": 20,
+          "unit": "g"
+        },
+        {
+          "name": "ulei",
+          "quantity": 8,
+          "unit": "g"
+        },
+        {
+          "name": "usturoi",
+          "quantity": 6,
+          "unit": "g"
+        }
+      ],
+      "instructions": [
+        "Fierbe pastele al dente.",
+        "Rumenește puiul și ciupercile în ulei.",
+        "Adaugă usturoi și smântâna, apoi amestecă cu pastele.",
+        "Presară parmezan și servește imediat."
+      ],
+      "storage": "Păstrează la frigider în maximum 2 ore; consumă până a doua zi, reîncălzește complet.",
+      "nutrition": {
+        "kcal": 540,
+        "protein": 43,
+        "carbs": 56,
+        "fat": 17
+      },
+      "tags": [
+        "cină",
+        "italian",
+        "paste"
+      ],
+      "notes": "Sotează ciupercile în același timp cu puiul pentru alt preparat."
+    },
+    {
+      "id": "ora-d07",
+      "title": "Dovlecei umpluți cu curcan și mozzarella",
+      "category": "La cuptor",
+      "servings": 2,
+      "totalMinutes": 50,
+      "ingredients": [
+        {
+          "name": "dovlecei",
+          "quantity": 600,
+          "unit": "g"
+        },
+        {
+          "name": "carne tocată curcan",
+          "quantity": 320,
+          "unit": "g"
+        },
+        {
+          "name": "orez crud",
+          "quantity": 85,
+          "unit": "g"
+        },
+        {
+          "name": "passata",
+          "quantity": 250,
+          "unit": "g"
+        },
+        {
+          "name": "mozzarella",
+          "quantity": 80,
+          "unit": "g"
+        },
+        {
+          "name": "ceapă",
+          "quantity": 80,
+          "unit": "g"
+        },
+        {
+          "name": "ulei",
+          "quantity": 10,
+          "unit": "g"
+        }
+      ],
+      "instructions": [
+        "Taie dovleceii longitudinal și scobește mijlocul.",
+        "Sotează ceapa, miezul de dovlecel și carnea până se gătește; adaugă orezul prefiert.",
+        "Umple dovleceii, pune passata în tavă și mozzarella deasupra.",
+        "Coace la 190°C aproximativ 25–30 minute până sunt complet gătiți."
+      ],
+      "storage": "Răcește și pune la frigider în cel mult 2 ore; consumă în 1–2 zile sau congelează porțiile. Transportă caserola la rece și reîncălzește bine.",
+      "nutrition": {
+        "kcal": 525,
+        "protein": 42,
+        "carbs": 45,
+        "fat": 19
+      },
+      "tags": [
+        "cină",
+        "cuptor",
+        "protein"
+      ],
+      "notes": "Se poate pregăti umplutura cu o zi înainte."
+    },
+    {
+      "id": "ora-b08",
+      "title": "Clătite cu ovăz, banană și skyr",
+      "servings": 1,
+      "totalMinutes": 18,
+      "ingredients": [
+        {
+          "name": "fulgi de ovăz",
+          "quantity": 35,
+          "unit": "g"
+        },
+        {
+          "name": "ou",
+          "quantity": 1,
+          "unit": "buc"
+        },
+        {
+          "name": "banană",
+          "quantity": 60,
+          "unit": "g"
+        },
+        {
+          "name": "skyr",
+          "quantity": 120,
+          "unit": "g"
+        },
+        {
+          "name": "ulei",
+          "quantity": 2,
+          "unit": "g"
+        }
+      ],
+      "instructions": [
+        "Mixează ovăzul, oul și banana.",
+        "Coace 2–3 clătite în tigaie antiaderentă unsă fin.",
+        "Servește cu skyr separat."
+      ],
+      "storage": "Păstrează la max. 4°C și transportă la rece; consumă preferabil în 24 de ore.",
+      "nutrition": {
+        "kcal": 335,
+        "protein": 24,
+        "carbs": 40,
+        "fat": 9
+      },
+      "tags": [
+        "mic dejun",
+        "birou",
+        "proteine"
+      ],
+      "notes": "Coace seara; ține skyrul separat la rece."
+    },
+    {
+      "id": "ora-b09",
+      "title": "Toast cu ricotta, roșii și ou",
+      "servings": 1,
+      "totalMinutes": 12,
+      "ingredients": [
+        {
+          "name": "pâine integrală",
+          "quantity": 60,
+          "unit": "g"
+        },
+        {
+          "name": "ricotta",
+          "quantity": 70,
+          "unit": "g"
+        },
+        {
+          "name": "ou",
+          "quantity": 1,
+          "unit": "buc"
+        },
+        {
+          "name": "roșii",
+          "quantity": 100,
+          "unit": "g"
+        }
+      ],
+      "instructions": [
+        "Fierbe oul.",
+        "Prăjește pâinea, întinde ricotta și adaugă oul feliat și roșiile.",
+        "Împachetează legumele separat."
+      ],
+      "storage": "Păstrează la max. 4°C și transportă la rece; consumă preferabil în 24 de ore.",
+      "nutrition": {
+        "kcal": 330,
+        "protein": 19,
+        "carbs": 32,
+        "fat": 14
+      },
+      "tags": [
+        "mic dejun",
+        "birou",
+        "sărat"
+      ],
+      "notes": "Fierbe oul de seara."
+    },
+    {
+      "id": "ora-b10",
+      "title": "Iaurt cu cacao, ovăz și zmeură",
+      "servings": 1,
+      "totalMinutes": 4,
+      "ingredients": [
+        {
+          "name": "skyr natural",
+          "quantity": 200,
+          "unit": "g"
+        },
+        {
+          "name": "fulgi de ovăz",
+          "quantity": 30,
+          "unit": "g"
+        },
+        {
+          "name": "zmeură",
+          "quantity": 80,
+          "unit": "g"
+        },
+        {
+          "name": "cacao neîndulcită",
+          "quantity": 5,
+          "unit": "g"
+        },
+        {
+          "name": "miere",
+          "quantity": 8,
+          "unit": "g"
+        }
+      ],
+      "instructions": [
+        "Amestecă skyr cu cacao și ovăz.",
+        "Pune zmeura deasupra și mierea opțional."
+      ],
+      "storage": "Păstrează la max. 4°C și transportă la rece; consumă preferabil în 24 de ore.",
+      "nutrition": {
+        "kcal": 310,
+        "protein": 27,
+        "carbs": 42,
+        "fat": 3
+      },
+      "tags": [
+        "mic dejun",
+        "birou",
+        "fără-gătire"
+      ],
+      "notes": "Pregătește borcanul de seara."
+    },
+    {
+      "id": "ora-b11",
+      "title": "Sandviș cu ton, iaurt și porumb",
+      "servings": 1,
+      "totalMinutes": 8,
+      "ingredients": [
+        {
+          "name": "pâine integrală",
+          "quantity": 70,
+          "unit": "g"
+        },
+        {
+          "name": "ton în suc propriu scurs",
+          "quantity": 70,
+          "unit": "g"
+        },
+        {
+          "name": "iaurt grecesc 2%",
+          "quantity": 35,
+          "unit": "g"
+        },
+        {
+          "name": "porumb scurs",
+          "quantity": 30,
+          "unit": "g"
+        },
+        {
+          "name": "castravete",
+          "quantity": 60,
+          "unit": "g"
+        }
+      ],
+      "instructions": [
+        "Amestecă tonul cu iaurtul și porumbul.",
+        "Umple sandvișul; păstrează castravetele separat până la consum."
+      ],
+      "storage": "Păstrează la max. 4°C și transportă la rece; consumă preferabil în 24 de ore.",
+      "nutrition": {
+        "kcal": 325,
+        "protein": 28,
+        "carbs": 35,
+        "fat": 7
+      },
+      "tags": [
+        "mic dejun",
+        "birou",
+        "sărat"
+      ],
+      "notes": "Nu folosi ca rețetă zilnică; alternează sursele de proteină."
+    },
+    {
+      "id": "ora-b12",
+      "title": "Terci la rece cu măr și scorțișoară",
+      "servings": 1,
+      "totalMinutes": 5,
+      "ingredients": [
+        {
+          "name": "fulgi de ovăz",
+          "quantity": 35,
+          "unit": "g"
+        },
+        {
+          "name": "skyr natural",
+          "quantity": 170,
+          "unit": "g"
+        },
+        {
+          "name": "lapte 1.5%",
+          "quantity": 80,
+          "unit": "ml"
+        },
+        {
+          "name": "măr",
+          "quantity": 100,
+          "unit": "g"
+        },
+        {
+          "name": "nuci",
+          "quantity": 8,
+          "unit": "g"
+        },
+        {
+          "name": "scorțișoară",
+          "quantity": 1,
+          "unit": "g"
+        }
+      ],
+      "instructions": [
+        "Amestecă ovăzul cu laptele și skyrul.",
+        "Adaugă mărul ras, scorțișoara și nucile înainte de consum."
+      ],
+      "storage": "Păstrează la max. 4°C și transportă la rece; consumă preferabil în 24 de ore.",
+      "nutrition": {
+        "kcal": 355,
+        "protein": 24,
+        "carbs": 46,
+        "fat": 9
+      },
+      "tags": [
+        "mic dejun",
+        "birou",
+        "meal-prep"
+      ],
+      "notes": "Borcan la frigider peste noapte."
+    },
+    {
+      "id": "ora-b13",
+      "title": "Lipie cu cottage, șuncă de curcan și ardei",
+      "servings": 1,
+      "totalMinutes": 5,
+      "ingredients": [
+        {
+          "name": "lipie integrală",
+          "quantity": 45,
+          "unit": "g"
+        },
+        {
+          "name": "brânză cottage",
+          "quantity": 100,
+          "unit": "g"
+        },
+        {
+          "name": "șuncă de curcan",
+          "quantity": 40,
+          "unit": "g"
+        },
+        {
+          "name": "ardei",
+          "quantity": 80,
+          "unit": "g"
+        }
+      ],
+      "instructions": [
+        "Întinde cottage pe lipie, pune șunca și ardeiul tăiat fin.",
+        "Rulează și ambalează."
+      ],
+      "storage": "Păstrează la max. 4°C și transportă la rece; consumă preferabil în 24 de ore.",
+      "nutrition": {
+        "kcal": 300,
+        "protein": 25,
+        "carbs": 32,
+        "fat": 8
+      },
+      "tags": [
+        "mic dejun",
+        "birou",
+        "5-minute"
+      ],
+      "notes": "Se asamblează seara sau dimineața."
+    },
+    {
+      "id": "ora-b14",
+      "title": "Cheesecake la borcan cu fructe",
+      "servings": 1,
+      "totalMinutes": 6,
+      "ingredients": [
+        {
+          "name": "skyr natural",
+          "quantity": 170,
+          "unit": "g"
+        },
+        {
+          "name": "brânză cottage",
+          "quantity": 80,
+          "unit": "g"
+        },
+        {
+          "name": "biscuiți digestivi",
+          "quantity": 25,
+          "unit": "g"
+        },
+        {
+          "name": "căpșuni",
+          "quantity": 100,
+          "unit": "g"
+        },
+        {
+          "name": "vanilie",
+          "quantity": 1,
+          "unit": "g"
+        }
+      ],
+      "instructions": [
+        "Zdrobește biscuiții; mixează skyr și cottage cu vanilie.",
+        "Așază în straturi cu fructele."
+      ],
+      "storage": "Păstrează la max. 4°C și transportă la rece; consumă preferabil în 24 de ore.",
+      "nutrition": {
+        "kcal": 325,
+        "protein": 29,
+        "carbs": 39,
+        "fat": 6
+      },
+      "tags": [
+        "mic dejun",
+        "birou",
+        "fără-coacere"
+      ],
+      "notes": "Păstrează biscuiții separat dacă vrei să rămână crocanți."
+    },
+    {
+      "id": "ora-b15",
+      "title": "Sandviș cu hummus de mazăre și ou",
+      "servings": 1,
+      "totalMinutes": 15,
+      "ingredients": [
+        {
+          "name": "pâine integrală",
+          "quantity": 65,
+          "unit": "g"
+        },
+        {
+          "name": "mazăre fiartă",
+          "quantity": 75,
+          "unit": "g"
+        },
+        {
+          "name": "ou",
+          "quantity": 1,
+          "unit": "buc"
+        },
+        {
+          "name": "iaurt grecesc",
+          "quantity": 25,
+          "unit": "g"
+        },
+        {
+          "name": "zeamă de lămâie",
+          "quantity": 5,
+          "unit": "ml"
+        }
+      ],
+      "instructions": [
+        "Pasează mazărea cu iaurt și lămâie.",
+        "Fierbe oul și pune-l peste crema de mazăre pe pâine."
+      ],
+      "storage": "Păstrează la max. 4°C și transportă la rece; consumă preferabil în 24 de ore.",
+      "nutrition": {
+        "kcal": 330,
+        "protein": 18,
+        "carbs": 40,
+        "fat": 11
+      },
+      "tags": [
+        "mic dejun",
+        "birou",
+        "sărat"
+      ],
+      "notes": "Crema se poate pregăti seara. Nu conține năut."
+    },
+    {
+      "id": "ora-b16",
+      "title": "Burrito mic cu ou și fasole roșie",
+      "servings": 1,
+      "totalMinutes": 15,
+      "ingredients": [
+        {
+          "name": "lipie integrală",
+          "quantity": 45,
+          "unit": "g"
+        },
+        {
+          "name": "ou",
+          "quantity": 1,
+          "unit": "buc"
+        },
+        {
+          "name": "fasole roșie fiartă scursă",
+          "quantity": 60,
+          "unit": "g"
+        },
+        {
+          "name": "ardei",
+          "quantity": 50,
+          "unit": "g"
+        },
+        {
+          "name": "cașcaval",
+          "quantity": 20,
+          "unit": "g"
+        }
+      ],
+      "instructions": [
+        "Gătește oul jumări cu ardeiul, adaugă fasolea încălzită și cașcavalul; rulează lipia."
+      ],
+      "storage": "Păstrează la max. 4°C și transportă la rece; consumă preferabil în 24 de ore.",
+      "nutrition": {
+        "kcal": 365,
+        "protein": 20,
+        "carbs": 39,
+        "fat": 14
+      },
+      "tags": [
+        "mic dejun",
+        "birou",
+        "sărat"
+      ],
+      "notes": "Prepară seara și reîncălzește bine la birou."
+    },
+    {
+      "id": "ora-b17",
+      "title": "Skyr cu pară și unt de arahide",
+      "servings": 1,
+      "totalMinutes": 3,
+      "ingredients": [
+        {
+          "name": "skyr natural",
+          "quantity": 200,
+          "unit": "g"
+        },
+        {
+          "name": "pară",
+          "quantity": 130,
+          "unit": "g"
+        },
+        {
+          "name": "unt de arahide",
+          "quantity": 15,
+          "unit": "g"
+        },
+        {
+          "name": "fulgi de ovăz",
+          "quantity": 20,
+          "unit": "g"
+        }
+      ],
+      "instructions": [
+        "Pune skyrul în recipient; adaugă para feliată, ovăzul și untul de arahide."
+      ],
+      "storage": "Păstrează la max. 4°C și transportă la rece; consumă preferabil în 24 de ore.",
+      "nutrition": {
+        "kcal": 365,
+        "protein": 27,
+        "carbs": 43,
+        "fat": 10
+      },
+      "tags": [
+        "mic dejun",
+        "birou",
+        "rapid"
+      ],
+      "notes": "Feliază para dimineața pentru prospețime."
+    },
+    {
+      "id": "ora-l08",
+      "title": "Tocăniță de pui cu ciuperci și bulgur",
+      "category": "Tradițional",
+      "servings": 2,
+      "totalMinutes": 45,
+      "ingredients": [
+        {
+          "name": "piept de pui crud",
+          "quantity": 320,
+          "unit": "g"
+        },
+        {
+          "name": "ciuperci",
+          "quantity": 300,
+          "unit": "g"
+        },
+        {
+          "name": "bulgur uscat",
+          "quantity": 120,
+          "unit": "g"
+        },
+        {
+          "name": "ceapă",
+          "quantity": 100,
+          "unit": "g"
+        },
+        {
+          "name": "iaurt grecesc",
+          "quantity": 80,
+          "unit": "g"
+        },
+        {
+          "name": "ulei",
+          "quantity": 10,
+          "unit": "g"
+        }
+      ],
+      "instructions": [
+        "Fierbe bulgurul.",
+        "Rumenește puiul cu ceapa, adaugă ciupercile și puțină apă; gătește complet.",
+        "Ia de pe foc și încorporează iaurtul."
+      ],
+      "storage": "Răcește în maximum două ore, refrigerază la max. 4°C și consumă în 1–2 zile sau congelează. Reîncălzește complet; peștele și ouăle se păstrează cu atenție.",
+      "nutrition": {
+        "kcal": 470,
+        "protein": 47,
+        "carbs": 51,
+        "fat": 10
+      },
+      "tags": [
+        "prânz",
+        "caserolă",
+        "meal-prep"
+      ],
+      "notes": "Prepară două caserole; ține la rece."
+    },
+    {
+      "id": "ora-l09",
+      "title": "Mâncare de mazăre cu curcan",
+      "category": "Tradițional",
+      "servings": 2,
+      "totalMinutes": 40,
+      "ingredients": [
+        {
+          "name": "piept de curcan crud",
+          "quantity": 320,
+          "unit": "g"
+        },
+        {
+          "name": "mazăre congelată",
+          "quantity": 350,
+          "unit": "g"
+        },
+        {
+          "name": "morcov",
+          "quantity": 120,
+          "unit": "g"
+        },
+        {
+          "name": "ceapă",
+          "quantity": 90,
+          "unit": "g"
+        },
+        {
+          "name": "passata",
+          "quantity": 200,
+          "unit": "g"
+        },
+        {
+          "name": "ulei",
+          "quantity": 12,
+          "unit": "g"
+        },
+        {
+          "name": "pâine integrală",
+          "quantity": 80,
+          "unit": "g"
+        }
+      ],
+      "instructions": [
+        "Sotează ceapa și morcovul, adaugă curcanul cuburi.",
+        "Toarnă passata și puțină apă; pune mazărea și fierbe până se gătește curcanul.",
+        "Servește cu pâine."
+      ],
+      "storage": "Răcește în maximum două ore, refrigerază la max. 4°C și consumă în 1–2 zile sau congelează. Reîncălzește complet; peștele și ouăle se păstrează cu atenție.",
+      "nutrition": {
+        "kcal": 470,
+        "protein": 47,
+        "carbs": 44,
+        "fat": 10
+      },
+      "tags": [
+        "prânz",
+        "caserolă",
+        "tradițional"
+      ],
+      "notes": "Gătește patru porții dublând ingredientele, dacă vrei și a doua masă."
+    },
+    {
+      "id": "ora-l10",
+      "title": "Lasagna rapidă cu curcan și dovlecei",
+      "category": "Italian",
+      "servings": 2,
+      "totalMinutes": 55,
+      "ingredients": [
+        {
+          "name": "carne tocată de curcan",
+          "quantity": 300,
+          "unit": "g"
+        },
+        {
+          "name": "foi lasagna uscate",
+          "quantity": 90,
+          "unit": "g"
+        },
+        {
+          "name": "dovlecel",
+          "quantity": 250,
+          "unit": "g"
+        },
+        {
+          "name": "passata",
+          "quantity": 300,
+          "unit": "g"
+        },
+        {
+          "name": "mozzarella",
+          "quantity": 80,
+          "unit": "g"
+        },
+        {
+          "name": "ceapă",
+          "quantity": 70,
+          "unit": "g"
+        },
+        {
+          "name": "ulei",
+          "quantity": 8,
+          "unit": "g"
+        }
+      ],
+      "instructions": [
+        "Sotează ceapa și curcanul, adaugă passata.",
+        "Pune în vas straturi de sos, foi și dovlecel subțire; presară mozzarella.",
+        "Coace conform instrucțiunilor foilor, până se înmoaie complet."
+      ],
+      "storage": "Răcește în maximum două ore, refrigerază la max. 4°C și consumă în 1–2 zile sau congelează. Reîncălzește complet; peștele și ouăle se păstrează cu atenție.",
+      "nutrition": {
+        "kcal": 545,
+        "protein": 47,
+        "carbs": 51,
+        "fat": 17
+      },
+      "tags": [
+        "prânz",
+        "caserolă",
+        "italian"
+      ],
+      "notes": "Taie în două porții; se reîncălzește bine."
+    },
+    {
+      "id": "ora-l11",
+      "title": "Orez cu vită și legume la tigaie",
+      "servings": 2,
+      "totalMinutes": 35,
+      "ingredients": [
+        {
+          "name": "vită slabă crudă",
+          "quantity": 280,
+          "unit": "g"
+        },
+        {
+          "name": "orez uscat",
+          "quantity": 120,
+          "unit": "g"
+        },
+        {
+          "name": "ardei",
+          "quantity": 170,
+          "unit": "g"
+        },
+        {
+          "name": "morcov",
+          "quantity": 120,
+          "unit": "g"
+        },
+        {
+          "name": "ceapă",
+          "quantity": 70,
+          "unit": "g"
+        },
+        {
+          "name": "ulei",
+          "quantity": 12,
+          "unit": "g"
+        },
+        {
+          "name": "sos de soia",
+          "quantity": 20,
+          "unit": "ml"
+        }
+      ],
+      "instructions": [
+        "Fierbe orezul.",
+        "Gătește vita felii subțiri până este bine făcută, adaugă legumele; asezonează cu soia.",
+        "Împarte cu orezul."
+      ],
+      "storage": "Răcește în maximum două ore, refrigerază la max. 4°C și consumă în 1–2 zile sau congelează. Reîncălzește complet; peștele și ouăle se păstrează cu atenție.",
+      "nutrition": {
+        "kcal": 510,
+        "protein": 38,
+        "carbs": 61,
+        "fat": 13
+      },
+      "tags": [
+        "prânz",
+        "caserolă",
+        "modern"
+      ],
+      "notes": "Păstrează orezul răcit rapid separat; consumă în 24 h sau congelează."
+    },
+    {
+      "id": "ora-l12",
+      "title": "Cartofi gratinați ușori cu curcan și broccoli",
+      "category": "La cuptor",
+      "servings": 2,
+      "totalMinutes": 55,
+      "ingredients": [
+        {
+          "name": "cartofi",
+          "quantity": 450,
+          "unit": "g"
+        },
+        {
+          "name": "piept de curcan crud",
+          "quantity": 300,
+          "unit": "g"
+        },
+        {
+          "name": "broccoli",
+          "quantity": 280,
+          "unit": "g"
+        },
+        {
+          "name": "iaurt grecesc",
+          "quantity": 120,
+          "unit": "g"
+        },
+        {
+          "name": "cașcaval",
+          "quantity": 70,
+          "unit": "g"
+        },
+        {
+          "name": "ulei",
+          "quantity": 8,
+          "unit": "g"
+        }
+      ],
+      "instructions": [
+        "Fierbe cartofii felii și opărește broccoli în paralel.",
+        "Rumenește curcanul.",
+        "Așază totul în tavă cu iaurt și cașcaval; gratinează 15–20 minute."
+      ],
+      "storage": "Răcește în maximum două ore, refrigerază la max. 4°C și consumă în 1–2 zile sau congelează. Reîncălzește complet; peștele și ouăle se păstrează cu atenție.",
+      "nutrition": {
+        "kcal": 490,
+        "protein": 49,
+        "carbs": 43,
+        "fat": 14
+      },
+      "tags": [
+        "prânz",
+        "caserolă",
+        "cuptor"
+      ],
+      "notes": "Bun de reîncălzit la serviciu."
+    },
+    {
+      "id": "ora-l13",
+      "title": "Gulaș simplu de porc cu cartofi",
+      "category": "Tradițional",
+      "servings": 2,
+      "totalMinutes": 65,
+      "ingredients": [
+        {
+          "name": "pulpă de porc slabă",
+          "quantity": 350,
+          "unit": "g"
+        },
+        {
+          "name": "cartofi",
+          "quantity": 400,
+          "unit": "g"
+        },
+        {
+          "name": "ceapă",
+          "quantity": 120,
+          "unit": "g"
+        },
+        {
+          "name": "ardei",
+          "quantity": 150,
+          "unit": "g"
+        },
+        {
+          "name": "passata",
+          "quantity": 150,
+          "unit": "g"
+        },
+        {
+          "name": "ulei",
+          "quantity": 10,
+          "unit": "g"
+        },
+        {
+          "name": "boia dulce",
+          "quantity": 4,
+          "unit": "g"
+        }
+      ],
+      "instructions": [
+        "Înăbușă ceapa cu carnea cubulețe, adaugă boia, ardei și passata.",
+        "Fierbe la foc mic până se frăgezește carnea; adaugă cartofii și gătește complet."
+      ],
+      "storage": "Răcește în maximum două ore, refrigerază la max. 4°C și consumă în 1–2 zile sau congelează. Reîncălzește complet; peștele și ouăle se păstrează cu atenție.",
+      "nutrition": {
+        "kcal": 495,
+        "protein": 37,
+        "carbs": 44,
+        "fat": 18
+      },
+      "tags": [
+        "prânz",
+        "caserolă",
+        "tradițional"
+      ],
+      "notes": "Fă două porții și păstrează separat la rece."
+    },
+    {
+      "id": "ora-l14",
+      "title": "Salată mediteraneană cu pui și cartofi",
+      "category": "Salată",
+      "servings": 2,
+      "totalMinutes": 35,
+      "ingredients": [
+        {
+          "name": "piept de pui crud",
+          "quantity": 320,
+          "unit": "g"
+        },
+        {
+          "name": "cartofi",
+          "quantity": 400,
+          "unit": "g"
+        },
+        {
+          "name": "roșii cherry",
+          "quantity": 200,
+          "unit": "g"
+        },
+        {
+          "name": "castravete",
+          "quantity": 150,
+          "unit": "g"
+        },
+        {
+          "name": "telemea",
+          "quantity": 60,
+          "unit": "g"
+        },
+        {
+          "name": "iaurt grecesc",
+          "quantity": 100,
+          "unit": "g"
+        },
+        {
+          "name": "ulei",
+          "quantity": 10,
+          "unit": "g"
+        }
+      ],
+      "instructions": [
+        "Coace cartofii cuburi și gătește puiul bine.",
+        "Răcește ingredientele și combină cu legumele; pune iaurtul separat."
+      ],
+      "storage": "Răcește în maximum două ore, refrigerază la max. 4°C și consumă în 1–2 zile sau congelează. Reîncălzește complet; peștele și ouăle se păstrează cu atenție.",
+      "nutrition": {
+        "kcal": 495,
+        "protein": 48,
+        "carbs": 42,
+        "fat": 15
+      },
+      "tags": [
+        "prânz",
+        "caserolă",
+        "salată"
+      ],
+      "notes": "Caserolă rece; transportă și păstrează la rece."
+    },
+    {
+      "id": "ora-l15",
+      "title": "Penne cu ricotta, pui și dovlecel",
+      "category": "Italian",
+      "servings": 2,
+      "totalMinutes": 30,
+      "ingredients": [
+        {
+          "name": "paste uscate",
+          "quantity": 130,
+          "unit": "g"
+        },
+        {
+          "name": "piept de pui crud",
+          "quantity": 280,
+          "unit": "g"
+        },
+        {
+          "name": "dovlecel",
+          "quantity": 250,
+          "unit": "g"
+        },
+        {
+          "name": "ricotta",
+          "quantity": 110,
+          "unit": "g"
+        },
+        {
+          "name": "parmezan",
+          "quantity": 20,
+          "unit": "g"
+        },
+        {
+          "name": "ulei",
+          "quantity": 8,
+          "unit": "g"
+        }
+      ],
+      "instructions": [
+        "Fierbe pastele.",
+        "Rumenește puiul și dovlecelul.",
+        "Încorporează ricotta cu puțină apă de la paste și amestecă."
+      ],
+      "storage": "Răcește în maximum două ore, refrigerază la max. 4°C și consumă în 1–2 zile sau congelează. Reîncălzește complet; peștele și ouăle se păstrează cu atenție.",
+      "nutrition": {
+        "kcal": 520,
+        "protein": 48,
+        "carbs": 56,
+        "fat": 12
+      },
+      "tags": [
+        "prânz",
+        "caserolă",
+        "paste"
+      ],
+      "notes": "Păstrează în caserole individuale; reîncălzește până fierbinte."
+    },
+    {
+      "id": "ora-l16",
+      "title": "Pilaf cu pui și ciuperci",
+      "category": "Tradițional",
+      "servings": 2,
+      "totalMinutes": 45,
+      "ingredients": [
+        {
+          "name": "orez uscat",
+          "quantity": 130,
+          "unit": "g"
+        },
+        {
+          "name": "piept de pui crud",
+          "quantity": 300,
+          "unit": "g"
+        },
+        {
+          "name": "ciuperci",
+          "quantity": 250,
+          "unit": "g"
+        },
+        {
+          "name": "morcov",
+          "quantity": 120,
+          "unit": "g"
+        },
+        {
+          "name": "ceapă",
+          "quantity": 80,
+          "unit": "g"
+        },
+        {
+          "name": "ulei",
+          "quantity": 12,
+          "unit": "g"
+        }
+      ],
+      "instructions": [
+        "Sotează ceapa, ciupercile și morcovul.",
+        "Adaugă puiul și gătește-l, apoi orezul și lichidul; fierbe până sunt bine gătite."
+      ],
+      "storage": "Răcește în maximum două ore, refrigerază la max. 4°C și consumă în 1–2 zile sau congelează. Reîncălzește complet; peștele și ouăle se păstrează cu atenție.",
+      "nutrition": {
+        "kcal": 490,
+        "protein": 42,
+        "carbs": 64,
+        "fat": 10
+      },
+      "tags": [
+        "prânz",
+        "caserolă",
+        "tradițional"
+      ],
+      "notes": "Răcește rapid orezul și ține-l max. 24 h refrigerat sau congelează."
+    },
+    {
+      "id": "ora-l17",
+      "title": "Chifteluțe de pește cu piure de mazăre",
+      "servings": 2,
+      "totalMinutes": 40,
+      "ingredients": [
+        {
+          "name": "file de pește alb",
+          "quantity": 350,
+          "unit": "g"
+        },
+        {
+          "name": "ou",
+          "quantity": 1,
+          "unit": "buc"
+        },
+        {
+          "name": "pesmet",
+          "quantity": 40,
+          "unit": "g"
+        },
+        {
+          "name": "mazăre congelată",
+          "quantity": 350,
+          "unit": "g"
+        },
+        {
+          "name": "cartofi",
+          "quantity": 220,
+          "unit": "g"
+        },
+        {
+          "name": "ulei",
+          "quantity": 10,
+          "unit": "g"
+        },
+        {
+          "name": "iaurt grecesc",
+          "quantity": 80,
+          "unit": "g"
+        }
+      ],
+      "instructions": [
+        "Mărunțește peștele și amestecă cu ou și pesmet; formează chifteluțe și coace până sunt bine făcute.",
+        "Fierbe mazărea și cartofii, pasează cu iaurt."
+      ],
+      "storage": "Răcește în maximum două ore, refrigerază la max. 4°C și consumă în 1–2 zile sau congelează. Reîncălzește complet; peștele și ouăle se păstrează cu atenție.",
+      "nutrition": {
+        "kcal": 475,
+        "protein": 46,
+        "carbs": 47,
+        "fat": 10
+      },
+      "tags": [
+        "prânz",
+        "caserolă",
+        "pește"
+      ],
+      "notes": "Reîncălzește peștele bine; consumă în 1–2 zile."
+    },
+    {
+      "id": "ora-d08",
+      "title": "Mușchiuleț de porc cu ciuperci și piure de conopidă",
+      "category": "Tradițional",
+      "servings": 2,
+      "totalMinutes": 40,
+      "ingredients": [
+        {
+          "name": "mușchiuleț de porc crud",
+          "quantity": 330,
+          "unit": "g"
+        },
+        {
+          "name": "conopidă",
+          "quantity": 500,
+          "unit": "g"
+        },
+        {
+          "name": "cartofi",
+          "quantity": 200,
+          "unit": "g"
+        },
+        {
+          "name": "ciuperci",
+          "quantity": 250,
+          "unit": "g"
+        },
+        {
+          "name": "ulei",
+          "quantity": 12,
+          "unit": "g"
+        },
+        {
+          "name": "iaurt grecesc",
+          "quantity": 80,
+          "unit": "g"
+        }
+      ],
+      "instructions": [
+        "Gătește mușchiulețul la tigaie/cuport până este bine făcut.",
+        "Fierbe conopida și cartofii, pasează cu iaurt; sotează ciupercile."
+      ],
+      "storage": "Răcește în maximum două ore, refrigerază la max. 4°C și consumă în 1–2 zile sau congelează. Reîncălzește complet; peștele și ouăle se păstrează cu atenție.",
+      "nutrition": {
+        "kcal": 465,
+        "protein": 48,
+        "carbs": 33,
+        "fat": 16
+      },
+      "tags": [
+        "cină",
+        "tradițional"
+      ],
+      "notes": "Păstrează sosul separat pentru reîncălzire."
+    },
+    {
+      "id": "ora-d09",
+      "title": "Quesadilla cu curcan și fasole roșie",
+      "servings": 2,
+      "totalMinutes": 20,
+      "ingredients": [
+        {
+          "name": "lipii tortilla",
+          "quantity": 100,
+          "unit": "g"
+        },
+        {
+          "name": "piept de curcan crud",
+          "quantity": 280,
+          "unit": "g"
+        },
+        {
+          "name": "fasole roșie fiartă scursă",
+          "quantity": 140,
+          "unit": "g"
+        },
+        {
+          "name": "cașcaval",
+          "quantity": 70,
+          "unit": "g"
+        },
+        {
+          "name": "ardei",
+          "quantity": 130,
+          "unit": "g"
+        },
+        {
+          "name": "iaurt grecesc",
+          "quantity": 80,
+          "unit": "g"
+        }
+      ],
+      "instructions": [
+        "Gătește bine fâșiile de curcan cu ardei, adaugă fasolea.",
+        "Umple lipiile cu carne și cașcaval, rumenește pe ambele părți.",
+        "Servește cu iaurt."
+      ],
+      "storage": "Răcește în maximum două ore, refrigerază la max. 4°C și consumă în 1–2 zile sau congelează. Reîncălzește complet; peștele și ouăle se păstrează cu atenție.",
+      "nutrition": {
+        "kcal": 535,
+        "protein": 51,
+        "carbs": 48,
+        "fat": 14
+      },
+      "tags": [
+        "cină",
+        "wrap"
+      ],
+      "notes": "Umplutura poate fi făcută cu o zi înainte."
+    },
+    {
+      "id": "ora-d10",
+      "title": "Păstrăv la cuptor cu cartofi și sfeclă",
+      "category": "Tradițional",
+      "servings": 2,
+      "totalMinutes": 45,
+      "ingredients": [
+        {
+          "name": "păstrăv eviscerat",
+          "quantity": 600,
+          "unit": "g"
+        },
+        {
+          "name": "cartofi",
+          "quantity": 420,
+          "unit": "g"
+        },
+        {
+          "name": "sfeclă fiartă",
+          "quantity": 250,
+          "unit": "g"
+        },
+        {
+          "name": "iaurt grecesc",
+          "quantity": 80,
+          "unit": "g"
+        },
+        {
+          "name": "ulei",
+          "quantity": 12,
+          "unit": "g"
+        },
+        {
+          "name": "lămâie",
+          "quantity": 50,
+          "unit": "g"
+        }
+      ],
+      "instructions": [
+        "Coace peștele cu lămâie și cartofii cu ulei în tavă.",
+        "Servește cu sfeclă și dressing de iaurt."
+      ],
+      "storage": "Răcește în maximum două ore, refrigerază la max. 4°C și consumă în 1–2 zile sau congelează. Reîncălzește complet; peștele și ouăle se păstrează cu atenție.",
+      "nutrition": {
+        "kcal": 500,
+        "protein": 43,
+        "carbs": 42,
+        "fat": 17
+      },
+      "tags": [
+        "cină",
+        "pește"
+      ],
+      "notes": "Peștele este mai bun proaspăt gătit."
+    },
+    {
+      "id": "ora-d11",
+      "title": "Ardei copți umpluți cu pui și orez",
+      "category": "La cuptor",
+      "servings": 2,
+      "totalMinutes": 45,
+      "ingredients": [
+        {
+          "name": "ardei gras",
+          "quantity": 400,
+          "unit": "g"
+        },
+        {
+          "name": "piept de pui crud",
+          "quantity": 300,
+          "unit": "g"
+        },
+        {
+          "name": "orez uscat",
+          "quantity": 100,
+          "unit": "g"
+        },
+        {
+          "name": "passata",
+          "quantity": 180,
+          "unit": "g"
+        },
+        {
+          "name": "mozzarella",
+          "quantity": 70,
+          "unit": "g"
+        },
+        {
+          "name": "ulei",
+          "quantity": 8,
+          "unit": "g"
+        }
+      ],
+      "instructions": [
+        "Fierbe orezul.",
+        "Gătește puiul cuburi cu passata; amestecă cu orezul.",
+        "Umple jumătățile de ardei, presară mozzarella și coace până se înmoaie."
+      ],
+      "storage": "Răcește în maximum două ore, refrigerază la max. 4°C și consumă în 1–2 zile sau congelează. Reîncălzește complet; peștele și ouăle se păstrează cu atenție.",
+      "nutrition": {
+        "kcal": 495,
+        "protein": 47,
+        "carbs": 52,
+        "fat": 10
+      },
+      "tags": [
+        "cină",
+        "cuptor"
+      ],
+      "notes": "Buni de reîncălzit a doua zi."
+    },
+    {
+      "id": "ora-d12",
+      "title": "Tocană de ciuperci cu pui și mămăligă",
+      "category": "Tradițional",
+      "servings": 2,
+      "totalMinutes": 40,
+      "ingredients": [
+        {
+          "name": "piept de pui crud",
+          "quantity": 300,
+          "unit": "g"
+        },
+        {
+          "name": "ciuperci",
+          "quantity": 350,
+          "unit": "g"
+        },
+        {
+          "name": "mălai uscat",
+          "quantity": 120,
+          "unit": "g"
+        },
+        {
+          "name": "ceapă",
+          "quantity": 110,
+          "unit": "g"
+        },
+        {
+          "name": "passata",
+          "quantity": 150,
+          "unit": "g"
+        },
+        {
+          "name": "ulei",
+          "quantity": 12,
+          "unit": "g"
+        }
+      ],
+      "instructions": [
+        "Sotează ceapa, puiul și ciupercile; adaugă passata și fierbe până se gătește puiul.",
+        "Pregătește mămăliga separat."
+      ],
+      "storage": "Răcește în maximum două ore, refrigerază la max. 4°C și consumă în 1–2 zile sau congelează. Reîncălzește complet; peștele și ouăle se păstrează cu atenție.",
+      "nutrition": {
+        "kcal": 475,
+        "protein": 44,
+        "carbs": 54,
+        "fat": 10
+      },
+      "tags": [
+        "cină",
+        "tradițional"
+      ],
+      "notes": "Mămăliga e mai bună proaspătă."
+    },
+    {
+      "id": "ora-d13",
+      "title": "Burger de curcan cu salată și cartofi copți",
+      "servings": 2,
+      "totalMinutes": 40,
+      "ingredients": [
+        {
+          "name": "carne tocată de curcan",
+          "quantity": 320,
+          "unit": "g"
+        },
+        {
+          "name": "chifle integrale",
+          "quantity": 140,
+          "unit": "g"
+        },
+        {
+          "name": "cartofi",
+          "quantity": 350,
+          "unit": "g"
+        },
+        {
+          "name": "salată verde",
+          "quantity": 80,
+          "unit": "g"
+        },
+        {
+          "name": "roșii",
+          "quantity": 120,
+          "unit": "g"
+        },
+        {
+          "name": "iaurt grecesc",
+          "quantity": 80,
+          "unit": "g"
+        },
+        {
+          "name": "ulei",
+          "quantity": 10,
+          "unit": "g"
+        }
+      ],
+      "instructions": [
+        "Modelează burgerii de curcan și gătește-i complet.",
+        "Coace cartofii wedges, montează chiflele cu salată și sos de iaurt."
+      ],
+      "storage": "Răcește în maximum două ore, refrigerază la max. 4°C și consumă în 1–2 zile sau congelează. Reîncălzește complet; peștele și ouăle se păstrează cu atenție.",
+      "nutrition": {
+        "kcal": 555,
+        "protein": 43,
+        "carbs": 63,
+        "fat": 14
+      },
+      "tags": [
+        "cină",
+        "airfryer"
+      ],
+      "notes": "Ține sosul și salata separat până la servire."
+    },
+    {
+      "id": "ora-d14",
+      "title": "Frittata cu curcan, dovlecel și brânză",
+      "servings": 2,
+      "totalMinutes": 30,
+      "ingredients": [
+        {
+          "name": "ouă",
+          "quantity": 4,
+          "unit": "buc"
+        },
+        {
+          "name": "piept de curcan crud",
+          "quantity": 200,
+          "unit": "g"
+        },
+        {
+          "name": "dovlecel",
+          "quantity": 250,
+          "unit": "g"
+        },
+        {
+          "name": "telemea",
+          "quantity": 70,
+          "unit": "g"
+        },
+        {
+          "name": "roșii",
+          "quantity": 200,
+          "unit": "g"
+        },
+        {
+          "name": "ulei",
+          "quantity": 8,
+          "unit": "g"
+        }
+      ],
+      "instructions": [
+        "Rumenește curcanul și dovlecelul în tigaie potrivită pentru cuptor.",
+        "Toarnă ouăle bătute, presară telemeaua; coace până ouăle sunt închegate.",
+        "Servește cu roșii."
+      ],
+      "storage": "Răcește în maximum două ore, refrigerază la max. 4°C și consumă în 1–2 zile sau congelează. Reîncălzește complet; peștele și ouăle se păstrează cu atenție.",
+      "nutrition": {
+        "kcal": 445,
+        "protein": 47,
+        "carbs": 14,
+        "fat": 22
+      },
+      "tags": [
+        "cină",
+        "rapid"
+      ],
+      "notes": "Merge și rece dacă este păstrată la frigider."
+    },
+    {
+      "id": "ora-d15",
+      "title": "Pui în sos de muștar cu cartofi natur",
+      "category": "Tradițional",
+      "servings": 2,
+      "totalMinutes": 35,
+      "ingredients": [
+        {
+          "name": "piept de pui crud",
+          "quantity": 340,
+          "unit": "g"
+        },
+        {
+          "name": "cartofi",
+          "quantity": 420,
+          "unit": "g"
+        },
+        {
+          "name": "iaurt grecesc",
+          "quantity": 160,
+          "unit": "g"
+        },
+        {
+          "name": "muștar",
+          "quantity": 25,
+          "unit": "g"
+        },
+        {
+          "name": "fasole verde congelată",
+          "quantity": 250,
+          "unit": "g"
+        },
+        {
+          "name": "ulei",
+          "quantity": 10,
+          "unit": "g"
+        }
+      ],
+      "instructions": [
+        "Fierbe cartofii și fasolea verde.",
+        "Gătește complet puiul, redu focul și adaugă iaurtul amestecat cu muștar; nu fierbe tare sosul."
+      ],
+      "storage": "Răcește în maximum două ore, refrigerază la max. 4°C și consumă în 1–2 zile sau congelează. Reîncălzește complet; peștele și ouăle se păstrează cu atenție.",
+      "nutrition": {
+        "kcal": 460,
+        "protein": 51,
+        "carbs": 41,
+        "fat": 9
+      },
+      "tags": [
+        "cină",
+        "tradițional"
+      ],
+      "notes": "Sosul se păstrează separat pentru reîncălzire blândă."
+    },
+    {
+      "id": "ora-d16",
+      "title": "Tortilla-pizza cu pui, roșii și mozzarella",
+      "category": "Italian",
+      "servings": 2,
+      "totalMinutes": 20,
+      "ingredients": [
+        {
+          "name": "lipii tortilla",
+          "quantity": 110,
+          "unit": "g"
+        },
+        {
+          "name": "piept de pui crud",
+          "quantity": 280,
+          "unit": "g"
+        },
+        {
+          "name": "mozzarella",
+          "quantity": 120,
+          "unit": "g"
+        },
+        {
+          "name": "passata",
+          "quantity": 100,
+          "unit": "g"
+        },
+        {
+          "name": "ardei",
+          "quantity": 140,
+          "unit": "g"
+        },
+        {
+          "name": "ciuperci",
+          "quantity": 120,
+          "unit": "g"
+        }
+      ],
+      "instructions": [
+        "Gătește puiul separat.",
+        "Unge lipiile cu passata, adaugă pui, legume și mozzarella; coace 8–12 minute până se rumenesc."
+      ],
+      "storage": "Răcește în maximum două ore, refrigerază la max. 4°C și consumă în 1–2 zile sau congelează. Reîncălzește complet; peștele și ouăle se păstrează cu atenție.",
+      "nutrition": {
+        "kcal": 505,
+        "protein": 47,
+        "carbs": 43,
+        "fat": 16
+      },
+      "tags": [
+        "cină",
+        "rapid"
+      ],
+      "notes": "Folosește legume și pui pregătite în paralel cu altă rețetă."
+    },
+    {
+      "id": "ora-d17",
+      "title": "Mâncare de fasole verde cu pulpă de porc",
+      "category": "Tradițional",
+      "servings": 2,
+      "totalMinutes": 50,
+      "ingredients": [
+        {
+          "name": "pulpă de porc slabă",
+          "quantity": 340,
+          "unit": "g"
+        },
+        {
+          "name": "fasole verde congelată",
+          "quantity": 450,
+          "unit": "g"
+        },
+        {
+          "name": "passata",
+          "quantity": 200,
+          "unit": "g"
+        },
+        {
+          "name": "ceapă",
+          "quantity": 110,
+          "unit": "g"
+        },
+        {
+          "name": "cartofi",
+          "quantity": 250,
+          "unit": "g"
+        },
+        {
+          "name": "ulei",
+          "quantity": 12,
+          "unit": "g"
+        }
+      ],
+      "instructions": [
+        "Înăbușă carnea și ceapa, adaugă puțină apă și gătește până se frăgezește.",
+        "Pune cartofii, fasolea verde și passata și fierbe până sunt gătite."
+      ],
+      "storage": "Răcește în maximum două ore, refrigerază la max. 4°C și consumă în 1–2 zile sau congelează. Reîncălzește complet; peștele și ouăle se păstrează cu atenție.",
+      "nutrition": {
+        "kcal": 475,
+        "protein": 40,
+        "carbs": 37,
+        "fat": 17
+      },
+      "tags": [
+        "cină",
+        "tradițional"
+      ],
+      "notes": "Poate fi făcută cu o zi înainte; caserolă bună."
     }
   ]
 }

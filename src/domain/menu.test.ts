@@ -26,11 +26,11 @@ const live = () => store.all('mealPlans').filter((m) => !m.deletedAt);
 const menuItems = () => store.all('shoppingItems').filter((i) => !i.deletedAt);
 
 describe('biblioteca de rețete', () => {
-  it('importă cele 27 de rețete pe 5 categorii, fără dubluri la reimport', async () => {
+  it('importă cele 76 de rețete pe 5 categorii, fără dubluri la reimport', async () => {
     const p = await seed();
-    expect(p.drafts).toHaveLength(27);
+    expect(p.drafts).toHaveLength(76);
     expect(p.invalid).toBe(0);
-    expect(Object.keys(p.byCategory).sort()).toEqual(['Bowls', 'Fresh Salads', 'Italian', 'Oven & Gratin', 'Traditional']);
+    expect(Object.keys(p.byCategory).sort()).toEqual(['Bowls', 'Fresh Salads', 'Fără categorie', 'Italian', 'Oven & Gratin', 'Traditional']);
     const r = byTitle('Ardei umpluți');
     expect(r).toMatchObject({ category: 'traditional', servings: 4, totalMinutes: 45, pantry: ['sare', 'piper'], externalId: 'ora-recipe-001' });
     expect(r.ingredients[0]).toMatchObject({ name: 'ardei gras', quantity: 800, unit: 'g' });
@@ -38,7 +38,18 @@ describe('biblioteca de rețete', () => {
     expect(r.safety).toContain('74°C');
     const again = previewRecipeImport(recipes(), SEED);
     expect(again.drafts).toHaveLength(0);
-    expect(again.duplicates).toHaveLength(27);
+    expect(again.duplicates).toHaveLength(76);
+    const b = byTitle('Overnight oats');
+    expect(b).toMatchObject({ servings: 1, totalMinutes: 5, externalId: 'ora-b01', nutrition: { kcal: 310, protein: 24, carbs: 39, fat: 6 } });
+    expect(b.tags).toContain('mic dejun');
+    expect(b.notes).toContain('seara');
+  });
+
+  it('citește și formatul colecției My Kitchen (name/item/steps)', () => {
+    const p = previewRecipeImport(recipes(), { recipes: [{ id: 'x-1', name: 'Test oats', meal_type: 'mic_dejun', servings: 1, time_minutes: 5,
+      ingredients: [{ item: 'ovăz', quantity: 30, unit: 'g' }], steps: ['Amestecă.'], nutrition_per_serving_estimate: { kcal: 300, protein_g: 20, carbs_g: 30, fat_g: 5 }, tags: ['birou'], meal_prep_tip: 'Seara.' }] });
+    expect(p.drafts[0]).toMatchObject({ title: 'Test oats', totalMinutes: 5, steps: ['Amestecă.'], tags: ['mic dejun', 'birou'], notes: 'Seara.', nutrition: { kcal: 300, protein: 20, carbs: 30, fat: 5 } });
+    expect(p.drafts[0].ingredients[0]).toMatchObject({ name: 'ovăz', quantity: 30, unit: 'g' });
   });
 
   it('filtre: categorie, proteină, timp, favorite', async () => {

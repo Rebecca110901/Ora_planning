@@ -87,9 +87,11 @@ export function filterRecipes(recipes: Recipe[], f: RecipeFilter) {
 
 export interface RecipeImportPreview { drafts: RecipeDraft[]; duplicates: string[]; invalid: number; byCategory: Record<string, number> }
 
+const MEAL_TAG: Record<string, string> = { mic_dejun: 'mic dejun', pranz: 'prânz', cina: 'cină', gustare: 'gustare' };
+
 const recipeKey = (title: string) => fold(title).replace(/[^a-z0-9]+/g, ' ').trim();
 
-/** Fișier „Ora rețete” (schemaVersion 1) sau o listă simplă de rețete. */
+/** Fișier „Ora rețete” (schemaVersion 1), colecția „My Kitchen” (name/item/steps/time_minutes) sau o listă simplă de rețete. */
 export function previewRecipeImport(existing: Recipe[], json: unknown): RecipeImportPreview {
   const root = json as { recipes?: unknown; foodSafety?: string; defaultServings?: number } | unknown[];
   const list = Array.isArray(root) ? root : Array.isArray((root as { recipes?: unknown })?.recipes) ? ((root as { recipes: unknown[] }).recipes) : null;
@@ -101,26 +103,30 @@ export function previewRecipeImport(existing: Recipe[], json: unknown): RecipeIm
   const out: RecipeImportPreview = { drafts: [], duplicates: [], invalid: 0, byCategory: {} };
   for (const raw of list) {
     const o = raw as Record<string, unknown>;
-    const title = typeof o?.title === 'string' ? o.title.replace(/\s+/g, ' ').trim() : '';
+    const rawTitle = typeof o?.title === 'string' ? o.title : typeof o?.name === 'string' ? o.name : '';
+    const title = rawTitle.replace(/\s+/g, ' ').trim();
     if (!title) { out.invalid++; continue; }
     const id = typeof o.id === 'string' ? o.id : null;
     if ((id && ext.has(id)) || seen.has(recipeKey(title))) { out.duplicates.push(title); continue; }
     seen.add(recipeKey(title));
     if (id) ext.add(id);
     const ings = Array.isArray(o.ingredients) ? (o.ingredients as Record<string, unknown>[]).map((i) => ({
-      id: newId(), name: String(i?.name ?? '').trim(), quantity: Number.isFinite(Number(i?.quantity)) && i?.quantity != null ? Number(i.quantity) : null, unit: typeof i?.unit === 'string' && i.unit ? i.unit : null,
+      id: newId(), name: String(i?.name ?? i?.item ?? '').trim(), quantity: Number.isFinite(Number(i?.quantity)) && i?.quantity != null ? Number(i.quantity) : null, unit: typeof i?.unit === 'string' && i.unit ? i.unit : null,
     })).filter((i) => i.name) : [];
     const steps = Array.isArray(o.instructions) ? (o.instructions as unknown[]).map(String) : Array.isArray(o.steps) ? (o.steps as unknown[]).map(String) : [];
     const category = mapCategory(typeof o.category === 'string' ? o.category : null);
-    const n = o.nutrition as Record<string, unknown> | undefined;
+    const n = (o.nutrition ?? o.nutrition_per_serving_estimate) as Record<string, unknown> | undefined;
+    const meal = typeof o.meal_type === 'string' ? MEAL_TAG[o.meal_type] ?? null : null;
+    const tags = [...(meal ? [meal] : []), ...(Array.isArray(o.tags) ? (o.tags as unknown[]).map(String) : [])];
+    const notes = typeof o.notes === 'string' ? o.notes : typeof o.meal_prep_tip === 'string' ? o.meal_prep_tip : undefined;
     const num = (x: unknown) => (Number.isFinite(Number(x)) && x != null ? Number(x) : null);
     out.drafts.push({
       title, servings: Math.min(50, Math.max(1, Math.round(Number(o.servings) || defServ))), ingredients: ings, steps,
-      totalMinutes: num(o.totalMinutes), prepMinutes: num(o.prepMinutes) ?? undefined, cookMinutes: num(o.cookMinutes) ?? undefined,
+      totalMinutes: num(o.totalMinutes ?? o.time_minutes), prepMinutes: num(o.prepMinutes) ?? undefined, cookMinutes: num(o.cookMinutes) ?? undefined,
       category, pantry: Array.isArray(o.pantrySeasonings) ? (o.pantrySeasonings as unknown[]).map(String) : [],
       storage: typeof o.storage === 'string' ? o.storage : null, safety,
-      nutrition: n ? { kcal: num(n.kcal ?? n.calories), protein: num(n.protein), carbs: num(n.carbs), fat: num(n.fat) } : null,
-      tags: [], externalId: id,
+      nutrition: n ? { kcal: num(n.kcal ?? n.calories), protein: num(n.protein ?? n.protein_g), carbs: num(n.carbs ?? n.carbs_g), fat: num(n.fat ?? n.fat_g) } : null,
+      tags, notes, externalId: id,
     });
     const k = category ? CATEGORY_LABEL[category] : 'Fără categorie';
     out.byCategory[k] = (out.byCategory[k] ?? 0) + 1;
