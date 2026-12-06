@@ -2,14 +2,16 @@
  * Milo — conversație reală cu agentul: acțiuni validate, propuneri cu confirmare, undo, cost vizibil.
  */
 import { router, useLocalSearchParams } from 'expo-router';
-import { ArrowUp, Brain, Check, X } from 'lucide-react-native';
+import { ArrowUp, Brain, Check, MessageSquarePlus, X } from 'lucide-react-native';
 import { useEffect, useRef, useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, TextInput, View, type ScrollViewInstance } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { miloClient, verifyAccessCode } from '@/data/miloClient';
 import { getAccessCode, setAccessCode } from '@/data/secret';
 import { useCollection, useProfile, useStore } from '@/data/StoreProvider';
-import { conversationMessages, ensureMainConversation, monthSpend, resolveProposal, runTurn } from '@/domain/milo/agent';
+import { conversationMessages, ensureMainConversation, monthSpend, resolveProposal, runTurn, SESSION_GAP_MS, startNewConversation } from '@/domain/milo/agent';
+import { addDays, toLocalDate, toLocalTime } from '@/domain/time';
+import { longDate, weekdayName } from '@/ui/format';
 import type { ActionProposal, Message } from '@/domain/types';
 import { MiloAvatar } from '@/ui/brand';
 import { Button, T } from '@/ui/components';
@@ -82,6 +84,27 @@ export default function MiloScreen() {
     }
   };
 
+  const tz = profile.timezone;
+  const today = toLocalDate(new Date(), tz);
+  const dayLabel = (d: string) => (d === today ? 'Azi' : d === addDays(today, -1) ? 'Ieri' : `${weekdayName(d)}, ${longDate(d)}`);
+  /** Separator înaintea unui mesaj: zi nouă sau conversație nouă (pauză > 3 ore / „Conversație nouă”). */
+  const separator = (i: number) => {
+    const m = messages[i];
+    const prev = messages[i - 1];
+    const d = toLocalDate(new Date(m.createdAt), tz);
+    if (!prev || toLocalDate(new Date(prev.createdAt), tz) !== d) return dayLabel(d);
+    const cut = conv?.historyFrom;
+    if ((cut && prev.createdAt < cut && m.createdAt >= cut) || Date.parse(m.createdAt) - Date.parse(prev.createdAt) > SESSION_GAP_MS) return `Conversație nouă · ${toLocalTime(new Date(m.createdAt), tz)}`;
+    return null;
+  };
+  const lastMsg = messages[messages.length - 1];
+  const canStartNew = !!conv && !!lastMsg && (!conv.historyFrom || lastMsg.createdAt > conv.historyFrom);
+  const newConversation = async () => {
+    if (!conv) return;
+    await startNewConversation(store, conv.id);
+    notify('Conversație nouă. Milo nu mai continuă discuția de până acum.');
+  };
+
   if (!code) return <Connect onConnected={(c) => setCode(c)} />;
 
   return (
@@ -92,6 +115,12 @@ export default function MiloScreen() {
           <T v="title" style={{ fontSize: 30, lineHeight: 34 }}>Milo.</T>
           <T v="label" style={{ fontSize: 12 }}>Luna aceasta: {spent.toFixed(2).replace('.', ',')} din {profile.aiMonthlyBudgetUsd} USD</T>
         </View>
+        {canStartNew ? (
+          <Pressable onPress={newConversation} accessibilityRole="button" accessibilityLabel="Conversație nouă" style={{ alignItems: 'center', minWidth: 52, minHeight: 44, justifyContent: 'center' }}>
+            <MessageSquarePlus size={22} color={colors.ink} strokeWidth={1.4} />
+            <T v="label" style={{ fontSize: 11 }}>Nouă</T>
+          </Pressable>
+        ) : null}
         <Pressable onPress={() => router.push('/memory')} accessibilityRole="button" accessibilityLabel="Ce știe Milo despre mine" style={{ alignItems: 'center', minWidth: 52, minHeight: 44, justifyContent: 'center' }}>
           <Brain size={22} color={colors.ink} strokeWidth={1.4} />
           <T v="label" style={{ fontSize: 11 }}>Ce știu</T>
@@ -109,7 +138,10 @@ export default function MiloScreen() {
           </View>
         ) : null}
 
-        {messages.map((m) => (m.role === 'user' ? (
+        {messages.map((m, i) => {
+          const sep = separator(i);
+          const sepView = sep ? <T key={`sep-${m.id}`} v="label" style={styles.sep}>{sep}</T> : null;
+          return [sepView, m.role === 'user' ? (
           <View key={m.id} style={styles.userRow}>
             <View style={styles.userBubble}><T v="body">{m.text}</T></View>
           </View>
@@ -148,7 +180,8 @@ export default function MiloScreen() {
               ) : null}
             </View>
           </View>
-        )))}
+        )];
+        })}
 
         {sending ? (
           <View style={styles.miloRow}>
@@ -250,6 +283,7 @@ function Connect({ onConnected }: { onConnected: (code: string) => void }) {
 
 const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingHorizontal: space.xl, paddingBottom: space.md, borderBottomWidth: hairline, borderBottomColor: colors.divider, width: '100%', maxWidth: maxContentWidth + 48, alignSelf: 'center' },
+  sep: { alignSelf: 'center', fontSize: 12, color: colors.faint, marginTop: space.sm },
   list: { padding: space.lg, gap: space.lg, width: '100%', maxWidth: maxContentWidth + 32, alignSelf: 'center' },
   userRow: { alignItems: 'flex-end' },
   userBubble: { backgroundColor: '#EFEBDF', borderRadius: radius.md, borderBottomRightRadius: 4, paddingHorizontal: space.md, paddingVertical: 10, maxWidth: '85%' },

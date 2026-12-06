@@ -4,7 +4,7 @@
  */
 import type { Store } from '@/data/store';
 import { newId } from '@/data/ids';
-import { toLocalDate } from '../time';
+import { addDays, toLocalDate, toLocalTime } from '../time';
 import type { ActionProposal, Conversation, ID, Message, UsageRecord, UserProfile } from '../types';
 import { buildContext, runTool, TOOL_DEFS } from './tools';
 
@@ -90,6 +90,41 @@ export function buildHistory(messages: Message[], maxPairs = 6): ApiTurn[] {
   return pairs.slice(-maxPairs).flat();
 }
 
+/** O conversație nouă începe după o pauză de peste 3 ore sau într-o zi nouă. */
+export const SESSION_GAP_MS = 3 * 3600_000;
+
+/**
+ * Începutul conversației curente: mesajele de dinainte (de ieri, de azi-dimineață după o pauză lungă)
+ * nu mai sunt trimise lui Milo ca „aceeași discuție”. Mesajele automate (briefing, bon, inbox) nu contează.
+ */
+export function sessionStart(messages: Message[], now: Date, tz: string): string | null {
+  const chat = messages.filter((m) => !m.ritualKey && (m.role === 'user' || m.apiTurns?.length || m.error));
+  const last = chat[chat.length - 1];
+  if (!last) return null;
+  const nowIso = now.toISOString();
+  const gap = (a: string, b: string) => Date.parse(b) - Date.parse(a);
+  const sameDay = (a: string, b: string) => toLocalDate(new Date(a), tz) === toLocalDate(new Date(b), tz);
+  if (gap(last.createdAt, nowIso) > SESSION_GAP_MS || (gap(last.createdAt, nowIso) > 0 && !sameDay(last.createdAt, nowIso))) return nowIso;
+  let start = last.createdAt;
+  for (let i = chat.length - 2; i >= 0; i--) {
+    const a = chat[i].createdAt;
+    if (gap(a, start) > SESSION_GAP_MS || !sameDay(a, start)) break;
+    start = a;
+  }
+  return start;
+}
+
+/** O notă pentru Milo despre ce a fost înainte, ca să nu confunde discuțiile. */
+function sessionNote(messages: Message[], from: string | null, now: Date, tz: string) {
+  const earlier = messages.filter((m) => m.role === 'user' && (!from || m.createdAt < from));
+  const last = earlier[earlier.length - 1];
+  if (!last) return '';
+  const d = toLocalDate(new Date(last.createdAt), tz);
+  const today = toLocalDate(now, tz);
+  const when = d === today ? `azi la ${toLocalTime(new Date(last.createdAt), tz)}` : d === addDays(today, -1) ? 'ieri' : `pe ${d}`;
+  return `CONVERSAȚIE: aceasta e o conversație NOUĂ${from ? ` (începută la ${toLocalTime(new Date(from), tz)})` : ''}. Ultima discuție anterioară a fost ${when} și s-a încheiat; nu o continua și nu presupune că utilizatoarea se referă la ea, decât dacă o pomenește explicit. Ce trebuia ținut minte de atunci e în MEMORIE sau în date (planner, liste).`;
+}
+
 const MAX_STEPS = 6;
 
 export async function runTurn(opts: {
@@ -111,7 +146,11 @@ export async function runTurn(opts: {
   }
 
   const conv = store.get('conversations', conversationId);
-  const history = buildHistory(conversationMessages(store, conversationId).filter((m) => !conv?.historyFrom || m.createdAt >= conv.historyFrom));
+  const all = conversationMessages(store, conversationId);
+  const auto = sessionStart(all, now, profile.timezone);
+  const from = [auto, conv?.historyFrom ?? null].filter((x): x is string => !!x).sort().pop() ?? null;
+  const history = buildHistory(all.filter((m) => !from || m.createdAt >= from));
+  const note = history.length ? '' : sessionNote(all, from, now, profile.timezone);
   const userMsg: Message = { ...store.base('manual'), conversationId, role: 'user', text, actionIds: [], links: [] };
   await store.commit({ actor: 'user', kind: 'chat.message', description: 'Mesaj către Milo', ops: [{ type: 'put', collection: 'messages', record: userMsg }] });
 
@@ -126,7 +165,7 @@ export async function runTurn(opts: {
     let messages: ApiTurn[] = [...history, { role: 'user', content: text }];
     // Contextul rămâne IDENTIC pe toată durata unui răspuns (cerință a blocurilor de gândire);
     // schimbările făcute între timp se văd prin rezultatele instrumentelor și prin get_day.
-    const context = buildContext(store, profile, now);
+    const context = [buildContext(store, profile, now), note].filter(Boolean).join('\n');
     for (let step = 0; step < MAX_STEPS; step++) {
       const res = await client.send({ model: 'sonnet', context, messages, tools: TOOL_DEFS as unknown as unknown[] });
       usage.push({
@@ -211,4 +250,9 @@ export async function resolveProposal(store: Store, profile: UserProfile, messag
     ops: [{ type: 'patch', collection: 'messages', id: messageId, changes: { proposals: latest.proposals!.map((x) => (x.id === proposalId ? updated : x)) } }],
   });
   return { proposal: updated, actionId };
+}
+
+/** „Conversație nouă”: Milo nu mai primește mesajele de până acum ca discuție curentă (rămân vizibile). */
+export async function startNewConversation(store: Store, conversationId: ID, now = new Date()) {
+  await store.commit({ actor: 'user', kind: 'chat.new', description: 'Conversație nouă cu Milo', ops: [{ type: 'patch', collection: 'conversations', id: conversationId, changes: { historyFrom: now.toISOString() } }] });
 }
