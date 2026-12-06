@@ -127,12 +127,12 @@ export function WeekView({ days, today, tasks, categories, tz, dayStart, dayEnd,
 
 /* ---------- Monthly ---------- */
 
-/** Lunar: doar evenimentele (sarcinile rămân în zi / săptămână / agendă). */
+/** Lunar: doar ce e marcat ca prioritate (restul rămâne în zi / săptămână / agendă). */
 export function MonthView({ year, month, weekStartsOn, today, selected, onSelect, tasks, allTasks, categories, tz, onPress, onOpenDay }: {
   year: number; month: number; weekStartsOn: 0 | 1; today: LocalDate; selected: LocalDate; onSelect: (d: LocalDate) => void;
   tasks: Task[]; allTasks?: Task[]; categories: Category[]; tz: string; onPress: (t: Task) => void; onOpenDay?: () => void;
 }) {
-  const other = allTasks ? (() => { const x = tasksForDay(allTasks, selected, tz); return [...x.unscheduled, ...x.scheduled].filter((t) => t.kind !== 'event').length; })() : 0;
+  const other = allTasks ? (() => { const x = tasksForDay(allTasks, selected, tz); return [...x.unscheduled, ...x.scheduled].filter((t) => !t.isPriority).length; })() : 0;
   const first = `${year}-${String(month).padStart(2, '0')}-01`;
   const lead = (weekday(first) - weekStartsOn + 7) % 7;
   const n = daysInMonth(year, month);
@@ -165,7 +165,7 @@ export function MonthView({ year, month, weekStartsOn, today, selected, onSelect
                 onPress={() => onSelect(d)}
                 accessibilityRole="button"
                 accessibilityState={{ selected: isSel }}
-                accessibilityLabel={`${parts(d).d}, ${items.length} ${items.length === 1 ? 'eveniment' : 'evenimente'}${dl ? `, ${dl} termene` : ''}${conflict ? ', conflict' : ''}${isToday ? ', azi' : ''}`}
+                accessibilityLabel={`${parts(d).d}, ${items.length} ${items.length === 1 ? 'prioritate' : 'priorități'}${dl ? `, ${dl} termene` : ''}${conflict ? ', conflict' : ''}${isToday ? ', azi' : ''}`}
                 style={[styles.mCell, isSel && styles.mSel]}
               >
                 <T style={[styles.mNum, isToday && { color: colors.primary, fontFamily: fonts.serifSemiItalic }, isSel && { color: colors.onPrimary }]}>{parts(d).d}</T>
@@ -183,12 +183,13 @@ export function MonthView({ year, month, weekStartsOn, today, selected, onSelect
         </View>
       ))}
       <View style={styles.legend}>
-        <View style={styles.legendItem}><View style={[styles.mDot, { backgroundColor: colors.sage }]} /><T v="label" style={{ fontSize: 12 }}>eveniment</T></View>
+        <View style={styles.legendItem}><View style={[styles.mDot, { backgroundColor: colors.sage }]} /><T v="label" style={{ fontSize: 12 }}>prioritate</T></View>
+        <View style={styles.legendItem}><View style={[styles.mDeadline, { position: 'relative', top: 0, right: 0 }]} /><T v="label" style={{ fontSize: 12 }}>termen</T></View>
         <View style={styles.legendItem}><TriangleAlert size={12} color={colors.warning} strokeWidth={2} /><T v="label" style={{ fontSize: 12 }}>suprapunere</T></View>
       </View>
 
       <T v="heading" style={{ marginTop: space.lg, marginBottom: space.xs, fontSize: 22, lineHeight: 26 }}>{weekdayName(selected)}, {parts(selected).d}</T>
-      {selItems.length === 0 ? <T v="label" style={{ fontStyle: 'italic' }}>Niciun eveniment.</T> : null}
+      {selItems.length === 0 ? <T v="label" style={{ fontStyle: 'italic' }}>Nicio prioritate.</T> : null}
       {selItems.map((t) => (
         <Pressable key={t.id} onPress={() => onPress(t)} accessibilityRole="button" style={styles.selRow}>
           <T style={styles.selTime}>{t.start ? hhmm(t.start, tz) : '—'}</T>
@@ -204,7 +205,7 @@ export function MonthView({ year, month, weekStartsOn, today, selected, onSelect
       ))}
       {other && onOpenDay ? (
         <Pressable onPress={onOpenDay} accessibilityRole="button" style={{ minHeight: 44, justifyContent: 'center', marginTop: space.xs }}>
-          <T v="label" style={{ color: colors.ink }}>+ {other} {other === 1 ? 'sarcină' : 'sarcini'} în ziua asta · Vezi ziua →</T>
+          <T v="label" style={{ color: colors.ink }}>+ {other} {other === 1 ? 'activitate' : 'activități'} în ziua asta · Vezi ziua →</T>
         </Pressable>
       ) : null}
     </View>

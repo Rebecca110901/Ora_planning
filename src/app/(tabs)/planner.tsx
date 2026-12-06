@@ -125,7 +125,7 @@ export default function PlannerScreen() {
         {view === 'monthly' ? (
           <MonthView
             year={a.y} month={a.m} weekStartsOn={profile.weekStartsOn} today={today} selected={anchor} onSelect={setAnchor}
-            tasks={tasks.filter((t) => t.kind === 'event')} allTasks={tasks} categories={categories} tz={tz} onPress={(t) => sheet.open({ task: t })}
+            tasks={tasks.filter((t) => t.isPriority)} allTasks={tasks} categories={categories} tz={tz} onPress={(t) => sheet.open({ task: t })}
             onOpenDay={() => setView('daily')}
           />
         ) : null}
