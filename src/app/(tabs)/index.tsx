@@ -13,6 +13,7 @@ import { useCollection, useProfile, useStore } from '@/data/StoreProvider';
 import { useTasksInRange } from '@/data/useTasks';
 import { findConflicts } from '@/domain/tasks';
 import { formatDuration, toLocalDate } from '@/domain/time';
+import { quoteOfDay } from '@/domain/quotes';
 import { dayIndicators, tasksForDay } from '@/domain/today';
 import { MiloAvatar } from '@/ui/brand';
 import { Divider, EditorialHeader, EmptyState, Screen, SectionTitle, T } from '@/ui/components';
@@ -94,6 +95,8 @@ export default function TodayScreen() {
             </>
           }
         />
+
+        <T style={styles.quote} accessibilityLabel={`Gândul zilei: ${quoteOfDay(today)}`}>„{quoteOfDay(today)}”</T>
 
         <View style={styles.milo}>
           <MiloAvatar size={34} mood={ritualState?.state === 'loading' ? 'thinking' : conflicts.length ? 'worried' : 'relaxed'} />
@@ -181,6 +184,7 @@ function IconButton({ children, label, onPress }: { children: React.ReactNode; l
 const styles = StyleSheet.create({
   milo: { flexDirection: 'row', gap: space.md, paddingVertical: space.md, paddingHorizontal: space.lg, borderRadius: radius.lg, backgroundColor: colors.surfaceMilo, marginBottom: space.lg },
   miloHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 2 },
+  quote: { fontFamily: fonts.serifItalic, fontSize: 18, lineHeight: 25, color: colors.muted, marginTop: space.xs, marginBottom: space.lg, paddingRight: space.lg },
   miloText: { ...lining, fontFamily: fonts.serifItalic, fontSize: 17, lineHeight: 22, color: colors.ink },
   indicators: { flexDirection: 'row', paddingBottom: space.md },
   indicator: { flex: 1, alignItems: 'center' },
