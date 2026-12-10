@@ -28,7 +28,7 @@ export function isPaused(s: Supplement, date: LocalDate) {
 }
 
 export function scheduledOn(s: Supplement, date: LocalDate) {
-  if (s.status !== 'active' || date < s.startDate || (s.endDate && date > s.endDate) || isPaused(s, date)) return false;
+  if (s.status !== 'active' || s.needsConfirmation || date < s.startDate || (s.endDate && date > s.endDate) || isPaused(s, date)) return false;
   const f = s.frequency;
   if (f.kind === 'weekdays') return f.days.includes(weekday(date));
   if (f.kind === 'every_n') return Math.round((Date.parse(date) - Date.parse(s.startDate)) / 86400000) % Math.max(1, f.n) === 0;
@@ -190,8 +190,9 @@ export function daysLeft(s: Supplement, today: LocalDate): number | null {
 export function stockAlerts(d: DoseData, today: LocalDate) {
   const out: { supplement: Supplement; kind: 'low' | 'cure_end'; text: string }[] = [];
   for (const s of d.supplements.filter((x) => x.status === 'active')) {
-    if (s.stock?.enabled && s.stock.qty <= s.stock.threshold) {
-      const left = daysLeft(s, today);
+    const left = daysLeft(s, today);
+    const lowByDays = s.stock?.alertDays != null && left != null && left <= s.stock.alertDays;
+    if (s.stock?.enabled && (s.stock.qty <= s.stock.threshold || lowByDays) && !(s.endDate && s.endDate < today)) {
       out.push({ supplement: s, kind: 'low', text: `${s.name}: mai ai ${fmtQty(s.stock.qty)} ${s.stock.unit}${left != null ? ` (~${left} ${left === 1 ? 'zi' : 'zile'})` : ''}.` });
     }
     if (s.endDate && s.endDate >= today && Math.round((Date.parse(s.endDate) - Date.parse(today)) / 86400000) <= 5) {
@@ -201,6 +202,10 @@ export function stockAlerts(d: DoseData, today: LocalDate) {
   }
   return out;
 }
+
+const PLURAL: Record<string, string> = { capsulă: 'capsule', tabletă: 'tablete', gumă: 'gume', lingură: 'linguri', linguriță: 'lingurițe' };
+/** „2 capsule”, „1 capsulă”. */
+export const doseText = (n: number, unit: string) => `${fmtQty(n)} ${n !== 1 && PLURAL[unit] ? PLURAL[unit] : unit}`;
 
 export const fmtQty = (n: number) => (Number.isInteger(n) ? String(n) : n.toLocaleString('ro-RO', { maximumFractionDigits: 2 }));
 
@@ -214,7 +219,14 @@ export function doseReminderItems(d: DoseData, dates: LocalDate[], now = new Dat
     for (const it of pending) groups.set(it.slot.time, [...(groups.get(it.slot.time) ?? []), it]);
     for (const [time, items] of groups) {
       const moment = MOMENT_LABEL[items[0].slot.moment].toLowerCase();
-      out.push({ key: `dose:${date}:${time}`, date, time, title: 'Your daily dose of care.', body: `${items.length > 1 ? `Your ${moment} supplements are ready` : 'Ready'}: ${items.map((x) => x.supplement.name).join(', ')}.`, url: `/wellness?tab=dose&date=${date}&time=${encodeURIComponent(time)}`, ignoreQuiet: true });
+      const own = items.length === 1 ? items[0].supplement.notifyText?.trim() : null;
+      const split = own ? own.match(/^(.+?[.!?…])\s+(.+)$/) : null;
+      out.push({
+        key: `dose:${date}:${time}`, date, time,
+        title: own ? (split ? split[1] : own) : 'Your daily dose of care.',
+        body: own ? (split ? split[2] : items[0].supplement.name) : `${items.length > 1 ? `Your ${moment} supplements are ready` : 'Ready'}: ${items.map((x) => x.supplement.name).join(', ')}.`,
+        url: `/wellness?tab=dose&date=${date}&time=${encodeURIComponent(time)}`, ignoreQuiet: true,
+      });
     }
     for (const sn of d.settings?.doseSnoozes ?? []) {
       if (sn.date !== date || Date.parse(sn.until) <= now.getTime()) continue;
@@ -222,6 +234,18 @@ export function doseReminderItems(d: DoseData, dates: LocalDate[], now = new Dat
       if (!still.length) continue;
       out.push({ key: `dose:snooze:${date}:${sn.time}:${sn.until}`, date, time: sn.time, fireAt: sn.until, title: 'Your daily dose of care.', body: `Reminder: ${still.map((x) => x.supplement.name).join(', ')}.`, url: `/wellness?tab=dose&date=${date}&time=${encodeURIComponent(sn.time)}`, ignoreQuiet: true });
     }
+  }
+  return out;
+}
+
+/** „Your supplements are running low.” — o singură dată, când rămân ~7 zile (și din nou la 3 zile). */
+export function stockReminderItems(d: DoseData, today: LocalDate) {
+  const out: { key: string; date: LocalDate; time: LocalTime; title: string; body: string; url: string; ignoreQuiet: boolean }[] = [];
+  for (const s of d.supplements.filter((x) => x.status === 'active' && x.stock?.enabled && x.stock.alertDays != null)) {
+    const left = daysLeft(s, today);
+    if (left == null || (left !== s.stock!.alertDays && left !== 3)) continue;
+    if (s.endDate && addDays(today, left) > s.endDate) continue; // ajunge până la finalul tratamentului
+    out.push({ key: `stock:${s.id}:${today}`, date: today, time: '19:30', title: 'Your supplements are running low.', body: `${s.name}: încă ~${left} zile.`, url: '/wellness?tab=dose', ignoreQuiet: false });
   }
   return out;
 }

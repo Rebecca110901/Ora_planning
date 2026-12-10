@@ -965,9 +965,19 @@ export interface Supplement extends BaseEntity {
   startDate: LocalDate;
   endDate?: LocalDate | null;
   notify: boolean;
-  stock?: { enabled: boolean; qty: number; unit: string; perDose: number; threshold: number } | null;
+  stock?: { enabled: boolean; qty: number; unit: string; perDose: number; threshold: number; alertDays?: number | null } | null;
   status: 'active' | 'archived';
   pauses: { from: LocalDate; to: LocalDate | null }[];
+  /** Tratament: categorie (fier, vitamina D…), culoare de accent, text de notificare propriu. */
+  category?: string | null;
+  accent?: 'rose' | 'gold' | 'sage' | 'blue' | 'lavender' | null;
+  notifyText?: string | null;
+  /** Etapa următoare a aceluiași tratament (ex. D3 întreținere după D3 + K2). */
+  phaseOf?: ID | null;
+  /** Produsul trebuie confirmat înainte de începere; până atunci etapa nu se programează. */
+  needsConfirmation?: boolean;
+  /** „Fără …” în intervalul din jurul administrării (doar avertisment, nu mută nimic). */
+  spacing?: { beforeMin: number; afterMin: number; avoid: string } | null;
 }
 
 export interface DoseLog extends BaseEntity {

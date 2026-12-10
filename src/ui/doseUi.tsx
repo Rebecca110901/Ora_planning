@@ -9,17 +9,19 @@ import { Pressable, StyleSheet, Switch, View } from 'react-native';
 import { newId } from '@/data/ids';
 import { useProfile, useStore } from '@/data/StoreProvider';
 import {
-  byMoment, dayProgress, dayStatus, daysLeft, DOSE_UNITS, dosesOn, fmtQty, isPaused, markSkipped, MOMENT_LABEL, MOMENT_TIME, MOMENTS, pauseSupplement,
+  byMoment, dayProgress, doseText, dayStatus, daysLeft, DOSE_UNITS, dosesOn, fmtQty, isPaused, markSkipped, MOMENT_LABEL, MOMENT_TIME, MOMENTS, pauseSupplement,
   restock, resumeSupplement, saveSupplement, setArchived, snoozeGroup, stockAlerts, takeAll, toggleTaken, type DoseData, type DoseItem, type SupplementDraft,
 } from '@/domain/dose';
 import { ensureWellnessSettings } from '@/domain/movement';
 import { addDays, daysInMonth, toLocalDate, weekday } from '@/domain/time';
+import { accentOf, isTreatment, shiftStart, spacingConflicts, treatmentProgress } from '@/domain/treatment';
 import type { DoseMoment, LocalDate, Supplement } from '@/domain/types';
 import { Button, StatusNote, T } from './components';
 import { longDate, monthName, startOfWeek } from './format';
 import { BottomSheet, Chip, Chips, DateField, Field, Input, kitStyles, ProgressBar } from './kit';
 import { TimeField } from './pickers';
 import { colors, fonts, hairline, lining, space } from './theme';
+import { TreatmentCards, TreatmentSheet } from './treatmentUi';
 import { BEIGE, DAY_SHORT, QuickNumber, SAGE, WeekRow } from './wellnessUi';
 
 const STATUS_FILL = { complete: SAGE, partial: BEIGE, none: '#E4E1DB', neutral: undefined } as const;
@@ -33,6 +35,7 @@ export function DoseTab({ d, focus }: { d: DoseData; focus?: { date?: string; ti
   const [sheet, setSheet] = useState<null | 'manage' | 'month'>(null);
   const [msg, setMsg] = useState<string | null>(null);
   const [skipFor, setSkipFor] = useState<DoseItem | null>(null);
+  const [editFor, setEditFor] = useState<Supplement | null>(null);
   const handled = useRef(false);
   const items = dosesOn(d, sel);
   const prog = dayProgress(d, sel);
@@ -40,6 +43,10 @@ export function DoseTab({ d, focus }: { d: DoseData; focus?: { date?: string; ti
   const focusTime = focus?.time && sel === focus.date ? focus.time : null;
   const focusItems = focusTime ? items.filter((x) => x.slot.time === focusTime) : [];
   const alerts = sel === today ? stockAlerts(d, today) : [];
+  // Zile de pauză (ex. fierul o zi da, o zi nu) — nu sunt ratate.
+  const rest = d.supplements.filter((x) => x.status === 'active' && !x.needsConfirmation && isTreatment(x) && x.frequency.kind !== 'daily' && sel >= x.startDate && sel <= x.endDate! && !items.some((i) => i.supplement.id === x.id));
+  const spacing = spacingConflicts(d.supplements, sel);
+  const notes = items.map((i) => i.supplement).filter((x, i, a) => x.spacing && a.findIndex((y) => y.id === x.id) === i);
 
   // Acțiunile din notificare (unde platforma le permite): confirmă grupul sau amână.
   useEffect(() => {
@@ -60,6 +67,7 @@ export function DoseTab({ d, focus }: { d: DoseData; focus?: { date?: string; ti
   return (
     <View>
       <T style={{ fontFamily: fonts.serifItalic, fontSize: 18, color: colors.muted, marginBottom: space.md }}>Care from within.</T>
+      <TreatmentCards d={d} today={today} onEdit={setEditFor} />
       <WeekRow weekStart={ws} selected={sel} today={today} onSelect={setSel}
         onShift={(dir) => { const n = addDays(ws, 7 * dir); setWs(n); setSel(n <= today && today <= addDays(n, 6) ? today : n); }}
         mark={(x) => { const st = dayStatus(d, x, today); return { fill: STATUS_FILL[st], label: st === 'complete' ? 'toate confirmate' : st === 'partial' ? 'parțial' : st === 'none' ? 'neconfirmate' : 'fără administrări' }; }} />
@@ -91,12 +99,12 @@ export function DoseTab({ d, focus }: { d: DoseData; focus?: { date?: string; ti
             const taken = it.log?.status === 'taken', skipped = it.log?.status === 'skipped';
             return (
               <View key={it.key} style={[s.row, (taken || skipped) && { opacity: 0.5 }]}>
-                <Pressable onPress={() => toggleTaken(store, it)} accessibilityRole="checkbox" accessibilityState={{ checked: taken }} accessibilityLabel={`${it.supplement.name}, ${fmtQty(it.supplement.dose)} ${it.supplement.doseUnit}`} style={s.checkHit}>
-                  <View style={[s.check, taken && { backgroundColor: SAGE, borderColor: SAGE }]}>{taken ? <Check size={15} color={colors.onPrimary} strokeWidth={2.4} /> : null}</View>
+                <Pressable onPress={() => toggleTaken(store, it)} accessibilityRole="checkbox" accessibilityState={{ checked: taken }} accessibilityLabel={`${it.supplement.name}, ${doseText(it.supplement.dose, it.supplement.doseUnit)}`} style={s.checkHit}>
+                  <View style={[s.check, it.supplement.accent && { borderColor: accentOf(it.supplement) }, taken && { backgroundColor: it.supplement.accent ? accentOf(it.supplement) : SAGE, borderColor: it.supplement.accent ? accentOf(it.supplement) : SAGE }]}>{taken ? <Check size={15} color={colors.onPrimary} strokeWidth={2.4} /> : null}</View>
                 </Pressable>
                 <Pressable onPress={() => toggleTaken(store, it)} onLongPress={() => setSkipFor(it)} style={{ flex: 1 }} accessibilityRole="button" accessibilityHint="Apasă lung pentru „omis”">
-                  <T v="body" style={[{ fontFamily: fonts.sansMedium }, taken && { textDecorationLine: 'line-through' }]}>{it.supplement.name} <T v="body" style={{ color: colors.muted, ...lining }}>— {fmtQty(it.supplement.dose)} {it.supplement.doseUnit}</T></T>
-                  <T v="label" style={{ fontSize: 12, ...lining }}>{it.slot.time}{it.supplement.instructions ? ` · ${it.supplement.instructions}` : ''}{skipped ? ' · omis' : ''}</T>
+                  <T v="body" style={[{ fontFamily: fonts.sansMedium }, taken && { textDecorationLine: 'line-through' }]}>{it.supplement.name} <T v="body" style={{ color: colors.muted, ...lining }}>— {doseText(it.supplement.dose, it.supplement.doseUnit)}</T></T>
+                  <T v="label" style={{ fontSize: 12, ...lining }} numberOfLines={2}>{it.slot.time}{it.supplement.instructions ? ` · ${it.supplement.instructions}` : ''}{skipped ? ' · omis' : ''}</T>
                 </Pressable>
                 <Pressable onPress={() => setSkipFor(it)} accessibilityRole="button" accessibilityLabel={`Opțiuni ${it.supplement.name}`} hitSlop={8} style={{ paddingHorizontal: 6, minHeight: 44, justifyContent: 'center' }}><T v="label">···</T></Pressable>
               </View>
@@ -109,6 +117,10 @@ export function DoseTab({ d, focus }: { d: DoseData; focus?: { date?: string; ti
           <T style={{ fontFamily: fonts.serifItalic, fontSize: 19, color: colors.muted }}>{d.supplements.length ? 'Nimic programat în această zi.' : 'Adaugă suplimentele tale o singură dată — programul zilei apare apoi singur.'}</T>
         </View>
       ) : null}
+
+      {rest.length ? <T v="label" style={{ marginTop: space.md, fontSize: 13 }}>Rest day: {rest.map((x) => x.name).join(', ')}</T> : null}
+      {notes.map((x) => <T key={x.id} v="label" style={{ marginTop: space.sm, fontSize: 12 }}>{x.name}: fără {x.spacing!.avoid} cu ~{Math.round(x.spacing!.beforeMin / 60)} ore înainte și după.</T>)}
+      {spacing.map((c, i) => <T key={i} v="label" style={{ marginTop: 4, fontSize: 12, color: colors.warning }}>{c.text} Verifică distanța recomandată.</T>)}
 
       {alerts.map((a) => (
         <View key={a.supplement.id + a.kind} style={[kitStyles.box, { marginTop: space.lg }]}>
@@ -125,7 +137,7 @@ export function DoseTab({ d, focus }: { d: DoseData; focus?: { date?: string; ti
 
       {skipFor ? (
         <BottomSheet title={skipFor.supplement.name} onClose={() => setSkipFor(null)}>
-          <T v="label">{longDate(skipFor.date)} · {skipFor.slot.time} · {fmtQty(skipFor.supplement.dose)} {skipFor.supplement.doseUnit}</T>
+          <T v="label">{longDate(skipFor.date)} · {skipFor.slot.time} · {doseText(skipFor.supplement.dose, skipFor.supplement.doseUnit)}</T>
           {skipFor.supplement.reason ? <T v="label" style={{ marginTop: 4 }}>{skipFor.supplement.reason}</T> : null}
           <View style={kitStyles.actions}>
             <Button label={skipFor.log?.status === 'taken' ? 'Anulează bifa' : 'Marchează ca luat'} variant="ghost" onPress={async () => { await toggleTaken(store, skipFor); setSkipFor(null); }} />
@@ -135,6 +147,7 @@ export function DoseTab({ d, focus }: { d: DoseData; focus?: { date?: string; ti
         </BottomSheet>
       ) : null}
       {sheet === 'manage' ? <ManageSheet d={d} today={today} onClose={() => setSheet(null)} /> : null}
+      {editFor ? <SupplementForm s0={d.supplements.find((x) => x.id === editFor.id) ?? editFor} today={today} onClose={() => setEditFor(null)} onRestock={() => setEditFor(null)} /> : null}
       {sheet === 'month' ? <MonthSheet d={d} today={today} weekStartsOn={profile.weekStartsOn} onPick={(x) => { setSel(x); setWs(startOfWeek(x, profile.weekStartsOn)); setSheet(null); }} onClose={() => setSheet(null)} /> : null}
     </View>
   );
@@ -160,9 +173,11 @@ function ManageSheet({ d, today, onClose }: { d: DoseData; today: LocalDate; onC
   const store = useStore();
   const [edit, setEdit] = useState<Supplement | 'new' | null>(null);
   const [restockFor, setRestockFor] = useState<Supplement | null>(null);
+  const [view, setView] = useState<Supplement | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
-  const active = d.supplements.filter((x) => x.status === 'active');
-  const archived = d.supplements.filter((x) => x.status === 'archived');
+  const finished = d.supplements.filter((x) => x.endDate && x.endDate < today && !x.needsConfirmation);
+  const active = d.supplements.filter((x) => x.status === 'active' && !finished.includes(x));
+  const archived = d.supplements.filter((x) => x.status === 'archived' && !finished.includes(x));
   const row = (x: Supplement) => {
     const paused = isPaused(x, today);
     const left = daysLeft(x, today);
@@ -171,7 +186,7 @@ function ManageSheet({ d, today, onClose }: { d: DoseData; today: LocalDate; onC
         <Pressable onPress={() => setEdit(x)} style={{ flex: 1 }} accessibilityRole="button">
           <T v="body" style={{ fontFamily: fonts.sansMedium }}>{x.name}{x.brand ? <T v="label"> · {x.brand}</T> : null}</T>
           <T v="label" style={{ fontSize: 12, ...lining }}>
-            {fmtQty(x.dose)} {x.doseUnit} · {x.slots.map((sl) => sl.time).join(', ')}{x.endDate ? ` · până pe ${longDate(x.endDate)}` : ''}{paused ? ' · pe pauză' : ''}
+            {doseText(x.dose, x.doseUnit)} · {x.slots.map((sl) => sl.time).join(', ')}{x.endDate ? ` · până pe ${longDate(x.endDate)}` : ''}{paused ? ' · pe pauză' : ''}
             {x.stock?.enabled ? ` · stoc ${fmtQty(x.stock.qty)} ${x.stock.unit}${left != null ? ` (~${left} zile)` : ''}` : ''}
           </T>
         </Pressable>
@@ -185,7 +200,17 @@ function ManageSheet({ d, today, onClose }: { d: DoseData; today: LocalDate; onC
     <BottomSheet title="Manage supplements" onClose={onClose} footer={<Button label="Adaugă un supliment" onPress={() => setEdit('new')} />}>
       {active.map(row)}
       {!d.supplements.length ? <T v="label">Configurezi o singură dată: doza, momentul, zilele și, dacă vrei, stocul. Ora nu recomandă doze sau suplimente.</T> : null}
-      {archived.length ? <><T v="meta" style={{ marginTop: space.lg }}>Arhivate</T>{archived.map(row)}</> : null}
+      {archived.length ? <><T v="meta" style={{ marginTop: space.lg }}>Bibliotecă</T><T v="label" style={{ fontSize: 12 }}>Nu apar în programul zilnic. Atinge ca să le reactivezi.</T>{archived.map(row)}</> : null}
+      {finished.length ? <><T v="meta" style={{ marginTop: space.lg }}>Tratamente finalizate</T>{finished.map((x) => {
+        const p = treatmentProgress(x, d.logs, today);
+        return (
+          <Pressable key={x.id} onPress={() => setView(x)} style={kitStyles.row} accessibilityRole="button">
+            <T v="body" style={{ flex: 1 }}>{x.name}</T>
+            <T v="label" style={{ fontSize: 12, ...lining }}>{p.taken}/{p.total} · {longDate(x.endDate!)}</T>
+          </Pressable>
+        );
+      })}</> : null}
+      {view ? <TreatmentSheet s={view} d={d} today={today} onClose={() => setView(null)} onEdit={(x) => { setView(null); setEdit(x); }} /> : null}
       {msg ? <StatusNote>{msg}</StatusNote> : null}
       {edit ? <SupplementForm s0={edit === 'new' ? null : edit} today={today} onClose={() => setEdit(null)} onRestock={(x) => { setEdit(null); setRestockFor(x); }} /> : null}
       {restockFor ? (
@@ -206,11 +231,21 @@ function SupplementForm({ s0, today, onClose, onRestock }: { s0: Supplement | nu
   });
   const [err, setErr] = useState<string | null>(null);
   const [confirmArchive, setConfirmArchive] = useState(false);
+  const [keepDuration, setKeepDuration] = useState(true);
+  const startMoved = !!s0 && f.startDate !== s0.startDate && !!s0.endDate;
   const set = <K extends keyof SupplementDraft>(k: K, v: SupplementDraft[K]) => setF((x) => ({ ...x, [k]: v }));
-  const stock = f.stock ?? { enabled: false, qty: 0, unit: f.doseUnit, perDose: f.dose, threshold: 7 };
+  const stock = f.stock ?? { enabled: false, qty: 0, unit: 'capsule', perDose: f.dose, threshold: 0, alertDays: 7 };
   const freqDays = f.frequency.kind === 'weekdays' ? f.frequency.days : [];
   return (
-    <BottomSheet title={s0 ? s0.name : 'Supliment nou'} onClose={onClose} footer={<View>{err ? <T v="label" style={{ color: colors.warning, marginBottom: space.sm }}>{err}</T> : null}<Button label="Salvează" onPress={async () => { try { await saveSupplement(store, f, s0?.id); onClose(); } catch (e) { setErr((e as Error).message); } }} /></View>}>
+    <BottomSheet title={s0 ? s0.name : 'Supliment nou'} onClose={onClose} footer={<View>{err ? <T v="label" style={{ color: colors.warning, marginBottom: space.sm }}>{err}</T> : null}<Button label="Salvează" onPress={async () => {
+        try {
+          if (startMoved && keepDuration && s0) {
+            await saveSupplement(store, { ...f, startDate: s0.startDate, endDate: s0.endDate }, s0.id);
+            await shiftStart(store, store.get('supplements', s0.id)!, f.startDate, { keepDuration: true });
+          } else await saveSupplement(store, f, s0?.id);
+          onClose();
+        } catch (e) { setErr((e as Error).message); }
+      }} /></View>}>
       <Field label="Denumire"><Input value={f.name} onChangeText={(v) => set('name', v)} placeholder="ex. Vitamin D3" autoFocus={!s0} /></Field>
       <Field label="Brand (opțional)"><Input value={f.brand ?? ''} onChangeText={(v) => set('brand', v)} /></Field>
       <Field label="Doza (cum ți-a fost recomandată)">
@@ -241,6 +276,12 @@ function SupplementForm({ s0, today, onClose, onRestock }: { s0: Supplement | nu
         {f.frequency.kind === 'every_n' ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md, marginTop: space.sm }}><T v="label">o dată la</T><QuickNumber value={f.frequency.n} onChange={(v) => set('frequency', { kind: 'every_n', n: Math.max(2, Math.round(v ?? 2)) })} step={1} min={2} label="Zile" width={34} /><T v="label">zile</T></View> : null}
       </Field>
       <Field label="Început"><DateField label="Data începerii" value={f.startDate} onChange={(v) => v && set('startDate', v)} defaultDate={today} emptyLabel="Azi" /></Field>
+      {startMoved ? (
+        <View style={[kitStyles.row, { marginTop: -space.sm }]}>
+          <T v="label" style={{ flex: 1, fontSize: 13 }}>Păstrează durata (mută și finalul, și etapa următoare)</T>
+          <Switch value={keepDuration} onValueChange={setKeepDuration} trackColor={{ true: colors.primary, false: colors.divider }} thumbColor={colors.surfaceRaised} {...({ activeThumbColor: colors.surfaceRaised } as object)} accessibilityLabel="Păstrează durata" />
+        </View>
+      ) : null}
       <Field label="Final cură (opțional — gol = continuu)"><DateField label="Data finalizării" value={f.endDate ?? null} onChange={(v) => set('endDate', v)} defaultDate={addDays(today, 30)} emptyLabel="Continuu" /></Field>
       <Field label="Instrucțiuni (opțional)"><Input value={f.instructions ?? ''} onChangeText={(v) => set('instructions', v)} placeholder="ex. cu masa" /></Field>
       <Field label="Motiv (opțional)"><Input value={f.reason ?? ''} onChangeText={(v) => set('reason', v)} /></Field>
@@ -248,6 +289,7 @@ function SupplementForm({ s0, today, onClose, onRestock }: { s0: Supplement | nu
         <T v="body" style={{ flex: 1 }}>Notificări</T>
         <Switch value={f.notify} onValueChange={(v) => set('notify', v)} trackColor={{ true: colors.primary, false: colors.divider }} thumbColor={colors.surfaceRaised} {...({ activeThumbColor: colors.surfaceRaised } as object)} accessibilityLabel="Notificări" />
       </View>
+      {f.notify ? <Field label="Textul notificării (opțional)"><Input value={f.notifyText ?? ''} onChangeText={(v) => set('notifyText', v || null)} placeholder="ex. A little sunshine for your day. Time for your vitamin D." accessibilityLabel="Textul notificării" /></Field> : null}
       <View style={kitStyles.row}>
         <T v="body" style={{ flex: 1 }}>Urmărește stocul</T>
         <Switch value={!!f.stock?.enabled} onValueChange={(v) => set('stock', { ...stock, enabled: v })} trackColor={{ true: colors.primary, false: colors.divider }} thumbColor={colors.surfaceRaised} {...({ activeThumbColor: colors.surfaceRaised } as object)} accessibilityLabel="Urmărește stocul" />
@@ -257,17 +299,18 @@ function SupplementForm({ s0, today, onClose, onRestock }: { s0: Supplement | nu
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}><T v="label" style={{ width: 120 }}>Cantitate acum</T><QuickNumber value={stock.qty} onChange={(v) => set('stock', { ...stock, qty: v ?? 0 })} step={10} label="Cantitate" width={52} /></View>
           <Chips>{['capsule', 'tablete', 'ml', 'g', 'picături', 'plicuri', 'doze'].map((u) => <Chip key={u} small label={u} selected={stock.unit === u} onPress={() => set('stock', { ...stock, unit: u })} />)}</Chips>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}><T v="label" style={{ width: 120 }}>1 doză =</T><QuickNumber value={stock.perDose} onChange={(v) => set('stock', { ...stock, perDose: v ?? 0 })} step={1} label="Unități pe doză" width={48} /><T v="label">{stock.unit}</T></View>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}><T v="label" style={{ width: 120 }}>Anunță-mă sub</T><QuickNumber value={stock.threshold} onChange={(v) => set('stock', { ...stock, threshold: v ?? 0 })} step={5} label="Prag" width={48} /><T v="label">{stock.unit}</T></View>
+          <Chips><Chip small label="Anunță-mă cu ~7 zile înainte" selected={stock.alertDays === 7} onPress={() => set('stock', { ...stock, alertDays: stock.alertDays === 7 ? null : 7 })} /></Chips>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}><T v="label" style={{ width: 120 }}>…sau sub</T><QuickNumber value={stock.threshold} onChange={(v) => set('stock', { ...stock, threshold: v ?? 0 })} step={5} label="Prag" width={48} /><T v="label">{stock.unit}</T></View>
           {s0?.stock?.enabled ? <Pressable onPress={() => onRestock(s0)} accessibilityRole="button" style={s.link}><T v="label" style={s.linkText}>Restock (am cumpărat un ambalaj nou)</T></Pressable> : null}
         </View>
       ) : null}
       {s0 ? (
         <View style={{ marginTop: space.xl }}>
           {!confirmArchive ? (
-            <Pressable onPress={() => (s0.status === 'archived' ? setArchived(store, s0, false).then(onClose) : setConfirmArchive(true))} accessibilityRole="button" style={s.link}><T v="label">{s0.status === 'archived' ? 'Readu din arhivă' : 'Arhivează (istoricul rămâne)'}</T></Pressable>
+            <Pressable onPress={() => (s0.status === 'archived' ? setArchived(store, s0, false).then(onClose) : setConfirmArchive(true))} accessibilityRole="button" style={s.link}><T v="label">{s0.status === 'archived' ? 'Reactivează (în programul zilnic)' : 'Mută în bibliotecă (istoricul rămâne)'}</T></Pressable>
           ) : (
             <View style={kitStyles.actions}>
-              <Button label="Da, arhivează" variant="ghost" onPress={async () => { await setArchived(store, s0, true); onClose(); }} />
+              <Button label="Da, mută în bibliotecă" variant="ghost" onPress={async () => { await setArchived(store, s0, true); onClose(); }} />
               <Button label="Renunță" variant="ghost" onPress={() => setConfirmArchive(false)} />
             </View>
           )}

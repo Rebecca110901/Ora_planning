@@ -9,7 +9,7 @@ import { budgetStatus, financeReminderItems } from '@/domain/finance';
 import { habitReminderItems } from '@/domain/habits';
 import { skinData, skinReminderItems } from '@/domain/skin';
 import { readingData, readingReminderItems } from '@/domain/reading';
-import { doseData, doseReminderItems } from '@/domain/dose';
+import { doseData, doseReminderItems, stockReminderItems } from '@/domain/dose';
 import { movementData, movementReminderItems } from '@/domain/movement';
 import { tasksWithOccurrences } from '@/domain/recurrence';
 import { addDays, toLocalDate } from '@/domain/time';
@@ -30,6 +30,7 @@ export function computePlan(store: Store, now = new Date()): PlannedNotification
       ...habitReminderItems(store.all('habits'), store.all('habitLogs'), store.all('routines'), [today, addDays(today, 1), addDays(today, 2)], today),
       ...cycleReminderItems(store.all('cycleRecords'), store.all('symptomLogs'), cycleSettings(store), today),
       ...doseReminderItems(doseData((k) => store.all(k)), [today, addDays(today, 1), addDays(today, 2)], now),
+      ...stockReminderItems(doseData((k) => store.all(k)), today),
       ...movementReminderItems(movementData((k) => store.all(k)), [today, addDays(today, 1), addDays(today, 2)]),
       ...readingReminderItems(readingData((k) => store.all(k)), [today, addDays(today, 1), addDays(today, 2)]),
       ...skinReminderItems(skinData((k) => store.all(k)), [today, addDays(today, 1), addDays(today, 2)]),
