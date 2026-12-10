@@ -16,7 +16,9 @@ import {
 import { addDays, formatDuration, localToInstant, toLocalDate, toLocalTime, weekday } from '../time';
 import { tasksForDay } from '../today';
 import type { AutonomyLevel, Category, ID, LocalDate, MemoryItem, RepeatRule, Task, UserProfile } from '../types';
-import { activeMemories, forget, memoryContext, remember } from '../memory';
+import { activeMemories, forget, memoryContext, remember, selectMemories } from '../memory';
+import type { ModuleLine, Route } from './router';
+import { ESCALATE_TOOL, TOOL_GROUPS, type ToolGroup } from './toolNames';
 import { tasksWithOccurrences } from '../recurrence';
 import {
   addProjectTask, blockersFor, computeProgress, createProjectPlan, dependencyViolation, nextStep, projectHealth, projectMilestones,
@@ -494,9 +496,10 @@ function dayTasks(store: Store, date: LocalDate) {
 export function describeTask(t: Task, tz: string, cats: Category[]): string {
   const c = cats.find((x) => x.id === t.categoryId)?.name;
   const time = t.start && t.end ? `${toLocalTime(t.start, tz)}–${toLocalTime(t.end, tz)}` : 'fără oră';
+  // Compact: implicitele (sarcină, flexibilă, planificată) nu se mai scriu — economie de tokeni la fiecare mesaj.
   const bits = [
-    `[${t.id}]`, time, `„${t.title}”`, c ? `(${c})` : '', t.kind === 'event' ? 'eveniment' : 'sarcină',
-    t.fixed ? 'fix' : 'flexibil', `status=${t.status}`, t.isPriority ? 'prioritate' : '', t.recurrenceId ? 'recurent' : '',
+    `[${t.id}]`, time, `„${t.title}”`, c ? `(${c})` : '', t.kind === 'event' ? 'eveniment' : '',
+    t.fixed ? 'fix' : '', t.status === 'planned' || t.status === 'unscheduled' ? '' : t.status, t.isPriority ? 'prioritate' : '', t.recurrenceId ? 'recurent' : '',
     t.deadline ? `termen ${toLocalDate(t.deadline, tz)}` : '', t.postponeCount ? `amânat de ${t.postponeCount} ori` : '',
   ];
   return bits.filter(Boolean).join(' · ');
@@ -506,8 +509,11 @@ export function describeDay(store: Store, date: LocalDate, profile: UserProfile)
   const tz = profile.timezone;
   const { scheduled, unscheduled } = tasksForDay(dayTasks(store, date), date, tz);
   const cats = store.all('categories');
-  const lines = [...scheduled, ...unscheduled].map((t) => '  ' + describeTask(t, tz, cats));
-  const conflicts = findConflicts(scheduled);
+  // Elementele Wellness (suplimente, Evening Review, consultații) apar pe un singur rând, fără id-uri: nu se mută din chat.
+  const well = [...scheduled, ...unscheduled].filter((t) => t.wellnessKey);
+  const lines = [...scheduled, ...unscheduled].filter((t) => !t.wellnessKey).map((t) => '  ' + describeTask(t, tz, cats));
+  if (well.length) lines.push(`  Wellness (fix, nu se mută din chat): ${well.map((t) => `${t.start ? toLocalTime(t.start, tz) + ' ' : ''}${t.title}${t.status === 'done' ? ' ✓' : ''}`).join(', ')}`);
+  const conflicts = findConflicts(scheduled.filter((t) => !t.wellnessKey));
   return `${WD[weekday(date)]} ${date}:${lines.length ? '\n' + lines.join('\n') : ' nimic planificat'}${conflicts.length ? `\n  ATENȚIE: ${conflicts.length} suprapuneri` : ''}`;
 }
 
@@ -1194,10 +1200,11 @@ export function describeHabits(store: Store, date: LocalDate, profile: UserProfi
   return [`OBICEIURI (${date}):`, ...(lines.length ? lines : ['  niciunul']), ...rs].join('\n');
 }
 
-function plansContext(store: Store, profile: UserProfile, now: Date): string {
+function plansContext(store: Store, profile: UserProfile, now: Date, only?: ModuleLine[]): string {
   const out: string[] = [];
   const tz = profile.timezone;
-  if (hasAccess(store, 'projects')) {
+  const want = (m: ModuleLine) => !only || only.includes(m);
+  if (want('projects') && hasAccess(store, 'projects')) {
     const ps = store.all('projects').filter((p) => !p.deletedAt && (p.status === 'active' || p.status === 'paused'));
     if (ps.length) {
       out.push('PROIECTE (detalii cu get_project):');
@@ -1207,7 +1214,7 @@ function plansContext(store: Store, profile: UserProfile, now: Date): string {
       }
     }
   }
-  if (hasAccess(store, 'goals')) {
+  if (want('goals') && hasAccess(store, 'goals')) {
     const gs = store.all('goals').filter((g) => !g.deletedAt && (g.status === 'active' || g.status === 'paused'));
     if (gs.length) {
       const data = { links: store.all('goalLinks'), projects: store.all('projects'), milestones: store.all('milestones'), tasks: store.all('tasks'), habits: store.all('habits'), habitLogs: store.all('habitLogs'), today: toLocalDate(new Date(), tz) };
@@ -1216,28 +1223,64 @@ function plansContext(store: Store, profile: UserProfile, now: Date): string {
     }
   }
   const inboxOpen = store.all('inbox').filter((i) => !i.deletedAt && i.status === 'open').length;
-  if (inboxOpen && store.all('permissions')[0]?.aiAccess.inbox !== false) out.push(`INBOX: ${inboxOpen} elemente neorganizate (ea le organizează din ecranul Inbox).`);
-  if (hasAccess(store, 'habits') && store.all('habits').some((h) => !h.deletedAt && !h.archived)) {
+  if (want('inbox') && inboxOpen && store.all('permissions')[0]?.aiAccess.inbox !== false) out.push(`INBOX: ${inboxOpen} elemente neorganizate (ea le organizează din ecranul Inbox).`);
+  if (want('habits') && hasAccess(store, 'habits') && store.all('habits').some((h) => !h.deletedAt && !h.archived)) {
     const today = toLocalDate(now, tz);
     const logs = store.all('habitLogs');
     const hs = store.all('habits').filter((h) => !h.deletedAt && !h.archived);
     out.push(`OBICEIURI AZI (detalii cu get_habits): ${hs.map((h) => `[${h.id}] ${h.title}: ${DAY_STATE_LABEL[dayState(h, today, logs, today)]}`).join('; ')}`);
   }
   // Skin Ritual: doar un rând de stare (fără pași, produse sau jurnalul tenului).
-  if (store.all('permissions')[0]?.aiAccess.skin !== false) {
+  if (want('skin') && store.all('permissions')[0]?.aiAccess.skin !== false) {
     const line = skinSummaryLine(skinData((k) => store.all(k)), toLocalDate(now, tz));
     if (line) out.push(line);
   }
-  if (store.all('permissions')[0]?.aiAccess.wellness !== false) {
+  if (want('wellness') && store.all('permissions')[0]?.aiAccess.wellness !== false) {
     const day = toLocalDate(now, tz);
     for (const line of [movementSummaryLine(movementData((k) => store.all(k)), day), doseSummaryLine(doseData((k) => store.all(k)), day)]) if (line) out.push(line);
   }
-  if (store.all('permissions')[0]?.aiAccess.reading !== false) {
+  if (want('reading') && store.all('permissions')[0]?.aiAccess.reading !== false) {
     const line = readingSummaryLine(readingData((k) => store.all(k)), toLocalDate(now, tz));
     if (line) out.push(line);
   }
   return out.join('\n');
 }
+
+/**
+ * Contextul ales de router: partea stabilă (programul zilelor cerute, rândurile modulelor relevante,
+ * memoria selectată) poate fi pusă în cache; ora exactă stă separat, la final.
+ */
+export function buildRoutedContext(store: Store, profile: UserProfile, now: Date, r: Pick<Route, 'days' | 'modules' | 'groups'>, text = ''): { stable: string; volatile: string } {
+  const tz = profile.timezone;
+  const today = toLocalDate(now, tz);
+  const cats = store.all('categories').filter((c) => !c.hidden).sort((a, b) => a.order - b.order);
+  const days = Array.from({ length: r.days }, (_, i) => describeDay(store, addDays(today, i), profile));
+  const label = r.days === 1 ? 'AZI' : r.days === 2 ? 'AZI ȘI MÂINE' : 'URMĂTOARELE 7 ZILE';
+  const stable = [
+    `ZIUA: ${WD[weekday(today)]} ${today} (fus ${tz}). Intervalul zilei utilizatoarei: ${profile.dayStart}–${profile.dayEnd}.`,
+    r.groups.includes('planner') ? `CATEGORII (id: nume): ${cats.map((c) => `${c.id}: ${c.name}`).join('; ')}` : '',
+    `PROGRAM ${label} (id-urile se folosesc în instrumente; „rec_…” = apariție recurentă; pentru alte zile folosește get_day):`,
+    ...days,
+    plansContext(store, profile, now, r.modules),
+    memoryContext(selectMemories(store.all('memory'), text, now), now),
+  ].filter(Boolean).join('\n');
+  const volatile = `ACUM: ora ${toLocalTime(now, tz)}.`;
+  return { stable, volatile };
+}
+
+/** Definițiile instrumentelor pentru grupurile alese (+ escaladarea, pentru Haiku). */
+export function toolsFor(groups: ToolGroup[], withEscalation: boolean) {
+  const names = new Set<string>(groups.flatMap((g) => [...TOOL_GROUPS[g]]));
+  const defs: unknown[] = TOOL_DEFS.filter((d) => names.has(d.name));
+  if (withEscalation) defs.push(ESCALATE_DEF);
+  return defs;
+}
+
+export const ESCALATE_DEF = {
+  name: ESCALATE_TOOL,
+  description: 'Predă cererea unui coleg mai experimentat (același Milo, mai atent la planificare). Folosește-l DOAR când cererea cere reorganizarea mai multor activități sau zile, planificarea unei săptămâni ori a unui proiect, o analiză care leagă mai multe module, sau când îți lipsește instrumentul potrivit. Nu-l folosi pentru conversații, întrebări simple sau o singură adăugare.',
+  input_schema: { type: 'object', properties: { reason: { type: 'string', description: 'pe scurt, de ce' } }, required: ['reason'] },
+};
 
 /** Contextul minim trimis lui Milo la fiecare mesaj: data, categoriile, următoarele 7 zile. */
 export function buildContext(store: Store, profile: UserProfile, now: Date): string {

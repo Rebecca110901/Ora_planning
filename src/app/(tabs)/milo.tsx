@@ -9,7 +9,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { miloClient, verifyAccessCode } from '@/data/miloClient';
 import { getAccessCode, setAccessCode } from '@/data/secret';
 import { useCollection, useProfile, useStore } from '@/data/StoreProvider';
-import { conversationMessages, ensureMainConversation, monthSpend, resolveProposal, runTurn, SESSION_GAP_MS, startNewConversation } from '@/domain/milo/agent';
+import { conversationMessages, ensureMainConversation, monthSpend, resolveAll, usageCost, resolveProposal, runTurn, SESSION_GAP_MS, startNewConversation } from '@/domain/milo/agent';
 import { addDays, toLocalDate, toLocalTime } from '@/domain/time';
 import { longDate, weekdayName } from '@/ui/format';
 import type { ActionProposal, Message } from '@/domain/types';
@@ -32,6 +32,7 @@ export default function MiloScreen() {
   const [code, setCode] = useState<string | null>(() => getAccessCode());
   const [text, setText] = useState('');
   const [sending, setSending] = useState(false);
+  const [showUsage, setShowUsage] = useState(false);
   const [banner, setBanner] = useState<string | null>(null);
   const scroll = useRef<ScrollViewInstance>(null);
   const { draft } = useLocalSearchParams<{ draft?: string }>();
@@ -75,6 +76,29 @@ export default function MiloScreen() {
     }
   };
 
+  const decideAll = async (m: Message, accept: boolean) => {
+    try {
+      const rs = await resolveAll(store, profile, m.id, accept);
+      const failed = rs.filter((r) => r.proposal.status === 'failed');
+      if (!accept) notify('Nimic schimbat.');
+      else if (failed.length) notify(`${rs.length - failed.length} făcute, ${failed.length} nu s-au putut: ${failed[0].proposal.error ?? ''}`);
+      else notify(rs.length === 1 ? 'Făcut.' : `Făcut · ${rs.length} modificări.`);
+    } catch (e) {
+      notify((e as Error).message);
+    }
+  };
+
+  const undoProposals = async (m: Message) => {
+    try {
+      const ids = (m.proposals ?? []).filter((p) => p.status === 'confirmed').flatMap((p) => p.actionIds ?? (p.actionId ? [p.actionId] : []));
+      for (const id of [...ids].reverse()) await store.undo(id);
+      await store.commit({ actor: 'user', kind: 'chat.proposal', description: 'Propuneri anulate', ops: [{ type: 'patch', collection: 'messages', id: m.id, changes: { proposals: (m.proposals ?? []).map((p) => (p.status === 'confirmed' ? { ...p, status: 'rejected' as const, error: 'anulat' } : p)) } }] });
+      notify('Anulat.');
+    } catch (e) {
+      notify((e as Error).message);
+    }
+  };
+
   const undoMessage = async (m: Message) => {
     try {
       for (const id of [...m.actionIds].reverse()) await store.undo(id);
@@ -113,7 +137,9 @@ export default function MiloScreen() {
         <MiloAvatar size={44} mood={sending ? 'thinking' : 'relaxed'} />
         <View style={{ flex: 1 }}>
           <T v="title" style={{ fontSize: 30, lineHeight: 34 }}>Milo.</T>
-          <T v="label" style={{ fontSize: 12 }}>Luna aceasta: {spent.toFixed(2).replace('.', ',')} din {profile.aiMonthlyBudgetUsd} USD</T>
+          <Pressable onPress={() => setShowUsage(!showUsage)} accessibilityRole="button" accessibilityLabel="Detalii consum">
+            <T v="label" style={{ fontSize: 12 }}>Luna aceasta: {spent.toFixed(2).replace('.', ',')} din {profile.aiMonthlyBudgetUsd} USD · {showUsage ? 'ascunde' : 'detalii'}</T>
+          </Pressable>
         </View>
         {canStartNew ? (
           <Pressable onPress={newConversation} accessibilityRole="button" accessibilityLabel="Conversație nouă" style={{ alignItems: 'center', minWidth: 52, minHeight: 44, justifyContent: 'center' }}>
@@ -138,6 +164,7 @@ export default function MiloScreen() {
           </View>
         ) : null}
 
+        {showUsage ? <UsagePanel messages={messages} tz={profile.timezone} /> : null}
         {messages.map((m, i) => {
           const sep = separator(i);
           const sepView = sep ? <T key={`sep-${m.id}`} v="label" style={styles.sep}>{sep}</T> : null;
@@ -152,27 +179,46 @@ export default function MiloScreen() {
               <View style={[styles.miloBubble, m.error ? { backgroundColor: '#F3E6E2' } : null]}>
                 <T v="body">{m.error ? (m.error.startsWith("Am apucat") ? m.error : `Nu am putut răspunde: ${m.error}`) : m.text}</T>
               </View>
-              {m.proposals?.map((p) => (
-                <View key={p.id} style={styles.proposal}>
-                  <T v="label" style={{ color: colors.ink }}>{p.summary}</T>
-                  {p.status === 'pending' ? (
-                    <View style={{ flexDirection: 'row', gap: space.sm, marginTop: space.sm }}>
-                      <Pressable onPress={() => decide(m, p, true)} accessibilityRole="button" style={[styles.pBtn, { backgroundColor: colors.primary }]}>
-                        <Check size={16} color={colors.onPrimary} strokeWidth={2} />
-                        <T style={[styles.pLabel, { color: colors.onPrimary }]}>Confirm</T>
-                      </Pressable>
-                      <Pressable onPress={() => decide(m, p, false)} accessibilityRole="button" style={styles.pBtn}>
-                        <X size={16} color={colors.ink} strokeWidth={2} />
-                        <T style={styles.pLabel}>Nu</T>
-                      </Pressable>
-                    </View>
-                  ) : (
-                    <T v="meta" style={{ marginTop: 6, color: p.status === 'confirmed' ? colors.primary : p.status === 'failed' ? colors.warning : colors.muted }}>
-                      {p.status === 'confirmed' ? 'Confirmat · făcut' : p.status === 'rejected' ? 'Refuzat · nimic schimbat' : `Nu s-a putut: ${p.error ?? ''}`}
-                    </T>
-                  )}
-                </View>
-              ))}
+              {m.proposals?.length ? (() => {
+                const ps = m.proposals!;
+                const pending = ps.filter((p) => p.status === 'pending');
+                const many = ps.length > 1;
+                const done = ps.filter((p) => p.status === 'confirmed').length;
+                return (
+                  <View style={styles.proposal}>
+                    <T v="meta" style={{ marginBottom: 6 }}>{pending.length ? (many ? `Propunere · ${ps.length} modificări` : 'Propunere') : done ? 'Făcut' : 'Propunere închisă'}</T>
+                    {ps.map((p) => (
+                      <View key={p.id} style={{ flexDirection: 'row', gap: space.sm, alignItems: 'flex-start', marginTop: 2 }}>
+                        <T v="label" style={{ color: p.status === 'rejected' ? colors.muted : colors.ink, flex: 1, textDecorationLine: p.status === 'rejected' ? 'line-through' : 'none' }}>{many ? '• ' : ''}{p.summary}</T>
+                        {many && p.status === 'pending' ? (
+                          <Pressable onPress={() => decide(m, p, false)} accessibilityRole="button" accessibilityLabel={`Scoate: ${p.summary}`} hitSlop={8} style={{ padding: 2 }}>
+                            <X size={14} color={colors.muted} strokeWidth={2} />
+                          </Pressable>
+                        ) : null}
+                        {p.status === 'failed' ? <T v="label" style={{ fontSize: 12, color: colors.warning }}>nu s-a putut</T> : null}
+                        {p.status === 'confirmed' && many ? <Check size={14} color={colors.primary} strokeWidth={2} /> : null}
+                      </View>
+                    ))}
+                    {pending.length ? (
+                      <View style={{ flexDirection: 'row', gap: space.sm, marginTop: space.sm }}>
+                        <Pressable onPress={() => decideAll(m, true)} accessibilityRole="button" style={[styles.pBtn, { backgroundColor: colors.primary }]}>
+                          <Check size={16} color={colors.onPrimary} strokeWidth={2} />
+                          <T style={[styles.pLabel, { color: colors.onPrimary }]}>{pending.length > 1 ? `Confirmă tot (${pending.length})` : 'Confirmă'}</T>
+                        </Pressable>
+                        <Pressable onPress={() => decideAll(m, false)} accessibilityRole="button" style={styles.pBtn}>
+                          <X size={16} color={colors.ink} strokeWidth={2} />
+                          <T style={styles.pLabel}>Nu</T>
+                        </Pressable>
+                      </View>
+                    ) : (
+                      <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 6, gap: space.md }}>
+                        <T v="meta" style={{ color: done ? colors.primary : colors.muted }}>{done ? (many ? `Confirmat · ${done} făcute` : 'Confirmat · făcut') : ps.some((p) => p.status === 'failed') ? `Nu s-a putut: ${ps.find((p) => p.status === 'failed')?.error ?? ''}` : 'Refuzat · nimic schimbat'}</T>
+                        {done ? <Pressable onPress={() => undoProposals(m)} accessibilityRole="button" hitSlop={8}><T v="label" style={{ fontSize: 12, color: colors.primary, fontFamily: fonts.sansSemi }}>Anulează</T></Pressable> : null}
+                      </View>
+                    )}
+                  </View>
+                );
+              })() : null}
               {m.actionIds.length ? (
                 <Pressable onPress={() => undoMessage(m)} accessibilityRole="button" style={{ alignSelf: 'flex-start', minHeight: 32, justifyContent: 'center' }}>
                   <T v="label" style={{ fontSize: 12 }}>{m.actionIds.length} {m.actionIds.length === 1 ? 'modificare' : 'modificări'} · <T v="label" style={{ fontSize: 12, color: colors.primary, fontFamily: fonts.sansSemi }}>Anulează</T></T>
@@ -300,3 +346,26 @@ const styles = StyleSheet.create({
   sendBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' },
   codeInput: { fontFamily: fonts.sans, fontSize: 16, color: colors.ink, borderWidth: hairline, borderColor: colors.divider, borderRadius: radius.sm, paddingHorizontal: space.md, paddingVertical: 12, backgroundColor: colors.surfaceRaised },
 });
+
+/** Consumul real, pe răspuns: modelul, tokenii (din care din cache) și costul calculat din `usage`. */
+function UsagePanel({ messages, tz }: { messages: Message[]; tz: string }) {
+  const rows = messages.filter((m) => m.role === 'milo' && m.usage?.length).slice(-12).reverse();
+  if (!rows.length) return <T v="label" style={{ fontSize: 12, marginBottom: space.md }}>Încă nu există răspunsuri măsurate.</T>;
+  return (
+    <View style={{ marginBottom: space.md, gap: 4 }}>
+      {rows.map((m) => {
+        const u = m.usage!;
+        const input = u.reduce((s, x) => s + x.input + x.cacheRead + x.cacheWrite, 0);
+        const cached = u.reduce((s, x) => s + x.cacheRead, 0);
+        const out = u.reduce((s, x) => s + x.output, 0);
+        const cost = u.reduce((s, x) => s + usageCost(x), 0);
+        const models = [...new Set(u.map((x) => x.model))].join(' → ');
+        return (
+          <T key={m.id} v="label" style={{ fontSize: 11 }}>
+            {toLocalTime(new Date(m.createdAt), tz)} · {models} · {u.length} {u.length === 1 ? 'apel' : 'apeluri'} · {input} in ({cached} din cache) · {out} out · {cost.toFixed(4).replace('.', ',')} USD
+          </T>
+        );
+      })}
+    </View>
+  );
+}

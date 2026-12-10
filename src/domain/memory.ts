@@ -100,6 +100,25 @@ export async function forget(store: Store, m: MemoryItem, actor: Actor = 'user',
 }
 
 /** Rezumatul memoriei pentru contextul lui Milo (doar ce e activ). */
+/**
+ * Pregătire pentru Milo Memory 2.0: nu trimitem toată memoria la fiecare mesaj.
+ * Până la 20 de elemente active → toate (cum era). Peste → regulile și preferințele permanente
+ * + elementele care au cuvinte în comun cu cererea, cel mult `max`.
+ */
+export function selectMemories(items: MemoryItem[], text: string, now: Date, max = 20): MemoryItem[] {
+  const act = activeMemories(items, now);
+  if (act.length <= max) return act;
+  const fold = (x: string) => x.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  const words = new Set(fold(text).split(/[^a-z0-9]+/).filter((w) => w.length >= 4).map((w) => w.slice(0, 5)));
+  const score = (m: MemoryItem) => {
+    const ws = fold(m.content).split(/[^a-z0-9]+/).filter((w) => w.length >= 4).map((w) => w.slice(0, 5));
+    const overlap = ws.filter((w) => words.has(w)).length;
+    return overlap * 3 + (m.kind === 'permanent' ? 2 : 0) + (m.section === 'rules' || m.section === 'style' || m.section === 'profile' ? 3 : 0) + (m.basis === 'declared' ? 1 : 0);
+  };
+  return [...act].sort((a, b) => score(b) - score(a) || b.createdAt.localeCompare(a.createdAt)).slice(0, max)
+    .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+}
+
 export function memoryContext(items: MemoryItem[], now: Date): string {
   const act = activeMemories(items, now);
   if (!act.length) return 'MEMORIE: nimic reținut încă.';

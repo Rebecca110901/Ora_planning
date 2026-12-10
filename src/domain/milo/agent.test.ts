@@ -4,7 +4,7 @@ import { ensureDefaults } from '@/data/defaults';
 import { Store } from '@/data/store';
 import { createTask } from '../tasks';
 import { toLocalTime } from '../time';
-import { buildHistory, conversationMessages, ensureMainConversation, resolveProposal, runTurn, type ApiTurn, type ModelClient, type ModelResponse } from './agent';
+import { buildHistory, conversationMessages, ensureMainConversation, resolveAll, resolveProposal, runTurn, type ApiTurn, type ModelClient, type ModelResponse } from './agent';
 import { buildContext, runTool } from './tools';
 
 const TZ = 'Europe/Bucharest';
@@ -53,12 +53,15 @@ describe('Milo — bucla agentului', () => {
     ]);
     const m = await runTurn({ store, profile: profile(), client, conversationId: convId, text: 'Mâine cumpăr detergent, gătesc lasagna și învăț o oră.', now: NOW });
     expect(m.error).toBeFalsy();
+    // Milo 2.0: nimic nu se scrie fără confirmare; trei modificări = o singură propunere de confirmat
+    expect(store.all('tasks')).toHaveLength(0);
+    expect(m.proposals).toHaveLength(3);
+    await resolveAll(store, profile(), m.id, true, NOW);
     expect(store.all('tasks').map((t) => t.title).sort()).toEqual(['Cumpără detergent', 'Gătit lasagna', 'Învățat']);
-    expect(m.actionIds).toHaveLength(3);
     expect(m.text).toContain('18:00');
     // tool_result trimis modelului conține rezultatul real
     const last = client.calls[2].messages.at(-1)!;
-    expect(JSON.stringify(last.content)).toContain('\\"ok\\":true');
+    expect(JSON.stringify(last.content)).toContain('\\"proposed\\":true');
     // contextul conține data curentă locală și rămâne identic pe toată durata răspunsului
     expect(client.calls[0].context).toContain('marți 2026-12-01');
     expect(new Set(client.calls.map((c) => c.context)).size).toBe(1);

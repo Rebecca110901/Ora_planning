@@ -6,11 +6,52 @@
  * - Limita de cost e impusă și în Anthropic Console (10 USD/lună).
  */
 import { MILO_PERSONA } from '../src/domain/milo/persona';
+import { ALL_TOOL_NAMES } from '../src/domain/milo/toolNames';
 
+// Identificatori verificați în documentația Anthropic (decembrie 2026). Doar aceste modele sunt acceptate.
 const MODELS: Record<string, { id: string; effort: string; maxTokens: number }> = {
   sonnet: { id: 'claude-sonnet-5-5', effort: 'medium', maxTokens: 4000 },
-  haiku: { id: 'claude-haiku-5-5', effort: 'low', maxTokens: 2000 },
+  haiku: { id: 'claude-haiku-5-5', effort: 'low', maxTokens: 3000 },
 };
+const EFFORTS = new Set(['low', 'medium']);
+const MAX_MESSAGES = 60;
+const MAX_TOOLS = 40;
+
+/**
+ * Limitarea ratei, în memoria instanței serverless (fără bază de date): oprește rafalele și
+ * încercările repetate de cod greșit. O instanță nouă pornește de la zero — o limită strictă,
+ * persistentă, vine odată cu registrul de cost pe server (etapa „Buget pe server”).
+ */
+const hits = new Map<string, number[]>();
+function limited(key: string, max: number, windowMs: number) {
+  const now = Date.now();
+  const xs = (hits.get(key) ?? []).filter((t) => now - t < windowMs);
+  xs.push(now);
+  hits.set(key, xs);
+  if (hits.size > 500) for (const [k, v] of hits) if (!v.some((t) => now - t < 86_400_000)) hits.delete(k);
+  return xs.length > max;
+}
+
+function validTools(tools: unknown): tools is { name: string; description: string; input_schema: object }[] {
+  if (!Array.isArray(tools) || tools.length > MAX_TOOLS) return false;
+  return tools.every((t) => t && typeof t === 'object' && typeof (t as { name?: unknown }).name === 'string' && ALL_TOOL_NAMES.has((t as { name: string }).name)
+    && typeof (t as { description?: unknown }).description === 'string' && typeof (t as { input_schema?: unknown }).input_schema === 'object');
+}
+
+function validMessages(ms: unknown): ms is { role: string; content: unknown }[] {
+  return Array.isArray(ms) && ms.length > 0 && ms.length <= MAX_MESSAGES
+    && ms.every((m) => m && typeof m === 'object' && ((m as { role?: unknown }).role === 'user' || (m as { role?: unknown }).role === 'assistant') && (typeof (m as { content?: unknown }).content === 'string' || Array.isArray((m as { content?: unknown }).content)));
+}
+
+/** Punct de cache pe ultimul mesaj: pașii următori ai aceluiași răspuns (după instrumente) citesc din cache. */
+function withMessageCache(ms: { role: string; content: unknown }[]) {
+  const out = ms.map((m) => ({ ...m }));
+  const last = out[out.length - 1];
+  const blocks = typeof last.content === 'string' ? [{ type: 'text', text: last.content }] : (last.content as Record<string, unknown>[]).map((b) => ({ ...b }));
+  if (blocks.length) blocks[blocks.length - 1] = { ...blocks[blocks.length - 1], cache_control: { type: 'ephemeral' } };
+  last.content = blocks;
+  return out;
+}
 const MAX_BODY = 3_500_000; // permite o fotografie de bon (max. ~2,5 MB în base64)
 
 import { json } from './_lib/common';
@@ -27,31 +68,43 @@ export async function POST(request: Request): Promise<Response> {
   const code = process.env.ORA_ACCESS_CODE;
   if (!key || !code) return json(503, { error: 'not_configured', message: 'Milo nu e configurat încă pe server (lipsește cheia sau codul de acces).' });
 
+  const ip = (request.headers.get('x-forwarded-for') ?? '').split(',')[0].trim() || 'necunoscut';
+  const badKey = `bad:${ip}`;
+  const recentBad = (hits.get(badKey) ?? []).filter((t) => Date.now() - t < 600_000).length;
+  if (recentBad >= 8) return json(429, { error: 'rate_limited', message: 'Prea multe încercări cu un cod greșit. Încearcă peste 10 minute.' });
   const given = request.headers.get('x-ora-code') ?? '';
-  if (!safeEqual(given.trim(), code.trim())) return json(401, { error: 'unauthorized', message: 'Cod de acces greșit.' });
+  if (!safeEqual(given.trim(), code.trim())) {
+    limited(badKey, 8, 600_000);
+    return json(401, { error: 'unauthorized', message: 'Cod de acces greșit.' });
+  }
+  if (limited('ok:minute', 20, 60_000) || limited('ok:day', 400, 86_400_000)) return json(429, { error: 'rate_limited', message: 'Prea multe cereri într-un timp scurt. Încearcă din nou peste un minut.' });
 
   const raw = await request.text();
   if (raw.length > MAX_BODY) return json(413, { error: 'too_large', message: 'Conversația e prea lungă.' });
 
-  let body: { model?: string; context?: string; messages?: unknown[]; tools?: unknown[] };
+  let body: { model?: string; context?: string; contextVolatile?: string; effort?: string; messages?: unknown[]; tools?: unknown[] };
   try {
     body = JSON.parse(raw);
   } catch {
     return json(400, { error: 'bad_json', message: 'Cerere invalidă.' });
   }
   const model = MODELS[body.model ?? 'sonnet'];
-  if (!model || !Array.isArray(body.messages) || body.messages.length === 0) return json(400, { error: 'bad_request', message: 'Cerere invalidă.' });
+  if (!model || !validMessages(body.messages)) return json(400, { error: 'bad_request', message: 'Cerere invalidă.' });
+  if (body.tools !== undefined && !validTools(body.tools)) return json(400, { error: 'bad_tools', message: 'Instrumente neacceptate.' });
+  const effort = body.effort && EFFORTS.has(body.effort) ? body.effort : model.effort;
 
   const payload = JSON.stringify({
     model: model.id,
     max_tokens: model.maxTokens,
-    output_config: { effort: model.effort },
+    output_config: { effort },
+    // Ordinea contează pentru cache: instrumente + persona (stabile) → contextul zilei (cache) → ora (volatil).
     system: [
       { type: 'text', text: MILO_PERSONA, cache_control: { type: 'ephemeral' } },
-      ...(body.context ? [{ type: 'text', text: String(body.context).slice(0, 60_000) }] : []),
+      ...(body.context ? [{ type: 'text', text: String(body.context).slice(0, 60_000), cache_control: { type: 'ephemeral' } }] : []),
+      ...(body.contextVolatile ? [{ type: 'text', text: String(body.contextVolatile).slice(0, 500) }] : []),
     ],
     tools: Array.isArray(body.tools) && body.tools.length ? body.tools : undefined,
-    messages: body.messages,
+    messages: withMessageCache(body.messages),
   });
 
   // O reîncercare la supraîncărcare/erori temporare (429, 500, 529).

@@ -6,7 +6,10 @@ import type { Store } from '@/data/store';
 import { newId } from '@/data/ids';
 import { addDays, toLocalDate, toLocalTime } from '../time';
 import type { ActionProposal, Conversation, ID, Message, UsageRecord, UserProfile } from '../types';
-import { buildContext, runTool, TOOL_DEFS } from './tools';
+import { applyCommits, dryStore } from './dryRun';
+import { escalated, extraModules, route as pickRoute, type Route } from './router';
+import { buildRoutedContext, runTool, toolsFor } from './tools';
+import { ESCALATE_TOOL, READ_TOOLS } from './toolNames';
 
 export type Block =
   | { type: 'text'; text: string }
@@ -25,8 +28,19 @@ export interface ModelResponse {
   usage?: { input_tokens?: number; output_tokens?: number; cache_read_input_tokens?: number; cache_creation_input_tokens?: number };
 }
 
+export interface ModelRequest {
+  model: 'sonnet' | 'haiku';
+  /** partea de context care poate fi pusă în cache */
+  context: string;
+  /** partea care se schimbă des (ora) — după cache */
+  contextVolatile?: string;
+  effort?: 'low' | 'medium';
+  messages: ApiTurn[];
+  tools: unknown[];
+}
+
 export interface ModelClient {
-  send(req: { model: 'sonnet' | 'haiku'; context: string; messages: ApiTurn[]; tools: unknown[] }): Promise<ModelResponse>;
+  send(req: ModelRequest): Promise<ModelResponse>;
 }
 
 export class MiloError extends Error {}
@@ -154,73 +168,108 @@ export async function runTurn(opts: {
   const userMsg: Message = { ...store.base('manual'), conversationId, role: 'user', text, actionIds: [], links: [] };
   await store.commit({ actor: 'user', kind: 'chat.message', description: 'Mesaj către Milo', ops: [{ type: 'put', collection: 'messages', record: userMsg }] });
 
-  const turns: ApiTurn[] = [];
-  const proposals: ActionProposal[] = [];
+  const access = store.all('permissions')[0]?.aiAccess as Partial<Record<string, boolean>> | undefined;
+  const prevMilo = [...all].reverse().find((m) => m.role === 'milo' && !m.ritualKey && m.route && (!from || m.createdAt >= from));
+  let r: Route = pickRoute({ text, previous: prevMilo?.route ? { tier: prevMilo.route.tier, intent: prevMilo.route.intent as Route['intent'], groups: prevMilo.route.groups as Route['groups'] } : null, access });
+  r = { ...r, modules: [...new Set([...r.modules, ...extraModules(text)])] };
+  let escalatedTurn = false;
+
+  let turns: ApiTurn[] = [];
+  let proposals: ActionProposal[] = [];
   const actionIds: ID[] = [];
   const usage: UsageRecord[] = [];
   let finalText = '';
   let error: string | null = null;
 
   try {
+    // Previzualizare: modificările se pregătesc pe o copie; nimic nu se salvează fără confirmarea ei.
+    let dry = dryStore(store);
     let messages: ApiTurn[] = [...history, { role: 'user', content: text }];
-    // Contextul rămâne IDENTIC pe toată durata unui răspuns (cerință a blocurilor de gândire);
-    // schimbările făcute între timp se văd prin rezultatele instrumentelor și prin get_day.
-    const context = [buildContext(store, profile, now), note].filter(Boolean).join('\n');
-    for (let step = 0; step < MAX_STEPS; step++) {
-      const res = await client.send({ model: 'sonnet', context, messages, tools: TOOL_DEFS as unknown as unknown[] });
+    // Contextul rămâne IDENTIC pe toată durata unui răspuns (cerință a blocurilor de gândire și a cache-ului).
+    let ctx = buildRoutedContext(store, profile, now, r, text);
+    if (note) ctx = { ...ctx, stable: `${ctx.stable}\n${note}` };
+    for (let step = 0; step < r.maxSteps; step++) {
+      const res = await client.send({ model: r.tier, context: ctx.stable, contextVolatile: ctx.volatile, effort: r.effort, messages, tools: toolsFor(r.groups, r.tier === 'haiku') });
       usage.push({
-        model: 'sonnet',
+        model: r.tier,
         input: res.usage?.input_tokens ?? 0,
         output: res.usage?.output_tokens ?? 0,
         cacheRead: res.usage?.cache_read_input_tokens ?? 0,
         cacheWrite: res.usage?.cache_creation_input_tokens ?? 0,
       });
+      const uses = res.content.filter((b): b is { type: 'tool_use'; id: string; name: string; input: Record<string, unknown> } => b.type === 'tool_use');
+
+      // Escaladare: Haiku predă cererea lui Sonnet (o singură dată), cu tot setul de instrumente permis.
+      if (r.tier === 'haiku' && !escalatedTurn && uses.some((u) => u.name === ESCALATE_TOOL)) {
+        escalatedTurn = true;
+        r = escalated(r, access);
+        ctx = buildRoutedContext(store, profile, now, r, text);
+        if (note) ctx = { ...ctx, stable: `${ctx.stable}\n${note}` };
+        dry = dryStore(store);
+        turns = []; proposals = []; finalText = '';
+        messages = [...history, { role: 'user', content: text }];
+        step = -1;
+        continue;
+      }
+
       const assistant: ApiTurn = { role: 'assistant', content: res.content };
       turns.push(assistant);
       messages = [...messages, assistant];
       const texts = res.content.filter((b): b is { type: 'text'; text: string } => b.type === 'text').map((b) => b.text);
       if (texts.length) finalText = texts.join('\n').trim();
-
-      const uses = res.content.filter((b): b is { type: 'tool_use'; id: string; name: string; input: Record<string, unknown> } => b.type === 'tool_use');
       if (res.stop_reason !== 'tool_use' || uses.length === 0) break;
 
       const results: Block[] = [];
       for (const u of uses) {
-        const out = await runTool(u.name, u.input ?? {}, { store, profile, now });
         let content: string;
-        if (out.status === 'done') {
-          if (out.actionId) actionIds.push(out.actionId);
-          content = JSON.stringify({ ok: true, result: out.result, summary: out.summary || undefined });
-        } else if (out.status === 'needs_confirmation') {
-          const p: ActionProposal = { id: newId(), tool: u.name, input: u.input ?? {}, summary: out.summary, status: 'pending' };
-          proposals.push(p);
-          content = JSON.stringify({ ok: false, needs_user_confirmation: true, proposal: out.summary, reason: out.reason, note: 'NU a fost executat. Utilizatoarea vede un buton de confirmare. Explică pe scurt propunerea și nu pretinde că s-a făcut.' });
+        let isError = false;
+        if (u.name === ESCALATE_TOOL) {
+          content = JSON.stringify({ ok: false, error: 'Escaladarea nu e disponibilă acum; răspunde cu ce ai.' });
+        } else if (READ_TOOLS.has(u.name)) {
+          const out = await runTool(u.name, u.input ?? {}, { store: dry.store, profile, now }, false);
+          if (out.status === 'done') content = JSON.stringify({ ok: true, result: out.result });
+          else { content = JSON.stringify({ ok: false, error: out.status === 'error' ? out.message : out.summary }); isError = out.status === 'error'; }
         } else {
-          content = JSON.stringify({ ok: false, error: out.message });
+          // Orice modificare → propunere: rulează pe copie (validare reală + rezumat), se aplică doar la confirmare.
+          // Întâi ca o cerere obișnuită (ca să aflăm avertismentele: suprapuneri, activități fixe), apoi, dacă e nevoie, confirmată.
+          let out = await runTool(u.name, u.input ?? {}, { store: dry.store, profile, now }, false);
+          let warning: string | null = null;
+          if (out.status === 'needs_confirmation') {
+            warning = out.reason ?? null;
+            const first = out.summary;
+            const out2 = await runTool(u.name, u.input ?? {}, { store: dry.store, profile, now }, true);
+            out = out2.status === 'done' ? { ...out2, summary: first || out2.summary } : out2;
+          }
+          const commits = dry.take();
+          if (out.status === 'error') { content = JSON.stringify({ ok: false, error: out.message }); isError = true; }
+          else {
+            const summary = out.summary || u.name;
+            proposals.push({ id: newId(), tool: u.name, input: u.input ?? {}, summary, status: 'pending', commits: commits.length ? commits as ActionProposal['commits'] : null });
+            content = JSON.stringify({ ok: true, proposed: true, proposal: summary, warning: warning ?? undefined, preview: out.status === 'done' ? out.result : undefined, note: 'PROPUNERE — NU e încă făcută. Ea o vede pe un card și o confirmă cu o atingere. Descrie scurt ce propui (și avertismentul, dacă există), nu spune că s-a făcut. Id-urile noi din previzualizare sunt provizorii.' });
+          }
         }
-        results.push({ type: 'tool_result', tool_use_id: u.id, content, is_error: out.status === 'error' || undefined });
+        results.push({ type: 'tool_result', tool_use_id: u.id, content, is_error: isError || undefined });
       }
       const toolTurn: ApiTurn = { role: 'user', content: results };
       turns.push(toolTurn);
       messages = [...messages, toolTurn];
-      if (step === MAX_STEPS - 1) finalText = finalText || 'Am făcut ce am putut în pașii disponibili; spune-mi dacă mai e ceva de ajustat.';
+      if (step === r.maxSteps - 1) finalText = finalText || (proposals.length ? 'Ți-am pregătit propunerea de mai jos.' : 'Am făcut ce am putut în pașii disponibili; spune-mi ce mai ajustăm.');
     }
     // Ultima tură trimisă modelului trebuie să fie a asistentului, ca istoricul să rămână valid.
     if (turns.length && turns[turns.length - 1].role === 'user') {
       turns.push({ role: 'assistant', content: [{ type: 'text', text: finalText || 'Gata.' }] });
     }
-    if (!finalText) finalText = proposals.length ? 'Am pregătit o propunere — confirmă dacă e în regulă.' : 'Gata.';
+    if (!finalText) finalText = proposals.length ? 'Ți-am pregătit o propunere — confirmă dacă e în regulă.' : 'Gata.';
   } catch (e) {
     const msg = (e as Error).message || 'Milo nu a putut răspunde.';
-    error = actionIds.length || proposals.length
-      ? `Am apucat să fac ${actionIds.length} ${actionIds.length === 1 ? 'modificare' : 'modificări'}${proposals.length ? ` și ${proposals.length} propuneri` : ''} (le vezi mai jos și le poți anula), dar apoi a apărut o eroare: ${msg}`
-      : msg;
+    error = proposals.length ? `Am pregătit ${proposals.length} ${proposals.length === 1 ? 'propunere' : 'propuneri'} (le vezi mai jos), dar apoi a apărut o eroare: ${msg}` : msg;
   }
 
   const miloMsg: Message = {
     ...store.base('milo'), conversationId, role: 'milo',
     text: error ? '' : finalText, error, actionIds, links: [], proposals,
     apiTurns: error ? undefined : turns, usage,
+    route: { tier: r.tier, intent: r.intent, groups: r.groups, escalated: escalatedTurn || undefined },
   };
   await store.commit({ actor: 'milo', kind: 'chat.message', description: 'Răspuns Milo', ops: [{ type: 'put', collection: 'messages', record: miloMsg }] });
   return miloMsg;
@@ -235,7 +284,15 @@ export async function resolveProposal(store: Store, profile: UserProfile, messag
   let updated: ActionProposal;
   let actionId: string | undefined;
   if (!accept) updated = { ...p, status: 'rejected' };
-  else {
+  else if (p.commits?.length) {
+    try {
+      const ids = await applyCommits(store, p.commits);
+      actionId = ids[ids.length - 1];
+      updated = { ...p, status: 'confirmed', actionId: actionId ?? null, actionIds: ids };
+    } catch (e) {
+      updated = { ...p, status: 'failed', error: (e as Error).message };
+    }
+  } else {
     const out = await runTool(p.tool, p.input, { store, profile, now }, true);
     if (out.status === 'done') {
       actionId = out.actionId;
@@ -250,6 +307,15 @@ export async function resolveProposal(store: Store, profile: UserProfile, messag
     ops: [{ type: 'patch', collection: 'messages', id: messageId, changes: { proposals: latest.proposals!.map((x) => (x.id === proposalId ? updated : x)) } }],
   });
   return { proposal: updated, actionId };
+}
+
+/** „Confirmă tot”: aplică propunerile în ordinea în care au fost pregătite. */
+export async function resolveAll(store: Store, profile: UserProfile, messageId: ID, accept: boolean, now = new Date()) {
+  const m = store.get('messages', messageId);
+  const pend = (m?.proposals ?? []).filter((p) => p.status === 'pending');
+  const out = [];
+  for (const p of pend) out.push(await resolveProposal(store, profile, messageId, p.id, accept, now));
+  return out;
 }
 
 /** „Conversație nouă”: Milo nu mai primește mesajele de până acum ca discuție curentă (rămân vizibile). */

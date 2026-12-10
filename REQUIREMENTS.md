@@ -325,3 +325,19 @@ slogan · disponibilitatea numelui · formulele scorurilor și predicțiilor · 
 | Kitchen: etichete din ingrediente (High protein, Healthy fats, Iron, Fiber, Quick breakfast, Meal prep, Balanced, Office lunch), soia și alimentele evitate semnalate și excluse din „Ce gătim?”, grăsimi sănătoase la prânz | ✅ | Testat |
 | Avertisment discret cafea/lactate/ceai/magneziu la < 2 ore de fier | ✅ | Doar avertisment |
 | Habit Tracker legat de Wellness | ⏳ | Obiceiurile rămân separate (fără dubluri) |
+
+## Milo 2.0 · Etapa 1: Intelligence & Personality ✅
+
+| Cerință | Status | Note |
+|---|---|---|
+| Router local (fără AI): Haiku 5.5 pentru conversații și cereri simple, Sonnet 5.5 pentru planificare/reorganizare/analiză/mai multe module | ✅ | `claude-haiku-5-5`, `claude-sonnet-5-5` verificate în documentație; prețuri 0,10/0,50 și 2/10 USD per milion |
+| Escaladare Haiku → Sonnet (instrumentul `ask_senior`), o dată pe mesaj | ✅ | Testat |
+| Instrumente pe cerere (8–17 din 37), context dinamic (azi / azi+mâine / 7 zile), rânduri de modul doar când contează | ✅ | Testat |
+| Cache: persona + instrumente, context stabil, ultimul mesaj; ora exactă separat | ✅ | Testat pe proxy |
+| Pași limitați: 4 (Haiku) / 6 (Sonnet); efort „low” la conversații | ✅ | |
+| Continuări scurte („da”, „mută-le pe mâine”) păstrează ruta conversației | ✅ | Testat |
+| Personalitate nouă „Organized mind. Warm heart. A little sarcasm.” + reguli de comunicare + filozofia de planificare | ✅ | Calitatea reală se verifică în conversație |
+| Orice modificare = propunere; previzualizare pe copie, confirmarea aplică exact ce s-a văzut; o singură atingere pentru mai multe modificări; anulare | ✅ | Testat |
+| Proxy: modele, efort, instrumente și mesaje validate pe server; limită de rată și blocare la cod greșit (în memoria instanței) | ✅ | Limită persistentă: etapa „Buget pe server” |
+| Memoria: selecție pregătită pentru 2.0 (toată până la 20 de elemente), câmp `section` opțional, fără migrare | ✅ | Memoria existentă neatinsă |
+| Consum real pe răspuns (model, tokeni, cache, cost) în ecranul Milo › detalii | ✅ | Comparația reală după folosire |

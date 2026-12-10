@@ -628,6 +628,9 @@ export interface ActionProposal {
   status: 'pending' | 'confirmed' | 'rejected' | 'failed';
   actionId?: ID | null;
   error?: string | null;
+  /** Milo 2.0: modificările exacte pregătite la previzualizare; confirmarea le aplică întocmai. */
+  commits?: { actor: string; kind: string; description: string; ops: unknown[]; idempotencyKey?: string }[] | null;
+  actionIds?: ID[] | null;
 }
 
 export interface UsageRecord {
@@ -651,6 +654,8 @@ export interface Message extends BaseEntity {
   error?: string | null;
   /** Pentru ritualuri: ex. „morning:2026-12-01”. */
   ritualKey?: string | null;
+  /** Milo 2.0: ruta aleasă (model, intenție, grupuri de instrumente) — pentru continuări și diagnostic */
+  route?: { tier: 'haiku' | 'sonnet'; intent: string; groups: string[]; escalated?: boolean } | null;
 }
 
 export interface MemoryItem extends BaseEntity {
@@ -663,7 +668,11 @@ export interface MemoryItem extends BaseEntity {
   sensitive: boolean;
   enabled: boolean;
   supersededById?: ID | null;
+  /** Milo Memory 2.0 (pregătit, încă fără migrare): secțiunea în care stă elementul */
+  section?: MemorySection | null;
 }
+
+export type MemorySection = 'profile' | 'preferences' | 'style' | 'routines' | 'goals' | 'projects' | 'rules' | 'summaries' | 'learned';
 
 /* ---------- Notificări, ritualuri, focus ---------- */
 
