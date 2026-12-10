@@ -14,7 +14,7 @@ import {
 import { activeLists, fmtQty, toggleItem } from '@/domain/shopping';
 import { addDays, toLocalDate } from '@/domain/time';
 import { buildGrocery, isMenuGroceryItem, removeWithPair, shoppingMeals } from '@/domain/menu';
-import { CATEGORIES, CATEGORY_LABEL, detectProtein, filterRecipes, lastCooked, PROTEINS, toggleFavorite } from '@/domain/recipes';
+import { avoidHits, CATEGORIES, CATEGORY_LABEL, detectProtein, filterRecipes, HEALTH_TAG_LABEL, HEALTH_TAGS, type HealthTag, lastCooked, PROTEINS, toggleFavorite } from '@/domain/recipes';
 import type { KitchenProfile, MealPlan, Recipe, RecipeCategory } from '@/domain/types';
 import { MiloAvatar } from '@/ui/brand';
 import { Button, EditorialHeader, EmptyState, Screen, StatusNote, T } from '@/ui/components';
@@ -152,13 +152,16 @@ function Cookbook() {
   const [protein, setProtein] = useState<string | null>(null);
   const [maxMinutes, setMaxMinutes] = useState<number | null>(null);
   const [favorites, setFavorites] = useState(false);
+  const [tag, setTag] = useState<HealthTag | null>(null);
+  const kp = kitchenProfile(useProfile());
+  const avoid = [...kp.exclusions, ...(kp.allergies ?? [])];
   const [filters, setFilters] = useState(false);
   const [form, setForm] = useState(false);
   const [imp, setImp] = useState(false);
   const [jsonImp, setJsonImp] = useState(false);
-  const list = filterRecipes(recipes, { q, category, protein, maxMinutes, favorites });
+  const list = filterRecipes(recipes, { q, category, protein, maxMinutes, favorites, tag });
   const proteins = PROTEINS.filter((p) => recipes.some((r) => detectProtein(r) === p));
-  const active = [protein, maxMinutes, favorites || null].filter(Boolean).length;
+  const active = [protein, maxMinutes, favorites || null, tag].filter(Boolean).length;
   const presentCats = CATEGORIES.filter((c) => recipes.some((r) => r.category === c));
   const groups: { key: string; label: string; items: Recipe[] }[] = [
     ...CATEGORIES.map((c) => ({ key: c, label: CATEGORY_LABEL[c], items: list.filter((r) => r.category === c) })),
@@ -192,7 +195,8 @@ function Cookbook() {
             {TIME_FILTERS.map((t) => <Chip key={t} small label={`≤ ${t} min`} selected={maxMinutes === t} onPress={() => setMaxMinutes(maxMinutes === t ? null : t)} />)}
             <Chip small label="♥ favorite" selected={favorites} onPress={() => setFavorites(!favorites)} />
           </Chips>
-          {active ? <Pressable onPress={() => { setProtein(null); setMaxMinutes(null); setFavorites(false); }} style={{ minHeight: 36, justifyContent: 'center' }} accessibilityRole="button"><T v="label" style={{ color: colors.ink }}>Fără filtre</T></Pressable> : null}
+          <Chips>{HEALTH_TAGS.map((t) => <Chip key={t} small label={HEALTH_TAG_LABEL[t]} selected={tag === t} onPress={() => setTag(tag === t ? null : t)} />)}</Chips>
+          {active ? <Pressable onPress={() => { setProtein(null); setMaxMinutes(null); setFavorites(false); setTag(null); }} style={{ minHeight: 36, justifyContent: 'center' }} accessibilityRole="button"><T v="label" style={{ color: colors.ink }}>Fără filtre</T></Pressable> : null}
         </View>
       ) : null}
       {!recipes.length ? <EmptyState title="Cookbook-ul e gol." body="Adaugă rețetele tale, importă un fișier sau rețetele Ora (Importă)." /> : null}
@@ -207,6 +211,7 @@ function Cookbook() {
                 <Pressable style={{ flex: 1 }} onPress={() => router.push({ pathname: '/kitchen/[id]', params: { id: r.id } })} accessibilityRole="button" accessibilityLabel={`${r.title}${recipeMinutes(r) ? `, ${recipeMinutes(r)} minute` : ''}`}>
                   <T v="body" numberOfLines={2} style={{ fontFamily: fonts.sansMedium }}>{r.title}</T>
                   <T v="label" style={{ fontSize: 12 }}>{[recipeMinutes(r) ? `${recipeMinutes(r)} min` : '', portions(r.servings), detectProtein(r), lc ? `gătită ${longDate(lc)}` : '', r.needsCompletion ? 'de completat' : ''].filter(Boolean).join(' · ')}</T>
+                  {avoid.length && avoidHits(r, avoid).length ? <T v="label" style={{ fontSize: 12, color: colors.warning }}>conține: {avoidHits(r, avoid).join(', ')}</T> : null}
                 </Pressable>
                 <Pressable onPress={() => run(() => toggleFavorite(store, r))} style={kitStyles.iconBtn} accessibilityRole="button" accessibilityLabel={r.favorite ? `Scoate ${r.title} de la favorite` : `Adaugă ${r.title} la favorite`} accessibilityState={{ selected: !!r.favorite }}>
                   <Heart size={17} color={r.favorite ? colors.primary : colors.faint} fill={r.favorite ? colors.primary : 'transparent'} strokeWidth={1.5} />
@@ -360,6 +365,27 @@ function Profile() {
   return (
     <View>
       <T v="label">Milo folosește profilul când propune meniuri. Îl poți corecta oricând.</T>
+      {!(k.allergies ?? []).some((a) => /soia/i.test(a)) ? (
+        <Pressable onPress={async () => {
+          const ex = [...new Set([...k.exclusions, 'năut', 'linte', 'curry', 'măsline', 'pătrunjel'])];
+          const al = [...new Set([...(k.allergies ?? []), 'soia'])];
+          await saveKitchenProfile(store, { people: 2, dinnerServings: 4, exclusions: ex, allergies: al, preferences: [...new Set([...k.preferences, 'mediteraneean', 'italian', 'tradițional', 'paste', 'wrap-uri', 'bowl-uri', 'salate consistente', 'gratinuri'])], appliances: [...new Set([...k.appliances, 'airfryer', 'cuptor', 'plită'])] });
+          setExcl(ex.join(', ')); setAllergies(al.join(', '));
+        }} style={[kitStyles.box, { marginTop: space.md }]} accessibilityRole="button">
+          <T v="body" style={{ fontFamily: fonts.sansMedium }}>Aplică preferințele din consult</T>
+          <T v="label" style={{ fontSize: 12 }}>2 persoane · alergie la soia · fără năut, linte, curry, măsline, pătrunjel · mediteraneean, italian, tradițional · airfryer, cuptor, plită</T>
+        </Pressable>
+      ) : null}
+      {!(k.allergies ?? []).some((a) => /soia/i.test(a)) ? (
+        <Pressable onPress={async () => {
+          const ex = [...new Set([...k.exclusions, 'năut', 'linte', 'curry', 'măsline', 'pătrunjel'])];
+          await saveKitchenProfile(store, { people: 2, dinnerServings: 4, exclusions: ex, allergies: [...new Set([...(k.allergies ?? []), 'soia'])], preferences: [...new Set([...k.preferences, 'mediteraneean', 'italian', 'tradițional', 'paste', 'wrap-uri', 'bowl-uri', 'salate consistente', 'gratinuri'])], appliances: [...new Set([...k.appliances, 'airfryer', 'cuptor', 'plită'])] });
+          setExcl(ex.join(', ')); setAllergies([...new Set([...(k.allergies ?? []), 'soia'])].join(', '));
+        }} style={[kitStyles.box, { marginTop: space.md }]} accessibilityRole="button">
+          <T v="body" style={{ fontFamily: fonts.sansMedium }}>Aplică preferințele din consult</T>
+          <T v="label" style={{ fontSize: 12 }}>2 persoane · alergie la soia · fără năut, linte, curry, măsline, pătrunjel · mediteraneean, italian, tradițional · airfryer, cuptor, plită</T>
+        </Pressable>
+      ) : null}
       <Field label="Câte persoane mănâncă"><Stepper value={k.people} onChange={(people) => save({ people })} min={1} max={12} label="persoanele" /></Field>
       <Field label="Porții la cină" hint="Implicit pentru cină; restul meselor folosesc numărul de persoane."><Stepper value={k.dinnerServings ?? 4} onChange={(dinnerServings) => save({ dinnerServings })} min={1} max={16} label="porțiile la cină" /></Field>
       <Field label="Mesele pe care le planifici">

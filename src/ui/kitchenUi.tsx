@@ -9,7 +9,7 @@ import {
   createRecipe, draftFromImport, fmtIngredient, kitchenProfile, lastUsed, parseIngredient, recipeMinutes, updateRecipe, type RecipeDraft,
 } from '@/domain/kitchen';
 import { DINNER, planWithPairing } from '@/domain/menu';
-import { CATEGORIES, CATEGORY_LABEL, PROTEINS } from '@/domain/recipes';
+import { CATEGORIES, CATEGORY_LABEL, healthTags, PROTEINS } from '@/domain/recipes';
 import { addDays, toLocalDate } from '@/domain/time';
 import type { LocalDate, Recipe } from '@/domain/types';
 import { pickFile } from './attachments';
@@ -198,6 +198,7 @@ export function PlanMealSheet({ date: date0, meal: meal0, recipe: recipe0, onClo
       <Field label="Masa"><Chips>{['mic dejun', 'prânz', 'cină', 'gustare'].map((m) => <Chip key={m} small label={m} selected={meal === m} onPress={() => { setMeal(m); if (!touched) setServings(defServ(m)); }} />)}</Chips></Field>
       <Field label="Rețeta">
         <RecipePicker key={meal} value={recipeId} onChange={setRecipeId} recipes={recipes} meal={meal} />
+        {meal === 'prânz' && r ? <T v="label" style={{ fontSize: 12, marginTop: 4 }}>{healthTags(r).includes('healthy_fats') ? 'Conține grăsimi sănătoase — potrivit pentru vitamina D de la prânz.' : 'Pentru vitamina D de la prânz, adaugă ceva cu grăsimi sănătoase.'}</T> : null}
         {!recipeId ? <View style={{ marginTop: space.sm }}><Input value={title} onChangeText={setTitle} placeholder="…sau scrie ce mănânci (ex. Resturi, În oraș)" maxLength={80} accessibilityLabel="Masa fără rețetă" /></View> : null}
         {tooSoon ? <T v="label" style={{ fontSize: 12, marginTop: 4, color: colors.warning }}>Ai avut-o pe {longDate(recent!)} — preferința ta e varietate la {k.varietyDays} zile.</T> : null}
       </Field>

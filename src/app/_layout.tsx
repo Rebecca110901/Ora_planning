@@ -39,13 +39,14 @@ function WellnessPlannerSync() {
         const profile = store.all('profile')[0];
         if (!profile) return;
         const d = movementData((k) => store.all(k));
-        if (!d.settings?.plan.some((p) => p.showInPlanner) && !store.all('tasks').some((x) => x.workoutKey && !x.deletedAt)) return;
-        await syncPlanner(store, d, toLocalDate(new Date(), profile.timezone), profile.timezone);
+        const today = toLocalDate(new Date(), profile.timezone);
+        if (d.settings?.plan.some((p) => p.showInPlanner) || d.settings?.planPhases?.length || store.all('tasks').some((x) => x.workoutKey && !x.deletedAt)) await syncPlanner(store, d, today, profile.timezone);
+        await syncWellnessPlanner(store, today, profile.timezone);
       } catch { /* se reîncearcă la următoarea schimbare */ } finally { running = false; }
     };
     const schedule = () => { if (t) clearTimeout(t); t = setTimeout(run, 1500); };
     void run();
-    const unsub = store.subscribe((ch) => { if (ch.has('wellnessSettings') || ch.has('planOverrides') || ch.has('workoutRoutines')) schedule(); });
+    const unsub = store.subscribe((ch) => { if (['wellnessSettings', 'planOverrides', 'workoutRoutines', 'supplements', 'doseLogs', 'healthItems', 'tasks', 'workouts'].some((k) => ch.has(k as never))) schedule(); });
     const daily = setInterval(run, 30 * 60 * 1000);
     return () => { unsub(); clearInterval(daily); if (t) clearTimeout(t); };
   }, [store]);
@@ -64,6 +65,7 @@ function CloudBackup() {
 import { Button, EmptyState } from '@/ui/components';
 import { Logo } from '@/ui/brand';
 import { MenuGrocerySync } from '@/ui/menuUi';
+import { syncWellnessPlanner } from '@/domain/wellnessPlanner';
 import { colors } from '@/ui/theme';
 
 SplashScreen.preventAutoHideAsync().catch(() => undefined);
@@ -138,6 +140,8 @@ export default function RootLayout() {
           <Stack.Screen name="wellness/index" />
           <Stack.Screen name="wellness/workout" options={{ gestureEnabled: false }} />
           <Stack.Screen name="wellness/history" />
+          <Stack.Screen name="wellness/health" />
+          <Stack.Screen name="wellness/progress" />
           <Stack.Screen name="reading/index" />
           <Stack.Screen name="reading/book/[id]" />
           <Stack.Screen name="reading/year/[year]" />

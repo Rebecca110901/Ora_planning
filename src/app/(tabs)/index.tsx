@@ -18,7 +18,7 @@ import { dayIndicators, tasksForDay } from '@/domain/today';
 import { MiloAvatar } from '@/ui/brand';
 import { Divider, EditorialHeader, EmptyState, Screen, SectionTitle, T } from '@/ui/components';
 import { HabitsStrip } from '@/ui/habitsUi';
-import { WellnessTodayCard } from '@/ui/wellnessUi';
+import { EveningWellness, TodayWellness } from '@/ui/wellnessToday';
 import { DayView } from '@/ui/DayView';
 import { Fab } from '@/ui/Fab';
 import { longDate, weekdayName } from '@/ui/format';
@@ -104,6 +104,7 @@ export default function TodayScreen() {
             </View>
             <T style={styles.miloText}>{cardText}</T>
             {ritualState?.key === key && ritualState?.state === 'loading' ? <T v="label" style={{ fontSize: 12, marginTop: 4 }}>Milo pregătește {due === 'evening' ? 'bilanțul de seară' : 'rezumatul de dimineață'}…</T> : null}
+            {due === 'evening' ? <EveningWellness /> : null}
             {due === 'evening' && ritualMsg ? (
               <Pressable onPress={() => router.push({ pathname: '/milo', params: { draft: 'Ajută-mă să organizez pentru mâine ce a rămas nefinalizat azi.' } })} accessibilityRole="button" style={{ marginTop: 6, minHeight: 36, justifyContent: 'center' }}>
                 <T v="label" style={{ color: colors.primary, fontFamily: fonts.sansSemi }}>Planifică mâine cu Milo →</T>
@@ -120,7 +121,7 @@ export default function TodayScreen() {
           <View style={styles.vr} />
           <Indicator icon={<Coffee size={17} color={colors.muted} strokeWidth={1.4} />} label="Timp liber" value={formatDuration(ind.freeMinutes)} sub="pentru tine" />
         </View>
-        <WellnessTodayCard />
+        <TodayWellness />
         <HabitsStrip today={today} onOpen={(h) => (h ? router.push({ pathname: "/habits/[id]", params: { id: h.id } }) : router.push("/habits"))} />
         <Divider />
 

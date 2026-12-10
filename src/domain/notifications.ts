@@ -61,7 +61,7 @@ export function planNotifications(opts: {
   /* ----- Activități ----- */
   for (const t of tasks) {
     if (t.deletedAt || INACTIVE.includes(t.status) || !t.start || !t.end) continue;
-    if (t.workoutKey) continue; // memento-ul vine din Wellness (fără dubluri)
+    if (t.workoutKey || t.wellnessKey) continue; // memento-ul vine din Wellness (fără dubluri)
     const s = Date.parse(t.start);
     const e = Date.parse(t.end);
     const when = `${toLocalTime(t.start, tz)}–${toLocalTime(t.end, tz)}`;

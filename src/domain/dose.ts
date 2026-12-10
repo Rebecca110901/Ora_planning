@@ -82,8 +82,10 @@ export async function toggleTaken(store: Store, item: DoseItem, now = new Date()
   const s = store.get('supplements', item.supplement.id)!;
   const existing = store.all('doseLogs').find((l) => !l.deletedAt && l.date === item.date && l.supplementId === s.id && l.slotId === item.slot.id);
   const ops: Op[] = [];
+  const mirror = store.all('tasks').find((t) => !t.deletedAt && t.wellnessKey === `dose|${item.key}`);
   if (existing && existing.status === 'taken') {
     ops.push({ type: 'delete', collection: 'doseLogs', id: existing.id, hard: true });
+    if (mirror && mirror.status === 'done') ops.push({ type: 'patch', collection: 'tasks', id: mirror.id, changes: { status: 'planned' } });
     if (existing.stockDeducted && s.stock) ops.push({ type: 'patch', collection: 'supplements', id: s.id, changes: { stock: { ...s.stock, qty: round(s.stock.qty + existing.stockDeducted) } } });
     await store.commit({ actor: 'user', kind: 'dose.untake', description: `${s.name}: bifă anulată`, ops });
     return false;
@@ -92,6 +94,7 @@ export async function toggleTaken(store: Store, item: DoseItem, now = new Date()
   if (existing) ops.push({ type: 'delete', collection: 'doseLogs', id: existing.id, hard: true });
   const rec: DoseLog = { ...store.base('manual'), date: item.date, supplementId: s.id, slotId: item.slot.id, status: 'taken', at: now.toISOString(), stockDeducted: delta };
   ops.push({ type: 'put', collection: 'doseLogs', record: rec });
+  if (mirror && mirror.status !== 'done') ops.push({ type: 'patch', collection: 'tasks', id: mirror.id, changes: { status: 'done' } });
   if (delta && s.stock) ops.push({ type: 'patch', collection: 'supplements', id: s.id, changes: { stock: { ...s.stock, qty: round(Math.max(0, s.stock.qty - delta)) } } });
   await store.commit({ actor: 'user', kind: 'dose.take', description: `${s.name}: administrat`, ops, idempotencyKey: `dose.take.${item.key}.${rec.id}` });
   return true;

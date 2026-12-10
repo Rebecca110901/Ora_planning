@@ -6,7 +6,7 @@ import { Linking, Pressable, View } from 'react-native';
 import { useCollection, useProfile, useStore } from '@/data/StoreProvider';
 import { fmtMoney } from '@/domain/finance';
 import { addRecipeToShopping, deleteRecipe, fmtIngredient, ingredientStatus, kitchenProfile, recipeMinutes, scaleIngredients } from '@/domain/kitchen';
-import { CATEGORY_LABEL, detectProtein, lastCooked, markCookedToday, toggleFavorite } from '@/domain/recipes';
+import { avoidHits, CATEGORY_LABEL, detectProtein, HEALTH_TAG_LABEL, healthTags, lastCooked, markCookedToday, toggleFavorite } from '@/domain/recipes';
 import { toLocalDate } from '@/domain/time';
 import { Button, EmptyState, Screen, StatusNote, T } from '@/ui/components';
 import { longDate } from '@/ui/format';
@@ -49,6 +49,8 @@ export default function RecipeScreen() {
           </Pressable>
         </View>
         <T v="label">{[mins ? (r.totalMinutes ? `${mins} min` : `${r.prepMinutes ?? 0} min pregătire + ${r.cookMinutes ?? 0} min gătire`) : '', detectProtein(r), cost != null ? `~${fmtMoney(cost)} (estimare)` : ''].filter(Boolean).join(' · ')}</T>
+        {healthTags(r).length ? <T v="label" style={{ fontSize: 12, marginTop: 2, color: colors.sage }}>{healthTags(r).map((t) => HEALTH_TAG_LABEL[t]).join(' · ')}</T> : null}
+        {(() => { const kp = kitchenProfile(profile); const hits = avoidHits(r, [...kp.exclusions, ...(kp.allergies ?? [])]); return hits.length ? <T v="label" style={{ fontSize: 12, marginTop: 2, color: colors.warning }}>Atenție, conține: {hits.join(', ')}{hits.some((h) => /soia|soy|tofu|teriyaki|hoisin|miso|tamari|lecitin|edamame|tempeh/i.test(h)) ? ' (soia)' : ''}</T> : null; })()}
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: 40 }}>
           <T v="label" style={{ flex: 1, fontSize: 13 }}>{last ? `Gătită ultima dată ${last === today ? 'azi' : longDate(last)}` : 'Încă negătită'}</T>
           {last !== today ? <Pressable onPress={() => run(() => markCookedToday(store, r, today), 'Notat.')} style={{ minHeight: 40, justifyContent: 'center' }} accessibilityRole="button"><T v="label" style={{ color: colors.ink, fontSize: 13 }}>Am gătit-o azi</T></Pressable> : null}

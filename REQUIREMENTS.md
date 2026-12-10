@@ -303,3 +303,25 @@ slogan · disponibilitatea numelui · formulele scorurilor și predicțiilor · 
 | Milo: rezumat Movement + Daily Dose în briefing și Evening Review; antrenament ratat → propunere, fără mutare automată; fără recomandări de doze | ✅ | |
 | Today: un singur indicator compact Wellness (Movement / Daily Dose) | ✅ | Ascuns când nu e nimic programat |
 | Import JSON în Library (fișier sau text lipit): status → Finished / Currently reading / Want to read, date, pagini, progres, ISBN, rating cu jumătăți de stea; fără duplicate (titlu+autor fără diacritice sau ISBN) | ✅ | Testat cu fișierul real: 21 terminate + 1 în lectură |
+
+## Wellness · plan din consult (decembrie 2026) ✅
+
+| Cerință | Status | Note |
+|---|---|---|
+| Wellness: Today (Today's Essentials) · Treatment · Movement; Hydration, Sleep în sheet-uri; Health Journey și My Progress pe pagini proprii | ✅ | Fără secțiune nouă în meniu |
+| Tratamente pe perioade: fier o zi da/o zi nu de la data începerii (peste luni/ani/DST), D3+K2 zilnic, etapa D3 2000 UI cu confirmarea produsului | ✅ | Testat; dozele omise nu se reprogramează |
+| Statusuri Upcoming/Taken/Missed/Rest day/Completed; progres, administrări făcute/rămase, ultima doză estimată, calendar lunar per tratament | ✅ | Zilele de pauză nu intră în consecvență |
+| Mutarea începutului păstrează durata și mută etapa următoare | ✅ | Testat |
+| Stoc: introdus manual, scade la bifare, revine la anulare, „+ cutie nouă”, alertă la ~7 zile | ✅ | Notificare „Your supplements are running low.” la 7 și 3 zile |
+| Notificări proprii: 13:00 vitamina D, 16:00 fier doar în zilele lui | ✅ | Web push iOS: fără butoane de acțiune |
+| Celelalte suplimente rămân în Bibliotecă, nu în program | ✅ | Ales la configurare |
+| Hidratare: 8 pahare × 250 ml, umplere la atingere, anulare, cantitate liberă, obiectiv progresiv 1000→2000, medii, max. 2 notificări | ✅ | |
+| Mișcare: 30 min/zi ușor-mediu + 120 min/săpt. mediu-intens fără dublare; plan decembrie (plimbări 18:15) și din ianuarie (sală L/Mi/V) | ✅ | Testat |
+| Somn în Evening Review (o atingere), medii, evoluție, notificare opțională pentru rutina de seară | ✅ | |
+| Weekly check-in duminică seara (9 indicatori, 1–5, observații) | ✅ | Fără interpretări medicale |
+| Health Journey: checklist, programări (dată, oră, locație, medic, notițe), memento-uri, atașamente (max. 4 MB), calendar cu date orientative recalculate | ✅ | Nu se trimit lui Milo |
+| Planner: suplimente, mișcare, consultații, Evening Review în timeline; bifări în ambele sensuri, fără dubluri | ✅ | Testat |
+| Home: Today's wellness compact + „+250 ml” | ✅ | |
+| Kitchen: etichete din ingrediente (High protein, Healthy fats, Iron, Fiber, Quick breakfast, Meal prep, Balanced, Office lunch), soia și alimentele evitate semnalate și excluse din „Ce gătim?”, grăsimi sănătoase la prânz | ✅ | Testat |
+| Avertisment discret cafea/lactate/ceai/magneziu la < 2 ore de fier | ✅ | Doar avertisment |
+| Habit Tracker legat de Wellness | ⏳ | Obiceiurile rămân separate (fără dubluri) |

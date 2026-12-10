@@ -72,7 +72,60 @@ export function toggleFavorite(store: Store, r: Recipe) {
 
 /* ---------- Filtre ---------- */
 
-export interface RecipeFilter { q?: string; category?: RecipeCategory | null; protein?: string | null; maxMinutes?: number | null; favorites?: boolean }
+export interface RecipeFilter { q?: string; category?: RecipeCategory | null; protein?: string | null; maxMinutes?: number | null; favorites?: boolean; tag?: HealthTag | null }
+
+/* ---------- Etichete din ingredientele reale (nu atribuite arbitrar) ---------- */
+
+export type HealthTag = 'high_protein' | 'healthy_fats' | 'iron' | 'fiber' | 'quick_breakfast' | 'meal_prep' | 'balanced' | 'office_lunch';
+export const HEALTH_TAG_LABEL: Record<HealthTag, string> = {
+  high_protein: 'High protein', healthy_fats: 'Healthy fats', iron: 'Iron sources', fiber: 'High fiber',
+  quick_breakfast: 'Quick breakfast', meal_prep: 'Meal prep', balanced: 'Balanced meal', office_lunch: 'Office lunch',
+};
+export const HEALTH_TAGS = Object.keys(HEALTH_TAG_LABEL) as HealthTag[];
+
+const PROTEIN_RE = /\b(pui|piept|pulp|curcan|somon|ton|cod|pastrav|macrou|sardin|peste|creveti|ou|oua|vita|porc|carne|cottage|branza|iaurt grecesc|ricotta|mozzarella|parmezan|naut|linte|fasole)\b/;
+const FATS_RE = /ulei de masline|avocado|nuc|migdal|alun|caju|seminte|chia|in macinat|somon|macrou|sardin|pastrav/;
+const IRON_RE = /\b(vita|ficat|spanac|fasole|linte|naut|ou|oua|quinoa|seminte de dovleac|sardin|creveti|broccoli|mazare|curcan)\b/;
+const FIBER_RE = /integral|ovaz|quinoa|fasole|linte|naut|broccoli|mazare|morcov|dovlecel|ardei|varza|conopid|spanac|seminte|chia|orz|bulgur|mere|pere/;
+const VEG_RE = /ardei|rosi|castravet|salat|spanac|broccoli|dovlecel|morcov|ceapa|varza|conopid|mazare|vinete|ciuperc|rucola|fasole verde|sparanghel|praz|telina/;
+const CARB_RE = /paste|spaghete|penne|orez|cartof|paine|lipii|wrap|tortilla|quinoa|bulgur|cuscus|gnocchi|ovaz|lasagn/;
+
+export function healthTags(r: Recipe): HealthTag[] {
+  const names = r.ingredients.map((i) => fold(i.name));
+  const all = names.join(' | ');
+  const out: HealthTag[] = [];
+  const perServing = (re: RegExp) => r.ingredients.filter((i) => re.test(fold(i.name)) && (i.unit === 'g' || i.unit === 'kg')).reduce((s, i) => s + (i.quantity ?? 0) * (i.unit === 'kg' ? 1000 : 1), 0) / Math.max(1, r.servings || 1);
+  const meat = /\b(pui|piept|pulp|curcan|somon|ton|cod|pastrav|macrou|peste|creveti|vita|porc|carne)\b/;
+  const eggs = r.ingredients.filter((i) => /\bou(a)?\b/.test(fold(i.name))).reduce((s, i) => s + (i.unit ? 0 : i.quantity ?? 0), 0) / Math.max(1, r.servings || 1);
+  if ((r.nutrition?.protein ?? 0) >= 20 || perServing(meat) >= 100 || eggs >= 2) out.push('high_protein');
+  if (FATS_RE.test(all)) out.push('healthy_fats');
+  if (names.some((n) => IRON_RE.test(n))) out.push('iron');
+  if (names.filter((n) => FIBER_RE.test(n)).length >= 3) out.push('fiber');
+  const mins = recipeMinutes(r);
+  if (mins > 0 && mins <= 15 && /ovaz|iaurt|\bou|oua|paine|banan|fruct|granola|branza/.test(all)) out.push('quick_breakfast');
+  const keeps = /zile|frigider|congelator/.test(fold(r.storage ?? ''));
+  if (keeps) out.push('meal_prep');
+  if (PROTEIN_RE.test(all) && VEG_RE.test(all) && CARB_RE.test(all)) out.push('balanced');
+  if (keeps && r.category !== 'salad' && !/supa|ciorba/.test(fold(r.title))) out.push('office_lunch');
+  else if (keeps && r.category === 'salad' && !/rucola|salata verde/.test(all)) out.push('office_lunch');
+  return out;
+}
+
+const SOY_RE = /soia|soy|tofu|edamame|tempeh|miso|tamari|teriyaki|hoisin|lecitin/;
+/** Ingredientele care conțin ceva de evitat (alergii sau ce nu-ți place). */
+export function avoidHits(r: Recipe, words: string[]) {
+  const ws = words.map((w) => fold(w.trim())).filter(Boolean);
+  const hits = new Set<string>();
+  for (const i of [...r.ingredients.map((x) => x.name), ...(r.pantry ?? [])]) {
+    const n = fold(i);
+    for (const w of ws) {
+      const stem = w.replace(/(ul|uri|e|i|a)$/, '');
+      if ((w === 'soia' || w === 'soy') ? SOY_RE.test(n) : n.includes(stem.length >= 4 ? stem : w)) hits.add(i);
+    }
+  }
+  return [...hits];
+}
+export const containsSoy = (r: Recipe) => r.ingredients.some((i) => SOY_RE.test(fold(i.name))) || (r.pantry ?? []).some((p) => SOY_RE.test(fold(p)));
 
 export function filterRecipes(recipes: Recipe[], f: RecipeFilter) {
   const q = fold(f.q?.trim() ?? '');
@@ -81,6 +134,7 @@ export function filterRecipes(recipes: Recipe[], f: RecipeFilter) {
     .filter((r) => !f.protein || detectProtein(r) === f.protein)
     .filter((r) => !f.maxMinutes || (recipeMinutes(r) > 0 && recipeMinutes(r) <= f.maxMinutes))
     .filter((r) => !f.favorites || r.favorite)
+    .filter((r) => !f.tag || healthTags(r).includes(f.tag))
     .filter((r) => !q || fold(`${r.title} ${r.ingredients.map((i) => i.name).join(' ')} ${r.tags.join(' ')}`).includes(q))
     .sort((a, b) => Number(!!b.favorite) - Number(!!a.favorite) || a.title.localeCompare(b.title, 'ro'));
 }
@@ -151,6 +205,8 @@ export async function importRecipes(store: Store, drafts: RecipeDraft[]) {
 export interface Suggestion { recipe: Recipe; reasons: string[]; score: number }
 
 export interface SuggestOptions {
+  /** alergii și alimente evitate: rețetele care le conțin nu sunt recomandate */
+  avoid?: string[];
   date: LocalDate;
   maxMinutes: number;
   available?: string[];
@@ -177,6 +233,7 @@ export function suggest(recipes: Recipe[], meals: MealPlan[], o: SuggestOptions,
   for (const r of recipes) {
     if (r.deletedAt || o.exclude?.includes(r.id) || !r.ingredients.length) continue;
     if (mealTagsOf(r).length) continue; // „Ce gătim?” e pentru prânz/cină
+    if (o.avoid?.length && avoidHits(r, o.avoid).length) continue;
     const mins = recipeMinutes(r);
     if (mins && mins > o.maxMinutes) continue;
     let score = 50;

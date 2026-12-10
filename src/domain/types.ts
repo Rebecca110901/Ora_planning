@@ -188,6 +188,8 @@ export interface Task extends BaseEntity {
   routineId?: ID | null;
   /** Antrenament din Wellness afișat în planner (`${date}:${entryId}`). */
   workoutKey?: string | null;
+  /** element Wellness oglindit în Planner: `dose|date|supp|slot`, `appt|id`, `evening|date` */
+  wellnessKey?: string | null;
 }
 
 export interface ScheduleBlock extends BaseEntity {
@@ -888,10 +890,13 @@ export interface ExerciseTemplate {
   notes?: string | null;
 }
 
+export type Intensity = 'light' | 'moderate' | 'vigorous';
+
 export interface WorkoutRoutine extends BaseEntity {
   name: string;
   type: MovementType;
   estMinutes?: number | null;
+  intensity?: Intensity | null;
   exercises: ExerciseTemplate[];
   notes?: string | null;
   archived?: boolean;
@@ -944,6 +949,10 @@ export interface Workout extends BaseEntity {
   pausedMs?: number;
   /** pentru activități rapide (sau durata finală a unui antrenament) */
   minutes?: number | null;
+  /** light = mișcare ușoară-medie (obiectivul zilnic), moderate/vigorous = efort mediu-mare (obiectivul săptămânal) */
+  intensity?: Intensity | null;
+  /** creat automat din bifarea activității în Planner */
+  fromTask?: boolean;
   exercises: ExerciseLog[];
   restUntil?: Instant | null;
   notes?: string | null;
@@ -998,6 +1007,50 @@ export interface WellnessSettings extends BaseEntity {
   workoutReminder?: LocalTime | null;
   /** „Remind me later” pentru un grup de suplimente */
   doseSnoozes: { date: LocalDate; time: LocalTime; until: Instant }[];
+  /** Planuri pe perioade (ex. decembrie „Building the habit”, din ianuarie „Strength & Energy”). */
+  planPhases?: { id: ID; from: LocalDate; label: string; plan: PlanEntry[] }[];
+  moveGoals?: { dailyMin: number; weeklyIntenseMin: number } | null;
+  hydration?: { goalMl: number; glassMl: number; ramp: { from: LocalDate; ml: number }[]; reminders: LocalTime[] } | null;
+  sleep?: { targetHours: number; bedtime: LocalTime; wake: LocalTime; windDown: LocalTime | null } | null;
+  /** Elementele Wellness care apar în Planner (suplimente, mișcare, consultații, rutina de seară). */
+  timeline?: { doses: boolean; evening: boolean; eveningTime: LocalTime } | null;
+}
+
+export interface HydrationLog extends BaseEntity { date: LocalDate; ml: number; at: Instant }
+
+export interface SleepLog extends BaseEntity {
+  /** ziua trezirii */
+  date: LocalDate;
+  bed: LocalTime;
+  wake: LocalTime;
+  quality?: number | null;
+  screensOff?: boolean | null;
+}
+
+export type CheckinKey = 'energy' | 'sleep' | 'focus' | 'mood' | 'stress' | 'effort' | 'digestion' | 'bloating' | 'transit';
+
+export interface WellnessCheckin extends BaseEntity {
+  /** duminica săptămânii evaluate */
+  date: LocalDate;
+  scores: Partial<Record<CheckinKey, number>>;
+  note?: string | null;
+}
+
+export interface HealthItem extends BaseEntity {
+  title: string;
+  kind: 'consult' | 'investigation' | 'milestone' | 'tests';
+  date?: LocalDate | null;
+  time?: LocalTime | null;
+  location?: string | null;
+  doctor?: string | null;
+  notes?: string | null;
+  done: boolean;
+  doneOn?: LocalDate | null;
+  /** calculat automat (ex. analize la ~4 săptămâni după ultima doză de fier) până îl setezi tu */
+  auto?: 'iron_end' | 'd3_end' | 'd3_maint_start' | 'tests_after_iron' | 'd3_maint_end' | null;
+  attachments?: { id: ID; name: string; uri: string; mime?: string | null }[];
+  remindDays?: number | null;
+  order: number;
 }
 
 export interface Collections {
@@ -1057,6 +1110,10 @@ export interface Collections {
   supplements: Supplement;
   doseLogs: DoseLog;
   wellnessSettings: WellnessSettings;
+  hydrationLogs: HydrationLog;
+  sleepLogs: SleepLog;
+  wellnessCheckins: WellnessCheckin;
+  healthItems: HealthItem;
 }
 
 export type CollectionName = keyof Collections;

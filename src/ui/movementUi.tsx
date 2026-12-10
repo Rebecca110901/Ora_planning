@@ -15,7 +15,8 @@ import {
   type MovementData, type PlannedItem, type RoutineDraft,
 } from '@/domain/movement';
 import { addDays, toLocalDate, weekday } from '@/domain/time';
-import type { ExerciseTemplate, LocalDate, MovementType, PlanEntry, WorkoutRoutine } from '@/domain/types';
+import { defaultIntensity, INTENSITY_LABEL, moveWeek, MOVE_GOALS, phaseFor, setupMovementPlan, splitDay } from '@/domain/wellnessDaily';
+import type { ExerciseTemplate, Intensity, LocalDate, MovementType, PlanEntry, WorkoutRoutine } from '@/domain/types';
 import { Button, StatusNote, T } from './components';
 import { longDate, startOfWeek } from './format';
 import { BottomSheet, Chip, Chips, DateField, Field, Input, kitStyles, ProgressBar } from './kit';
@@ -24,6 +25,26 @@ import { colors, fonts, hairline, lining, radius, space } from './theme';
 import { DAY_SHORT, QuickNumber, SAGE, WeekRow } from './wellnessUi';
 
 const DAY_LONG = ['Duminică', 'Luni', 'Marți', 'Miercuri', 'Joi', 'Vineri', 'Sâmbătă'];
+
+/** Cele două obiective, fără dublarea minutelor: 30 min/zi ușor-mediu · 120 min/săptămână mediu-intens. */
+function MoveGoals({ d, sel, weekStart }: { d: MovementData; sel: LocalDate; weekStart: LocalDate }) {
+  const g = d.settings?.moveGoals ?? MOVE_GOALS;
+  const day = splitDay(d.workouts, sel, g.dailyMin);
+  const wk = moveWeek(d.workouts, weekStart, g);
+  return (
+    <View style={{ gap: space.sm }}>
+      <View>
+        <View style={{ flexDirection: 'row' }}><T v="label" style={{ flex: 1, color: colors.ink }}>Mișcare zilnică</T><T v="label" style={lining}>{day.daily}/{g.dailyMin} min</T></View>
+        <ProgressBar value={day.daily / g.dailyMin} color={SAGE} height={3} label="Mișcare zilnică" />
+      </View>
+      <View>
+        <View style={{ flexDirection: 'row' }}><T v="label" style={{ flex: 1, color: colors.ink }}>Efort mediu-intens săptămâna asta</T><T v="label" style={lining}>{wk.intense}/{g.weeklyIntenseMin} min</T></View>
+        <ProgressBar value={wk.intense / g.weeklyIntenseMin} color="#8FA487" height={3} label="Efort săptămânal" />
+      </View>
+      <T v="label" style={{ fontSize: 12 }}>{wk.activeDays} {wk.activeDays === 1 ? 'zi' : 'zile'} cu 30 de minute de mișcare săptămâna asta. Fiecare minut se numără o singură dată.</T>
+    </View>
+  );
+}
 
 export function MovementTab({ d }: { d: MovementData }) {
   const store = useStore();
@@ -73,10 +94,11 @@ export function MovementTab({ d }: { d: MovementData }) {
       {planned.filter((p) => !isPlanDone(d, p)).map((p) => (
         <View key={p.key} style={s.card}>
           <T style={s.cardTitle}>{p.routine.name}</T>
-          <T v="label">{TYPE_LABEL[p.routine.type]} · {p.routine.exercises.length} {p.routine.exercises.length === 1 ? 'exercise' : 'exercises'}{p.routine.estMinutes ? ` · Approx. ${p.routine.estMinutes} min` : ''}{p.time ? ` · ${p.time}` : ''}</T>
+          <T v="label">{TYPE_LABEL[p.routine.type]} · intensitate {INTENSITY_LABEL[p.routine.intensity ?? defaultIntensity(p.routine.type)]}{p.routine.exercises.length ? ` · ${p.routine.exercises.length} exerciții` : ''}{p.routine.estMinutes ? ` · ~${p.routine.estMinutes} min` : ''}{p.time ? ` · ${p.time}` : ''}</T>
           {p.movedFrom ? <T v="label" style={{ fontSize: 12 }}>mutat de pe {longDate(p.movedFrom)}</T> : null}
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.lg, marginTop: space.md, flexWrap: 'wrap' }}>
-            {sel === today && !active ? <Button label="Start workout" onPress={() => start(p)} /> : null}
+            {sel <= today && !p.routine.exercises.length ? <Button label={`Gata · ${p.routine.estMinutes ?? 30} min`} onPress={() => run(() => logActivity(store, { type: p.routine.type, date: sel, minutes: p.routine.estMinutes ?? 30, intensity: p.routine.intensity ?? defaultIntensity(p.routine.type), planKey: p.key, name: p.routine.name }), 'Bravo! Notat.')} /> : null}
+            {sel === today && !active && p.routine.exercises.length ? <Button label="Start workout" onPress={() => start(p)} /> : null}
             {sel >= today ? <Pressable onPress={() => setMove(p)} accessibilityRole="button" style={s.link}><T v="label" style={s.linkText}>Mută</T></Pressable> : null}
             {sel >= today ? <Pressable onPress={() => run(() => skipPlanned(store, p), `${p.routine.name} omis doar pentru ${longDate(p.date)}.`)} accessibilityRole="button" style={s.link}><T v="label" style={s.linkText}>Omite</T></Pressable> : null}
           </View>
@@ -111,12 +133,19 @@ export function MovementTab({ d }: { d: MovementData }) {
       ))}
 
       <T style={s.h}>Weekly Goal</T>
+      <MoveGoals d={d} sel={sel} weekStart={startOfWeek(sel, profile.weekStartsOn)} />
+      {!d.settings?.planPhases?.length ? (
+        <Pressable onPress={() => run(() => setupMovementPlan(store, today), 'Planul e pregătit: plimbări 30 min la 18:15 în decembrie, sală din ianuarie. Îl poți schimba din Training Plan.')} style={[kitStyles.box, { marginTop: space.md }]} accessibilityRole="button">
+          <T v="body" style={{ fontFamily: fonts.sansMedium }}>Pregătește planul din consult</T>
+          <T v="label" style={{ fontSize: 12 }}>Decembrie: plimbare 30 min la 18:15 · Din ianuarie: sală L/Mi/V + plimbări · editabil</T>
+        </Pressable>
+      ) : null}
       {wp.goal ? (
         <>
           <ProgressBar value={Math.min(1, wp.done / wp.goal)} color={SAGE} height={3} label="Obiectiv săptămânal" />
           <T v="label" style={{ marginTop: space.sm }}>{wp.done} of {wp.goal} workouts completed</T>
         </>
-      ) : <T v="label">{wp.done ? `${wp.done} ${wp.done === 1 ? 'activitate' : 'activități'} săptămâna asta. ` : ''}Setează un obiectiv în Training Plan, dacă vrei.</T>}
+      ) : null}
 
       <View style={s.links}>
         {[['My Routines', () => setSheet('routines')], ['Training Plan', () => setSheet('plan')], ['Workout History', () => router.push('/wellness/history')]].map(([label, fn]) => (
@@ -168,10 +197,12 @@ export function LogActivitySheet({ date, onClose, onDone }: { date: LocalDate; o
   const [type, setType] = useState<MovementType>('walking');
   const [d, setD] = useState<LocalDate | null>(date);
   const [min, setMin] = useState<number | null>(null);
+  const [intensity, setIntensity] = useState<Intensity | null>(null);
   const [err, setErr] = useState<string | null>(null);
+  const inten = intensity ?? defaultIntensity(type);
   return (
     <BottomSheet title="Log activity" onClose={onClose} footer={<Button label="Salvează" onPress={async () => {
-      try { await logActivity(store, { type, date: d ?? today, minutes: min }); onDone?.(`${TYPE_LABEL[type]} înregistrat.`); onClose(); } catch (e) { setErr((e as Error).message); }
+      try { await logActivity(store, { type, date: d ?? today, minutes: min, intensity: inten }); onDone?.(`${TYPE_LABEL[type]} înregistrat.`); onClose(); } catch (e) { setErr((e as Error).message); }
     }} />}>
       <Chips>{QUICK_TYPES.map((t) => <Chip key={t} label={TYPE_LABEL[t]} selected={type === t} onPress={() => setType(t)} />)}</Chips>
       <Field label="Durata (opțional)">
@@ -179,6 +210,9 @@ export function LogActivitySheet({ date, onClose, onDone }: { date: LocalDate; o
           <QuickNumber value={min} onChange={setMin} step={5} label="Minute" suffix="min" width={52} />
           <Chips>{[15, 30, 45, 60].map((m) => <Chip key={m} small label={`${m} min`} selected={min === m} onPress={() => setMin(m)} />)}</Chips>
         </View>
+      </Field>
+      <Field label="Intensitate" hint="Ușoară/medie → cele 30 min zilnice · medie/intensă → cele 120 min săptămânale">
+        <Chips>{(['light', 'moderate', 'vigorous'] as Intensity[]).map((i) => <Chip key={i} small label={INTENSITY_LABEL[i]} selected={inten === i} onPress={() => setIntensity(i)} />)}</Chips>
       </Field>
       <Field label="Data"><DateField label="Data" value={d} onChange={setD} defaultDate={today} emptyLabel="Azi" /></Field>
       {err ? <T v="label" style={{ color: colors.warning, marginTop: space.sm }}>{err}</T> : null}
@@ -216,7 +250,7 @@ const TYPES: MovementType[] = ['strength', 'pilates', 'cardio', 'stretching', 'y
 
 function RoutineForm({ routine, onClose }: { routine: WorkoutRoutine | null; onClose: () => void }) {
   const store = useStore();
-  const [f, setF] = useState<RoutineDraft>(() => routine ? { name: routine.name, type: routine.type, estMinutes: routine.estMinutes ?? null, notes: routine.notes ?? null, exercises: routine.exercises.map((e) => ({ ...e })) } : { name: '', type: 'strength', estMinutes: null, notes: null, exercises: [] });
+  const [f, setF] = useState<RoutineDraft>(() => routine ? { name: routine.name, type: routine.type, estMinutes: routine.estMinutes ?? null, intensity: routine.intensity ?? null, notes: routine.notes ?? null, exercises: routine.exercises.map((e) => ({ ...e })) } : { name: '', type: 'strength', estMinutes: null, notes: null, exercises: [] });
   const [err, setErr] = useState<string | null>(null);
   const setEx = (id: string, ch: Partial<ExerciseTemplate>) => setF((x) => ({ ...x, exercises: x.exercises.map((e) => (e.id === id ? { ...e, ...ch } : e)) }));
   const moveEx = (i: number, dir: -1 | 1) => setF((x) => { const xs = [...x.exercises]; const j = i + dir; if (j < 0 || j >= xs.length) return x; [xs[i], xs[j]] = [xs[j], xs[i]]; return { ...x, exercises: xs }; });
@@ -224,6 +258,7 @@ function RoutineForm({ routine, onClose }: { routine: WorkoutRoutine | null; onC
     <BottomSheet title={routine ? 'Editează rutina' : 'Rutină nouă'} onClose={onClose} footer={<Button label="Salvează" onPress={async () => { try { await saveRoutine(store, f, routine?.id); onClose(); } catch (e) { setErr((e as Error).message); } }} />}>
       <Field label="Denumire" error={err}><Input value={f.name} onChangeText={(v) => setF({ ...f, name: v })} placeholder="ex. Lower Body" autoFocus={!routine} /></Field>
       <Field label="Tip"><Chips>{TYPES.map((t) => <Chip key={t} small label={TYPE_LABEL[t]} selected={f.type === t} onPress={() => setF({ ...f, type: t })} />)}</Chips></Field>
+      <Field label="Intensitate"><Chips>{(['light', 'moderate', 'vigorous'] as Intensity[]).map((i) => <Chip key={i} small label={INTENSITY_LABEL[i]} selected={(f.intensity ?? defaultIntensity(f.type)) === i} onPress={() => setF({ ...f, intensity: i })} />)}</Chips></Field>
       <Field label="Durata estimată"><QuickNumber value={f.estMinutes} onChange={(v) => setF({ ...f, estMinutes: v ? Math.round(v) : null })} step={5} label="Minute" suffix="min" width={52} /></Field>
       <T v="meta" style={{ marginTop: space.xl, marginBottom: space.sm }}>Exerciții</T>
       {f.exercises.map((e, i) => (
@@ -261,26 +296,36 @@ function Num({ label, el }: { label: string; el: React.ReactNode }) {
 function PlanSheet({ d, onClose }: { d: MovementData; onClose: () => void }) {
   const store = useStore();
   const profile = useProfile();
-  const [plan, setPlanState] = useState<PlanEntry[]>(d.settings?.plan ?? []);
+  const phases = [...(d.settings?.planPhases ?? [])].sort((a, b) => a.from.localeCompare(b.from));
+  const todayL = toLocalDate(new Date(), profile.timezone);
+  const [phaseId, setPhaseId] = useState<string | null>(phaseFor(d.settings, todayL)?.id ?? phases[0]?.id ?? null);
+  const phasePlan = (id: string | null) => phases.find((p) => p.id === id)?.plan ?? d.settings?.plan ?? [];
+  const [plan, setPlanState] = useState<PlanEntry[]>(phasePlan(phaseId));
   const [goal, setGoal] = useState<number | null>(d.settings?.weeklyGoal ?? null);
   const [reminder, setReminder] = useState<string | null>(d.settings?.workoutReminder ?? null);
   const [autoRest, setAutoRest] = useState(!!d.settings?.autoRest);
   const [rest, setRest] = useState<number | null>(d.settings?.defaultRestSec ?? 90);
   const [add, setAdd] = useState<number | null>(null);
   const [err, setErr] = useState<string | null>(null);
-  useEffect(() => { setPlanState(d.settings?.plan ?? []); }, [d.settings?.plan]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => { setPlanState(phasePlan(phaseId)); }, [d.settings?.plan, d.settings?.planPhases, phaseId]);
   const order = profile.weekStartsOn === 1 ? [1, 2, 3, 4, 5, 6, 0] : [0, 1, 2, 3, 4, 5, 6];
   const routines = d.routines.filter((r) => !r.archived);
   const set = (id: string, ch: Partial<PlanEntry>) => setPlanState((xs) => xs.map((x) => (x.id === id ? { ...x, ...ch } : x)));
   const save = async () => {
     try {
-      await setPlan(store, plan);
+      await setPlan(store, plan, phaseId);
       await saveWellnessSettings(store, { weeklyGoal: goal ? Math.round(goal) : null, workoutReminder: reminder, autoRest, defaultRestSec: Math.max(10, Math.round(rest ?? 90)) });
       onClose();
     } catch (e) { setErr((e as Error).message); }
   };
   return (
     <BottomSheet title="Training Plan" onClose={onClose} footer={<View>{err ? <T v="label" style={{ color: colors.warning, marginBottom: space.sm }}>{err}</T> : null}<Button label="Salvează" onPress={save} /></View>}>
+      {phases.length > 1 ? (
+        <View style={{ marginBottom: space.sm }}>
+          <Chips>{phases.map((ph) => <Chip key={ph.id} small label={`${ph.label} · din ${longDate(ph.from).replace(/ \d{4}$/, '')}`} selected={phaseId === ph.id} onPress={async () => { await setPlan(store, plan, phaseId); setPhaseId(ph.id); }} />)}</Chips>
+        </View>
+      ) : null}
       <T v="label">Rutinele se repetă săptămânal. Mutarea sau omiterea unei zile o faci din calendar și nu schimbă săptămânile următoare.</T>
       {order.map((wd) => {
         const items = plan.filter((p) => p.weekday === wd);

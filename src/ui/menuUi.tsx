@@ -12,7 +12,7 @@ import {
   buildGrocery, DINNER, moveMeal, pairedLunch, planWithPairing, removeWithPair, replaceMeal, setServings, shoppingMeals,
   startMenuGrocery, stopMenuGrocery, syncMenuGrocery,
 } from '@/domain/menu';
-import { CATEGORY_LABEL, CATEGORIES, importRecipes, isLightMealTag, mealTagsOf, previewRecipeImport, suggest, type RecipeImportPreview } from '@/domain/recipes';
+import { healthTags, CATEGORY_LABEL, CATEGORIES, importRecipes, isLightMealTag, mealTagsOf, previewRecipeImport, suggest, type RecipeImportPreview } from '@/domain/recipes';
 import { fmtQty } from '@/domain/shopping';
 import { addDays, toLocalDate } from '@/domain/time';
 import type { LocalDate, MealPlan, Recipe } from '@/domain/types';
@@ -25,6 +25,7 @@ import { useTaskSheet } from './TaskSheet';
 import { colors, fonts, space } from './theme';
 
 const MEALS = ['mic dejun', 'prânz', 'cină', 'gustare'];
+const LUNCH_MEAL = 'prânz';
 
 /* ---------- Copiere ---------- */
 
@@ -176,6 +177,7 @@ export function MealSheet({ meal: m, onClose }: { meal: MealPlan; onClose: () =>
     <BottomSheet title={m.title || "Masă"} onClose={onClose}>
       <T v="label">{weekdayName(m.date)}, {longDate(m.date)} · {m.meal}{r && recipeMinutes(r) ? ` · ${recipeMinutes(r)} min` : ''}</T>
       {source ? <T v="label" style={{ marginTop: 4, color: colors.sage }}>Din cina de {weekdayName(source.date).toLowerCase()} — nu adaugă ingrediente.</T> : null}
+      {m.meal === LUNCH_MEAL && r ? <T v="label" style={{ marginTop: 4, fontSize: 12 }}>{healthTags(r).includes('healthy_fats') ? 'Conține grăsimi sănătoase — potrivit pentru vitamina D de la prânz.' : 'Pentru vitamina D de la prânz, adaugă ceva cu grăsimi sănătoase (ulei de măsline, avocado, nuci).'}</T> : null}
       {pair ? <T v="label" style={{ marginTop: 4 }}>Devine prânzul de {weekdayName(pair.date).toLowerCase()} ({portions(pair.servings)}).</T> : null}
       {!m.leftoverOf ? (
         <Field label="Porții" hint={r ? 'Ingredientele și lista se recalculează.' : undefined}>
@@ -211,7 +213,7 @@ export function WhatToCook({ date }: { date: LocalDate }) {
   const [seed, setSeed] = useState(0);
   const [seen, setSeen] = useState<string[]>([]);
   const list = useMemo(() => suggest(recipes, meals, {
-    date, maxMinutes: max, available: have.split(',').map((x) => x.trim()).filter(Boolean), inventory: k.inventoryEnabled ? inventory : [], exclude: seen, seed,
+    date, avoid: [...k.exclusions, ...(k.allergies ?? [])], maxMinutes: max, available: have.split(',').map((x) => x.trim()).filter(Boolean), inventory: k.inventoryEnabled ? inventory : [], exclude: seen, seed,
   }, 3), [recipes, meals, date, max, have, inventory, k.inventoryEnabled, seen, seed]);
   if (!recipes.length) return null;
   // prima seară liberă începând de azi (nu pune două cine în aceeași zi)

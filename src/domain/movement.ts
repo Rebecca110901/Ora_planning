@@ -12,8 +12,9 @@
 import { newId } from '@/data/ids';
 import type { Op, Store } from '@/data/store';
 import { draftToFields } from './tasks';
-import { addDays, weekday } from './time';
-import type { ExerciseLog, ExerciseTemplate, ID, Instant, LocalDate, LocalTime, MovementType, PlanEntry, PlanOverride, SetLog, Task, WellnessSettings, Workout, WorkoutRoutine } from './types';
+import { addDays, toLocalDate, weekday } from './time';
+import { phaseFor, planFor } from './wellnessDaily';
+import type { Intensity, ExerciseLog, ExerciseTemplate, ID, Instant, LocalDate, LocalTime, MovementType, PlanEntry, PlanOverride, SetLog, Task, WellnessSettings, Workout, WorkoutRoutine } from './types';
 
 export const TYPE_LABEL: Record<MovementType, string> = {
   strength: 'Strength training', pilates: 'Pilates', cardio: 'Cardio', stretching: 'Stretching', yoga: 'Yoga',
@@ -62,7 +63,7 @@ export async function saveWellnessSettings(store: Store, changes: Partial<Omit<W
 
 /* ---------- Rutine ---------- */
 
-export type RoutineDraft = Pick<WorkoutRoutine, 'name' | 'type' | 'estMinutes' | 'exercises' | 'notes'>;
+export type RoutineDraft = Pick<WorkoutRoutine, 'name' | 'type' | 'estMinutes' | 'exercises' | 'notes'> & { intensity?: WorkoutRoutine['intensity'] };
 
 export function validateRoutine(r: RoutineDraft) {
   if (!r.name.trim()) return 'Dă un nume rutinei.';
@@ -105,7 +106,8 @@ export interface PlannedItem { key: string; date: LocalDate; routine: WorkoutRou
 export function plannedOn(d: MovementData, date: LocalDate): PlannedItem[] {
   const out: PlannedItem[] = [];
   const ovs = d.overrides.filter((o) => o.date === date);
-  for (const e of d.settings?.plan ?? []) {
+  const plan = planFor(d.settings, date);
+  for (const e of plan) {
     if (e.weekday !== weekday(date)) continue;
     if (ovs.some((o) => o.type === 'skip' && o.entryId === e.id)) continue;
     const r = d.routines.find((x) => x.id === e.routineId && !x.archived);
@@ -114,7 +116,7 @@ export function plannedOn(d: MovementData, date: LocalDate): PlannedItem[] {
   for (const o of ovs.filter((x) => x.type === 'add')) {
     const r = d.routines.find((x) => x.id === o.routineId);
     if (!r) continue;
-    const entry = (d.settings?.plan ?? []).find((e) => e.id === o.entryId);
+    const entry = plan.find((e) => e.id === o.entryId);
     out.push({ key: `${date}:o-${o.id}`, date, routine: r, entryId: o.entryId ?? null, time: o.time ?? null, showInPlanner: entry?.showInPlanner ?? false, movedFrom: o.movedFrom, overrideId: o.id });
   }
   return out.sort((a, b) => (a.time ?? '99').localeCompare(b.time ?? '99'));
@@ -136,7 +138,18 @@ export function dayKind(d: MovementData, date: LocalDate, today: LocalDate): Day
   return date > today ? 'future-rest' : 'rest';
 }
 
-export async function setPlan(store: Store, plan: PlanEntry[]) {
+/** Salvează planul săptămânal; dacă există etape (decembrie / ianuarie), modifică etapa indicată sau pe cea de azi. */
+export async function setPlan(store: Store, plan: PlanEntry[], phaseId?: ID | null) {
+  const st = await ensureWellnessSettings(store);
+  if (st.planPhases?.length) {
+    const tz = store.all('profile')[0]?.timezone ?? 'Europe/Bucharest';
+    const cur = phaseId ? st.planPhases.find((p) => p.id === phaseId) : phaseFor(st, toLocalDate(new Date(), tz));
+    if (cur) {
+      const phases = st.planPhases.map((p) => (p.id === cur.id ? { ...p, plan } : p));
+      await saveWellnessSettings(store, { planPhases: phases, ...(phaseFor(st, toLocalDate(new Date(), tz))?.id === cur.id ? { plan } : {}) }, `Plan „${cur.label}” actualizat`);
+      return;
+    }
+  }
   await saveWellnessSettings(store, { plan }, 'Training Plan actualizat');
 }
 
@@ -264,7 +277,7 @@ export async function startWorkout(store: Store, d: MovementData, opts: { date: 
   const r = opts.routine ?? null;
   const rec: Workout = {
     ...store.base('manual'), kind: 'workout', type: r?.type ?? 'strength', name: r?.name ?? 'Antrenament liber', date: opts.date,
-    routineId: r?.id ?? null, planKey: opts.planKey ?? null, status: 'active', startedAt: now, endedAt: null, pausedAt: null, pausedMs: 0,
+    routineId: r?.id ?? null, planKey: opts.planKey ?? null, intensity: r?.intensity ?? null, status: 'active', startedAt: now, endedAt: null, pausedAt: null, pausedMs: 0,
     exercises: (r?.exercises ?? []).map((e) => prefill(d, e)), restUntil: null, notes: null,
   };
   await store.commit({ actor: 'user', kind: 'movement.workout', description: `Antrenament început: ${rec.name}`, ops: [{ type: 'put', collection: 'workouts', record: rec }] });
@@ -347,14 +360,18 @@ export function setWorkoutNotes(store: Store, w: Workout, notes: string) {
 }
 
 export function deleteWorkout(store: Store, w: Workout) {
-  return store.commit({ actor: 'user', kind: 'movement.workout', description: `Șters din istoric: ${w.name}`, ops: [{ type: 'delete', collection: 'workouts', id: w.id }] });
+  const ops: Op[] = [{ type: 'delete', collection: 'workouts', id: w.id }];
+  const mirror = w.planKey ? store.all('tasks').find((t) => !t.deletedAt && t.workoutKey === w.planKey && t.status === 'done') : null;
+  if (mirror) ops.push({ type: 'patch', collection: 'tasks', id: mirror.id, changes: { status: 'planned' } });
+  return store.commit({ actor: 'user', kind: 'movement.workout', description: `Șters din istoric: ${w.name}`, ops });
 }
 
 /* ---------- Activitate rapidă ---------- */
 
-export async function logActivity(store: Store, input: { type: MovementType; date: LocalDate; minutes?: number | null; notes?: string | null }) {
+export async function logActivity(store: Store, input: { type: MovementType; date: LocalDate; minutes?: number | null; notes?: string | null; intensity?: Intensity | null; planKey?: string | null; name?: string | null; fromTask?: boolean }) {
   if (input.minutes != null && (!Number.isInteger(input.minutes) || input.minutes < 1 || input.minutes > 24 * 60)) throw new Error('Durata e între 1 și 1440 de minute.');
-  const rec: Workout = { ...store.base('manual'), kind: 'activity', type: input.type, name: TYPE_LABEL[input.type], date: input.date, status: 'done', minutes: input.minutes ?? null, exercises: [], notes: input.notes ?? null, startedAt: null, endedAt: null };
+  if (input.planKey && store.all('workouts').some((w) => !w.deletedAt && w.status === 'done' && w.planKey === input.planKey)) return null; // fără dubluri
+  const rec: Workout = { ...store.base('manual'), kind: 'activity', type: input.type, name: input.name ?? TYPE_LABEL[input.type], date: input.date, status: 'done', minutes: input.minutes ?? null, intensity: input.intensity ?? null, planKey: input.planKey ?? null, fromTask: input.fromTask ?? false, exercises: [], notes: input.notes ?? null, startedAt: null, endedAt: null };
   await store.commit({ actor: 'user', kind: 'movement.activity', description: `${TYPE_LABEL[input.type]}${input.minutes ? ` · ${input.minutes} min` : ''}`, ops: [{ type: 'put', collection: 'workouts', record: rec }] });
   return rec;
 }
