@@ -102,8 +102,11 @@ export function RecipeImportSheet({ onClose }: { onClose: () => void }) {
 
 /* ---------- Alege o rețetă (pentru înlocuire / plan) ---------- */
 
-export function RecipePicker({ value, onChange, recipes, meal }: { value: string | null; onChange: (id: string | null) => void; recipes: Recipe[]; meal?: string }) {
-  const [q, setQ] = useState('');
+export function RecipePicker({ value, onChange, recipes, meal, freeText }: { value: string | null; onChange: (id: string | null) => void; recipes: Recipe[]; meal?: string; freeText?: { value: string; onChange: (s: string) => void } }) {
+  // Cu `freeText`, același câmp caută în Cookbook și ține numele mesei fără rețetă — nu mai scrii de două ori.
+  const [ownQ, setOwnQ] = useState('');
+  const q = freeText ? freeText.value : ownQ;
+  const setQ = freeText ? freeText.onChange : setOwnQ;
   const [cat, setCat] = useState<string | null>(null);
   // La mic dejun / gustare arătăm întâi rețetele etichetate așa; la prânz și cină le trimitem la final.
   const light = meal && isLightMealTag(meal) ? meal : null;
@@ -116,7 +119,8 @@ export function RecipePicker({ value, onChange, recipes, meal }: { value: string
   const cats = CATEGORIES.filter((c) => recipes.some((r) => r.category === c));
   return (
     <View>
-      {recipes.length > 6 ? <Input value={q} onChangeText={setQ} placeholder="Caută în Cookbook" accessibilityLabel="Caută rețeta" /> : null}
+      {freeText || recipes.length > 6 ? <Input value={q} onChangeText={setQ} placeholder={freeText ? 'Caută în Cookbook sau scrie ce mănânci' : 'Caută în Cookbook'} maxLength={freeText ? 80 : undefined} accessibilityLabel={freeText ? 'Rețeta sau masa' : 'Caută rețeta'} /> : null}
+      {freeText && !value && f ? <T v="label" style={{ fontSize: 12, marginTop: 4 }}>{list.length ? `Alege din listă sau lasă așa — se adaugă ca „${q.trim()}”.` : `Nu e în Cookbook — se adaugă ca „${q.trim()}”.`}</T> : null}
       {hasLight || cats.length > 1 ? <View style={{ marginTop: space.sm }}><Chips>{hasLight ? <Chip small label={`Pentru ${light}`} selected={onlyMeal} onPress={() => setOnlyMeal(!onlyMeal)} /> : null}{(onlyMeal && hasLight ? [] : cats).map((c) => <Chip key={c} small label={CATEGORY_LABEL[c]} selected={cat === c} onPress={() => setCat(cat === c ? null : c)} />)}</Chips></View> : null}
       <View style={{ marginTop: space.xs }}>
         {list.slice(0, 12).map((r) => (
