@@ -113,7 +113,7 @@ describe('timeline proporțional', () => {
   });
 
   it('suprapunerile primesc benzi separate', async () => {
-    await createTask(store, draft({ title: 'A', startTime: '10:00', durationMinutes: 90 }), TZ);
+    await createTask(store, draft({ title: 'A', startTime: '10:00', durationMinutes: 80 }), TZ); // sub 90 min: nu e „container”
     await createTask(store, draft({ title: 'B', startTime: '10:30', durationMinutes: 30 }), TZ);
     await createTask(store, draft({ title: 'C', startTime: '11:00', durationMinutes: 30 }), TZ);
     const L = layoutDay(store.all('tasks'), '2026-12-01', TZ, { pxPerMinute: 1, dayStart: '07:00', dayEnd: '23:00' });
@@ -147,5 +147,19 @@ describe('primul interval liber', () => {
     expect(firstFreeSlot(tasks, '2026-12-01', TZ, 17 * 60, w, past)).toBeNull();
     // azi: pornește de la ora curentă, rotunjită la 5 minute
     expect(firstFreeSlot(tasks, '2026-12-01', TZ, 30, w, new Date('2026-12-01T10:02:00Z'))).toBe('12:05');
+  });
+});
+
+describe('activitățile scurte stau deasupra celor lungi', () => {
+  it('vitamina D în timpul programului: programul pe toată lățimea, vitamina peste el', async () => {
+    const { layoutDay } = await import('./timeline');
+    const mk = (id: string, s: string, e: string) => ({ id, title: id, start: `2026-12-14T${s}:00Z`, end: `2026-12-14T${e}:00Z`, status: 'planned', deletedAt: null } as never);
+    const L = layoutDay([mk('Program', '06:30', '15:30'), mk('Vitamina D', '11:00', '11:05'), mk('Fier', '14:00', '14:05'), mk('Ședință', '15:00', '16:00')], '2026-12-14', 'Europe/Bucharest', { pxPerMinute: 1, dayStart: '06:00', dayEnd: '24:00' });
+    const b = Object.fromEntries(L.blocks.map((x) => [x.task.id, x]));
+    expect(b['Vitamina D'].overlay).toBe(true);
+    expect(b['Fier'].overlay).toBe(true);
+    expect(b['Vitamina D'].left).toBeGreaterThan(b['Program'].left);
+    expect(b['Ședință'].overlay).toBeFalsy(); // nu e cuprinsă → coloană alături, conflictul rămâne vizibil
+    expect(b['Program'].width).toBe(0.5);
   });
 });

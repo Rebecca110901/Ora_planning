@@ -2,7 +2,9 @@
  * Așezarea proporțională a unei zile (spec cap. 4):
  *  - înălțimea = durata × scară (30/60/120 min → 1:2:4), fără deformări;
  *  - golurile păstrează scara;
- *  - activitățile suprapuse primesc coloane (benzi), conflictul rămâne vizibil.
+ *  - activitățile suprapuse primesc coloane (benzi), conflictul rămâne vizibil;
+ *  - o activitate scurtă cuprinsă într-una lungă (≥ 90 min și de cel puțin 2× mai lungă) se desenează
+ *    deasupra ei, nu lângă: activitatea lungă rămâne pe toată lățimea, cea scurtă se vede clar peste.
  */
 import { dayRange, localToInstant } from './time';
 import type { LocalDate, Task } from './types';
@@ -15,6 +17,11 @@ export interface PlacedBlock {
   lanes: number;
   startMs: number;
   endMs: number;
+  /** poziția orizontală, ca fracție din lățime (0–1) */
+  left: number;
+  width: number;
+  /** activitate scurtă așezată PESTE una lungă care o cuprinde (ex. vitamina D în timpul programului) */
+  overlay?: boolean;
 }
 
 export interface DayLayout {
@@ -56,27 +63,61 @@ export function layoutDay(
   we = Math.min(dayEnd, Math.ceil((we - dayStart) / H) * H + dayStart);
   const px = (ms: number) => (ms / 60000) * opts.pxPerMinute;
 
+  // Activitățile scurte cuprinse într-una lungă stau deasupra ei (nu îi împart lățimea).
+  type It = (typeof items)[number];
+  const dur = (x: It) => x.e - x.s;
+  const containerOf = new Map<It, It>();
+  for (const it of items) {
+    let best: It | null = null;
+    for (const c of items) {
+      if (c === it || c.s > it.s || c.e < it.e || dur(c) < 90 * 60000 || dur(c) < 2 * dur(it)) continue;
+      if (!best || dur(c) < dur(best)) best = c;
+    }
+    if (best) containerOf.set(it, best);
+  }
+  // un container nu poate fi el însuși așezat peste altul (lanțurile se aplatizează)
+  for (const [it, c] of containerOf) { let top = c; while (containerOf.has(top)) top = containerOf.get(top)!; containerOf.set(it, top); }
+  const base = items.filter((x) => !containerOf.has(x));
+  const over = items.filter((x) => containerOf.has(x));
+
   // Benzi: grupuri de activități care se suprapun tranzitiv.
   const blocks: PlacedBlock[] = [];
-  let group: { item: (typeof items)[number]; lane: number }[] = [];
-  let groupEnd = -Infinity;
-  const flush = () => {
-    const lanes = Math.max(1, ...group.map((g) => g.lane + 1));
-    for (const g of group) {
-      blocks.push({ task: g.item.t, top: px(g.item.s - ws), height: px(g.item.e - g.item.s), lane: g.lane, lanes, startMs: g.item.s, endMs: g.item.e });
+  const lanesFor = (list: It[], emit: (g: { item: It; lane: number }, lanes: number) => void) => {
+    let group: { item: It; lane: number }[] = [];
+    let groupEnd = -Infinity;
+    const flush = () => {
+      const lanes = Math.max(1, ...group.map((g) => g.lane + 1));
+      for (const g of group) emit(g, lanes);
+      group = [];
+    };
+    for (const it of list) {
+      if (it.s >= groupEnd && group.length) flush();
+      const laneEnds: number[] = [];
+      for (const g of group) laneEnds[g.lane] = Math.max(laneEnds[g.lane] ?? -Infinity, g.item.e);
+      let lane = laneEnds.findIndex((end) => end <= it.s);
+      if (lane === -1) lane = laneEnds.length;
+      group.push({ item: it, lane });
+      groupEnd = Math.max(groupEnd, it.e);
     }
-    group = [];
+    if (group.length) flush();
   };
-  for (const it of items) {
-    if (it.s >= groupEnd && group.length) flush();
-    const laneEnds: number[] = [];
-    for (const g of group) laneEnds[g.lane] = Math.max(laneEnds[g.lane] ?? -Infinity, g.item.e);
-    let lane = laneEnds.findIndex((end) => end <= it.s);
-    if (lane === -1) lane = laneEnds.length;
-    group.push({ item: it, lane });
-    groupEnd = Math.max(groupEnd, it.e);
+  const placed = new Map<It, PlacedBlock>();
+  lanesFor(base, (g, lanes) => {
+    const b: PlacedBlock = { task: g.item.t, top: px(g.item.s - ws), height: px(g.item.e - g.item.s), lane: g.lane, lanes, startMs: g.item.s, endMs: g.item.e, left: g.lane / lanes, width: 1 / lanes };
+    placed.set(g.item, b);
+    blocks.push(b);
+  });
+  // Peste container: retrase puțin de la marginea stângă, ca linia și titlul activității lungi să rămână vizibile.
+  const byContainer = new Map<It, It[]>();
+  for (const it of over) { const c = containerOf.get(it)!; byContainer.set(c, [...(byContainer.get(c) ?? []), it]); }
+  for (const [c, list] of byContainer) {
+    const cb = placed.get(c)!;
+    const inset = cb.width * 0.1;
+    const areaLeft = cb.left + inset, areaWidth = cb.width - inset - cb.width * 0.02;
+    lanesFor(list, (g, lanes) => {
+      blocks.push({ task: g.item.t, top: px(g.item.s - ws), height: px(g.item.e - g.item.s), lane: g.lane, lanes, startMs: g.item.s, endMs: g.item.e, left: areaLeft + (g.lane / lanes) * areaWidth, width: areaWidth / lanes, overlay: true });
+    });
   }
-  if (group.length) flush();
 
   const hours: DayLayout['hours'] = [];
   const fmt = new Intl.DateTimeFormat('ro-RO', { timeZone: tz, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });

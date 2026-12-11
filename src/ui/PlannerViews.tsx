@@ -97,7 +97,7 @@ export function WeekView({ days, today, tasks, categories, tz, dayStart, dayEnd,
                 ))}
                 {L.blocks.map((b) => {
                   const c = categories.find((x) => x.id === b.task.categoryId);
-                  const w = (COL_W - 6) / b.lanes;
+                  const w = COL_W - 6;
                   return (
                     <Pressable
                       key={b.task.id}
@@ -106,7 +106,7 @@ export function WeekView({ days, today, tasks, categories, tz, dayStart, dayEnd,
                       accessibilityLabel={`${b.task.title}, ${hhmm(b.task.start!, tz)}, ${formatDuration(Math.round((b.endMs - b.startMs) / 60000))}`}
                       hitSlop={{ top: Math.max(0, (44 - b.height) / 2), bottom: Math.max(0, (44 - b.height) / 2) }}
                       style={[styles.wBlock, {
-                        top: b.top, height: Math.max(b.height - 2, 2), left: 3 + b.lane * w, width: w - 2,
+                        top: b.top, height: Math.max(b.height - 2, 2), left: 3 + b.left * w, width: b.width * w - 2, zIndex: b.overlay ? 2 : 1,
                         borderLeftColor: categoryColor(c?.color), borderColor: conflictIds.has(b.task.id) ? colors.warning : 'transparent',
                       }]}
                     >

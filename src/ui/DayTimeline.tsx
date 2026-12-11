@@ -16,6 +16,7 @@ import { categoryColor, colors, fonts, lining, radius, space } from './theme';
 export const PX_PER_MIN = 1.6;
 const TIME_COL = 58;
 const MIN_TOUCH = 44;
+const OVERLAY_MIN = 30;
 
 export function DayTimeline({ tasks, categories, date, tz, dayStart, dayEnd, now, onPressTask, onPressEmpty, pxPerMinute = PX_PER_MIN, onComplete, onPostpone, onMove, activeTaskId }: {
   tasks: Task[];
@@ -35,7 +36,11 @@ export function DayTimeline({ tasks, categories, date, tz, dayStart, dayEnd, now
 }) {
   const PPM = pxPerMinute;
   const L = layoutDay(tasks, date, tz, { pxPerMinute: PPM, dayStart, dayEnd });
-  const conflictIds = new Set(findConflicts(L.blocks.map((b) => b.task)).flatMap((c) => [c.a, c.b]));
+  // O activitate scurtă așezată peste una lungă (ex. suplimentul în timpul programului) nu e un conflict.
+  const conflictIds = new Set([
+    ...findConflicts(L.blocks.filter((b) => !b.overlay).map((b) => b.task)),
+    ...findConflicts(L.blocks.filter((b) => b.overlay).map((b) => b.task)),
+  ].flatMap((c) => [c.a, c.b]));
   const isToday = toLocalDate(now, tz) === date;
   const nowTop = isToday && now.getTime() >= L.windowStart && now.getTime() <= L.windowEnd ? ((now.getTime() - L.windowStart) / 60000) * PPM : null;
   const cat = (id?: string) => categories.find((c) => c.id === id);
@@ -66,9 +71,8 @@ export function DayTimeline({ tasks, categories, date, tz, dayStart, dayEnd, now
         const overdue = isOverdue(t, now);
         const conflict = conflictIds.has(t.id);
         const minutes = Math.round((b.endMs - b.startMs) / 60000);
-        const compact = b.height < 64;
-        const padV = Math.max(0, (MIN_TOUCH - b.height) / 2);
-        const widthPct = 100 / b.lanes;
+        const compact = (b.overlay ? Math.max(b.height, OVERLAY_MIN) : b.height) < 64;
+        const padV = Math.max(0, (MIN_TOUCH - (b.overlay ? Math.max(b.height, OVERLAY_MIN) : b.height)) / 2);
         const status = done ? 'finalizat' : overdue ? 'restant' : '';
         const canComplete = !!onComplete && t.kind === 'task';
         const canPostpone = !!onPostpone && t.kind === 'task' && !t.fixed && !done;
@@ -78,11 +82,13 @@ export function DayTimeline({ tasks, categories, date, tz, dayStart, dayEnd, now
             style={[
               styles.block,
               {
-                top: b.top,
-                height: Math.max(b.height - 2, 2),
-                left: `${(b.lane * widthPct).toFixed(3)}%` as `${number}%`,
-                width: `${widthPct.toFixed(3)}%` as `${number}%`,
+                // Peste o activitate lungă, una foarte scurtă (ex. 5 min) se desenează ca o etichetă lizibilă.
+                top: b.overlay && b.height < OVERLAY_MIN ? b.top - (OVERLAY_MIN - b.height) / 2 : b.top,
+                height: b.overlay ? Math.max(b.height - 2, OVERLAY_MIN) : Math.max(b.height - 2, 2),
+                left: `${(b.left * 100).toFixed(3)}%` as `${number}%`,
+                width: `${(b.width * 100).toFixed(3)}%` as `${number}%`,
               },
+              b.overlay && styles.overlay,
             ]}
           >
             <Swipe
@@ -110,7 +116,7 @@ export function DayTimeline({ tasks, categories, date, tz, dayStart, dayEnd, now
                 }}
                 style={({ pressed }) => [{ flex: 1, opacity: pressed ? 0.7 : 1 }]}
               >
-                <View style={[styles.inner, { backgroundColor: t.kind === 'event' ? '#F1EEE6' : '#F6F2EA', borderColor: conflict ? colors.warning : activeTaskId === t.id ? colors.primary : 'transparent' }]}>
+                <View style={[styles.inner, { backgroundColor: b.overlay ? colors.surfaceRaised : t.kind === 'event' ? '#F1EEE6' : '#F6F2EA', borderColor: conflict ? colors.warning : activeTaskId === t.id ? colors.primary : 'transparent' }]}>
                   <View style={[styles.catLine, { backgroundColor: color }]} />
                   <View style={{ flex: 1, justifyContent: compact ? 'center' : 'flex-start', paddingVertical: compact ? 0 : 6 }}>
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
@@ -163,6 +169,8 @@ const styles = StyleSheet.create({
   blocksArea: { position: 'absolute', left: TIME_COL, right: 0, top: 0, bottom: 0 },
   inner: { flex: 1, flexDirection: 'row', borderRadius: radius.sm, overflow: 'hidden', borderWidth: 1, paddingRight: space.sm, gap: space.sm },
   catLine: { width: 3 },
+  // activitate scurtă deasupra uneia lungi: ridicată ușor, cu o umbră fină, ca să se distingă
+  overlay: { zIndex: 2, elevation: 2, shadowColor: '#3B3A33', shadowOpacity: 0.12, shadowRadius: 4, shadowOffset: { width: 0, height: 1 } },
   title: { ...lining, fontFamily: fonts.serifItalic, fontSize: 19, lineHeight: 23, color: colors.ink, flexShrink: 1 },
   meta: { fontFamily: fonts.sans, fontSize: 12, lineHeight: 16, color: colors.muted, marginTop: 2 },
   metaInline: { fontFamily: fonts.sansMedium, fontSize: 11, color: colors.muted, letterSpacing: 0.5 },
