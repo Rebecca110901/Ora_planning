@@ -86,7 +86,7 @@ describe('Wellness în Planner, fără dubluri, cu bifări în ambele sensuri', 
     const day = tasks().filter((t) => t.wellnessKey!.includes('2026-12-11') && t.wellnessKey!.startsWith('dose|'));
     expect(day.map((t) => t.title).sort()).toEqual(['Fier · 2 capsule', 'Vitamina D · 1 capsulă']);
     expect(tasks().filter((t) => t.wellnessKey!.startsWith('dose|') && t.wellnessKey!.includes('2026-12-12'))).toHaveLength(1); // fără fier
-    expect(tasks().some((t) => t.wellnessKey === 'evening|2026-12-11')).toBe(true);
+    expect(tasks().some((t) => t.wellnessKey?.startsWith('evening|'))).toBe(false); // doar vitaminele, fără Evening Review
     // bifez în Wellness → activitatea din Planner se bifează
     const it = dosesOn(doseData((k) => store.all(k)), '2026-12-11').find((x) => x.supplement.name.startsWith('Zenyth'))!;
     await toggleTaken(store, it);

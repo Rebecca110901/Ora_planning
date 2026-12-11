@@ -21,7 +21,7 @@ interface Want { key: string; date: LocalDate; title: string; time: string | nul
 
 export function wellnessWanted(store: Store, today: LocalDate, days = 14): Map<string, Want> {
   const st = live(store.all('wellnessSettings'))[0];
-  const tl = { doses: true, evening: true, eveningTime: '22:00', ...(st?.timeline ?? {}) };
+  const tl = { doses: true, evening: false, eveningTime: '22:00', ...(st?.timeline ?? {}) }; // Evening Review nu mai apare în program (doar vitaminele)
   const d = doseData((k) => store.all(k));
   const want = new Map<string, Want>();
   for (let i = 0; i < days; i++) {
