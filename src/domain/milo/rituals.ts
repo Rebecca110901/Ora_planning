@@ -6,7 +6,7 @@ import type { Store } from '@/data/store';
 import { toLocalDate, toLocalTime } from '../time';
 import type { Conversation, Message, Ritual, UserProfile } from '../types';
 import { monthSpend, type ModelClient } from './agent';
-import { buildContext } from './tools';
+import { buildRoutedContext } from './tools';
 
 export type RitualKind = 'morning' | 'evening';
 
@@ -21,7 +21,7 @@ export function dueRitual(rituals: Ritual[], now: Date, tz: string): RitualKind 
 
 export function ritualKey(kind: RitualKind, now: Date, tz: string) {
   // versiunea textului: schimbată ca briefing-ul de azi să se regenereze după o modificare a formatului
-  return `${kind}:${toLocalDate(now, tz)}#2`;
+  return `${kind}:${toLocalDate(now, tz)}#3`;
 }
 
 export function findRitual(messages: Message[], key: string) {
@@ -30,9 +30,9 @@ export function findRitual(messages: Message[], key: string) {
 
 const PROMPTS: Record<RitualKind, string> = {
   morning:
-    'Scrie Morning Briefing-ul de azi: 1–2 propoziții scurte, maximum 30 de cuvinte, ca text simplu (fără liste, fără titluri). NU enumera activitățile și NU scrie ore. Spune doar esențialul: cum arată ziua în ansamblu (lejeră, plină, echilibrată) și, dacă există, un singur lucru important de reținut (un termen, o suprapunere). Folosește doar programul și memoria din context; nu inventa nimic. Poți începe cu „Neața!”.',
+    'Scrie Morning Briefing-ul de azi: 1–2 propoziții scurte, maximum 30 de cuvinte, ca text simplu (fără liste, fără titluri). NU enumera activitățile și NU scrie ore. Spune doar esențialul: cum arată ziua în ansamblu (lejeră, plină, echilibrată) și, dacă există, un singur lucru important de reținut (un termen, o suprapunere). Folosește doar PROGRAM AZI din context (nu alte zile) și memoria; nu inventa nimic. Elementele Wellness (suplimente, Evening Review) puse peste program nu sunt suprapuneri. Poți începe cu „Neața!”.',
   evening:
-    'Scrie Evening Review-ul de azi: 1–2 propoziții scurte, maximum 35 de cuvinte, ca text simplu (fără liste, fără titluri, fără ore). NU enumera activitățile. Spune doar esențialul: cum a fost ziua în ansamblu și, dacă a rămas ceva important nefinalizat, o singură sugestie blândă pentru mâine (doar propui, nu muți nimic). Fără vinovăție; statusul necunoscut nu înseamnă eșec. Skin Ritual doar în câteva cuvinte, dacă e cazul. Folosește doar datele din context.',
+    'Scrie Evening Review-ul de azi: 1–2 propoziții scurte, maximum 35 de cuvinte, ca text simplu (fără liste, fără titluri, fără ore). NU enumera activitățile. Spune doar esențialul: cum a fost ziua în ansamblu și, dacă a rămas ceva important nefinalizat, o singură sugestie blândă pentru mâine (doar propui, nu muți nimic). Fără vinovăție; statusul necunoscut nu înseamnă eșec. Skin Ritual doar în câteva cuvinte, dacă e cazul. Folosește doar datele din context; mâine e doar pentru sugestia blândă.',
 };
 
 export async function ritualConversation(store: Store): Promise<Conversation> {
@@ -55,7 +55,9 @@ export async function generateRitual(store: Store, profile: UserProfile, client:
   inFlight.add(key);
   try {
     const conv = await ritualConversation(store);
-    const res = await client.send({ model: 'haiku', context: buildContext(store, profile, now), messages: [{ role: 'user', content: PROMPTS[kind] }], tools: [] });
+    // Doar ziua de azi (seara: azi + mâine), ca briefing-ul să nu amestece activitățile altor zile.
+    const ctx = buildRoutedContext(store, profile, now, { days: kind === 'morning' ? 1 : 2, modules: ['projects', 'goals', 'habits', 'wellness', 'skin'], groups: [] });
+    const res = await client.send({ model: 'haiku', context: ctx.stable, contextVolatile: ctx.volatile, effort: 'low', messages: [{ role: 'user', content: PROMPTS[kind] }], tools: [] });
     const text = res.content.filter((b): b is { type: 'text'; text: string } => b.type === 'text').map((b) => b.text).join('\n').trim();
     if (!text) return null;
     const msg: Message = {

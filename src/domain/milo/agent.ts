@@ -7,6 +7,7 @@ import { newId } from '@/data/ids';
 import { addDays, toLocalDate, toLocalTime } from '../time';
 import type { ActionProposal, Conversation, ID, Message, UsageRecord, UserProfile } from '../types';
 import { applyCommits, dryStore } from './dryRun';
+import { ritualKey } from './rituals';
 import { escalated, extraModules, route as pickRoute, type Route } from './router';
 import { buildRoutedContext, runTool, toolsFor } from './tools';
 import { ESCALATE_TOOL, READ_TOOLS } from './toolNames';
@@ -164,7 +165,10 @@ export async function runTurn(opts: {
   const auto = sessionStart(all, now, profile.timezone);
   const from = [auto, conv?.historyFrom ?? null].filter((x): x is string => !!x).sort().pop() ?? null;
   const history = buildHistory(all.filter((m) => !from || m.createdAt >= from));
-  const note = history.length ? '' : sessionNote(all, from, now, profile.timezone);
+  const note0 = history.length ? '' : sessionNote(all, from, now, profile.timezone);
+  // Ce i-a spus Milo azi în briefing / Evening Review (ca să poată discuta despre el).
+  const ritualToday = store.all('messages').filter((m) => !m.deletedAt && !m.error && (m.ritualKey === ritualKey('morning', now, profile.timezone) || m.ritualKey === ritualKey('evening', now, profile.timezone))).map((m) => `${m.ritualKey!.startsWith('morning') ? 'Morning briefing' : 'Evening Review'} de azi (scris de tine): „${m.text}”`).join('\n');
+  const note = [note0, ritualToday].filter(Boolean).join('\n');
   const userMsg: Message = { ...store.base('manual'), conversationId, role: 'user', text, actionIds: [], links: [] };
   await store.commit({ actor: 'user', kind: 'chat.message', description: 'Mesaj către Milo', ops: [{ type: 'put', collection: 'messages', record: userMsg }] });
 
