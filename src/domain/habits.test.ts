@@ -153,3 +153,20 @@ describe('remindere', () => {
     expect(after.filter((i) => i.title === 'Skincare')).toHaveLength(0);
   });
 });
+
+describe('Reia de azi', () => {
+  it('încheie pauza curentă ieri și lasă celelalte pauze neatinse', async () => {
+    const { resumePauses } = await import('./habits');
+    const pauses = [
+      { from: '2026-11-01', to: '2026-11-05' },
+      { from: '2026-12-08', to: '2026-12-14', reason: 'concediu' },
+      { from: '2026-12-11', to: '2026-12-12' },
+      { from: '2026-12-20', to: '2026-12-24' },
+    ];
+    expect(resumePauses(pauses, '2026-12-11')).toEqual([
+      { from: '2026-11-01', to: '2026-11-05' },
+      { from: '2026-12-08', to: '2026-12-10', reason: 'concediu' },
+      { from: '2026-12-20', to: '2026-12-24' },
+    ]);
+  });
+});

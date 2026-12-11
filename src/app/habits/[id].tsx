@@ -9,7 +9,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { useCollection, useProfile, useStore } from '@/data/StoreProvider';
 import {
   addPause, addToHabit, clearLog, confirmSuccess, DAY_STATE_LABEL, dayState, deleteHabit, HABIT_TYPE_LABEL, habitStats, logFor, markMissed,
-  removePause, setHabitValue, toggleHabit, updateHabit,
+  isPaused, removePause, resumeFromToday, setHabitValue, toggleHabit, updateHabit,
 } from '@/domain/habits';
 import { addDays, toLocalDate, weekday } from '@/domain/time';
 import type { Habit, LocalDate } from '@/domain/types';
@@ -132,6 +132,8 @@ function Detail({ h }: { h: Habit }) {
               <Button label="Renunț" variant="ghost" onPress={() => setPausing(null)} />
             </View>
           </View>
+        ) : isPaused(h, today) ? (
+          <View style={{ alignSelf: 'flex-start' }}><Button label="Reia de azi" onPress={() => run(() => resumeFromToday(store, h, today), 'Reluat de azi. Zilele de pauză rămân în istoric.')} /></View>
         ) : (
           <View style={{ alignSelf: 'flex-start' }}><Button label="Pune pe pauză" variant="ghost" onPress={() => setPausing({ from: today, to: addDays(today, 6), reason: '' })} /></View>
         )}

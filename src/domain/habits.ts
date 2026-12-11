@@ -339,6 +339,21 @@ export async function addPause(store: Store, h: Habit, from: LocalDate, to: Loca
   return updateHabit(store, h, { pauses: [...h.pauses, { from, to, reason: reason?.trim() || undefined }] }, 'user', `Pauză: ${h.title} (${from} – ${to})`);
 }
 
+/** Pauzele care acoperă `today` (pentru butonul „Reia de azi”). */
+export function resumePauses(pauses: Habit['pauses'], today: LocalDate): Habit['pauses'] {
+  return pauses.flatMap((p) => {
+    if (today < p.from || today > p.to) return [p]; // pauze trecute sau viitoare rămân neatinse
+    if (p.from >= today) return []; // a început azi: nu rămâne nimic de păstrat
+    return [{ ...p, to: addDays(today, -1) }]; // zilele de pauză de până ieri rămân în istoric
+  });
+}
+
+/** Reia obiceiul de azi: pauza curentă se încheie ieri. */
+export async function resumeFromToday(store: Store, h: Habit, today: LocalDate) {
+  if (!isPaused(h, today)) throw new Error('Obiceiul nu e pe pauză azi.');
+  return updateHabit(store, h, { pauses: resumePauses(h.pauses, today) }, 'user', `Reluat de azi: ${h.title}`);
+}
+
 export async function removePause(store: Store, h: Habit, index: number) {
   return updateHabit(store, h, { pauses: h.pauses.filter((_, i) => i !== index) }, 'user', `Pauză ștearsă: ${h.title}`);
 }
