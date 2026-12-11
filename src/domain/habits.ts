@@ -8,6 +8,7 @@
  *  - finalizarea unei rutine actualizează obiceiurile legate o singură dată (fără dublare).
  */
 import { newId } from '@/data/ids';
+import { addWater, isHydrationHabit, setWaterTotal, waterOn } from './wellnessDaily';
 import type { Actor, Op, Store } from '@/data/store';
 import { materializeOps, occurrenceTask } from './recurrence';
 import { addDays, weekday } from './time';
@@ -284,6 +285,12 @@ function statusFor(h: Habit, value: number): HabitLog['status'] {
 /** Adaugă la valoarea zilei (cantitate/durată/limitare), ex. +250 ml. Corecțiile negative sunt permise, fără a coborî sub 0. */
 export async function addToHabit(store: Store, h: Habit, date: LocalDate, delta: number, actor: Actor = 'user') {
   if (!Number.isFinite(delta) || delta === 0) throw new Error('Valoare invalidă.');
+  if (isHydrationHabit(h) && (h.type === 'quantity' || h.type === 'duration')) {
+    // Hidratarea are o singură sursă: trackerul din Wellness.
+    if (delta > 0) await addWater(store, date, delta);
+    else await setWaterTotal(store, date, Math.max(0, waterOn(store.all('hydrationLogs'), date) + delta));
+    return store.history(1)[0];
+  }
   const cur = logFor(store.all('habitLogs'), h.id, date);
   const value = Math.max(0, (cur?.value ?? 0) + delta);
   return store.commit({ actor, kind: 'habit.log', description: `${h.title}: ${delta > 0 ? '+' : ''}${fmt(delta)}${h.unit ? ' ' + h.unit : ''}`, ops: logOps(store, h, date, { value, status: statusFor(h, value), sources: cur?.sources }, actor) });
@@ -292,6 +299,10 @@ export async function addToHabit(store: Store, h: Habit, date: LocalDate, delta:
 /** Setează exact valoarea zilei (corecție). */
 export async function setHabitValue(store: Store, h: Habit, date: LocalDate, value: number, actor: Actor = 'user') {
   if (!Number.isFinite(value) || value < 0) throw new Error('Valoarea nu poate fi negativă.');
+  if (isHydrationHabit(h) && (h.type === 'quantity' || h.type === 'duration')) {
+    await setWaterTotal(store, date, value);
+    return store.history(1)[0];
+  }
   const cur = logFor(store.all('habitLogs'), h.id, date);
   return store.commit({ actor, kind: 'habit.log', description: `${h.title}: ${fmt(value)}${h.unit ? ' ' + h.unit : ''}`, ops: logOps(store, h, date, { value, status: statusFor(h, value), sources: cur?.sources }, actor) });
 }

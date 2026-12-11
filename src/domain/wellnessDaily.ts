@@ -8,7 +8,7 @@ import type { Op, Store } from '@/data/store';
 import { ensureWellnessSettings, saveWellnessSettings } from './movement';
 import { addDays, weekday } from './time';
 import type {
-  CheckinKey, HydrationLog, Intensity, LocalDate, LocalTime, MovementType, PlanEntry, SleepLog, WellnessCheckin, WellnessSettings, Workout, WorkoutRoutine,
+  CheckinKey, Habit, HabitLog, HydrationLog, Intensity, LocalDate, LocalTime, MovementType, PlanEntry, SleepLog, WellnessCheckin, WellnessSettings, Workout, WorkoutRoutine,
 } from './types';
 
 const live = <T extends { deletedAt?: string | null }>(xs: T[]) => xs.filter((x) => !x.deletedAt);
@@ -41,14 +41,72 @@ export function waterOn(logs: HydrationLog[], date: LocalDate) {
 export async function addWater(store: Store, date: LocalDate, ml: number, now = new Date()) {
   if (!(ml > 0) || ml > 3000) throw new Error('Cantitatea e între 1 și 3000 ml.');
   const rec: HydrationLog = { ...store.base('manual'), date, ml: Math.round(ml), at: now.toISOString() };
-  await store.commit({ actor: 'user', kind: 'water.add', description: `Apă +${rec.ml} ml`, ops: [{ type: 'put', collection: 'hydrationLogs', record: rec }] });
+  const total = waterOn(store.all('hydrationLogs'), date) + rec.ml;
+  await store.commit({ actor: 'user', kind: 'water.add', description: `Apă +${rec.ml} ml`, ops: [{ type: 'put', collection: 'hydrationLogs', record: rec }, ...hydrationHabitOps(store, date, total)] });
 }
 
 /** Scoate ultima înregistrare a zilei (paharul atins din greșeală). */
 export async function undoWater(store: Store, date: LocalDate) {
-  const last = live(store.all('hydrationLogs')).filter((l) => l.date === date).sort((a, b) => b.at.localeCompare(a.at))[0];
+  const last = live(store.all('hydrationLogs')).filter((l) => l.date === date).sort((a, b) => b.at.localeCompare(a.at) || b.createdAt.localeCompare(a.createdAt))[0];
   if (!last) return;
-  await store.commit({ actor: 'user', kind: 'water.undo', description: `Apă −${last.ml} ml`, ops: [{ type: 'delete', collection: 'hydrationLogs', id: last.id, hard: true }] });
+  const total = waterOn(store.all('hydrationLogs'), date) - last.ml;
+  await store.commit({ actor: 'user', kind: 'water.undo', description: `Apă −${last.ml} ml`, ops: [{ type: 'delete', collection: 'hydrationLogs', id: last.id, hard: true }, ...hydrationHabitOps(store, date, total)] });
+}
+
+/* ---------- Obiceiul „Hidratare” legat de tracker ---------- */
+
+/** Obiceiul de hidratare: cel legat explicit sau, o dată, cel numit „Hidratare / Apă / Water”. */
+export function isHydrationHabit(h: Habit) {
+  if (h.deletedAt || h.archived) return false;
+  if (h.linkedTo === 'hydration') return true;
+  return h.linkedTo == null && /hidrat|\bap[aă]\b|water/i.test(h.title) && h.type !== 'limit' && h.type !== 'quit' && h.type !== 'routine';
+}
+
+/**
+ * Oglindește apa zilei în obiceiul de hidratare (aceeași commit): la cantitate, valoarea = ml, ținta =
+ * obiectivul zilei; la bifă, se bifează când obiectivul e atins. Trackerul de apă e singura sursă.
+ */
+export function hydrationHabitOps(store: Store, date: LocalDate, total: number): Op[] {
+  const st = live(store.all('wellnessSettings'))[0];
+  const goal = hydrationGoal(st, date);
+  const ops: Op[] = [];
+  for (const h of store.all('habits').filter(isHydrationHabit)) {
+    const quantity = h.type === 'quantity' || h.type === 'duration';
+    const changes: Partial<Habit> = {};
+    if (h.linkedTo !== 'hydration') changes.linkedTo = 'hydration';
+    if (quantity && (h.target !== goal || h.unit !== 'ml')) { changes.target = goal; changes.unit = 'ml'; }
+    if (Object.keys(changes).length) ops.push({ type: 'patch', collection: 'habits', id: h.id, changes });
+    const log = live(store.all('habitLogs')).find((l) => l.habitId === h.id && l.date === date);
+    const value = quantity ? total : total >= goal ? 1 : 0;
+    const status: HabitLog['status'] = quantity ? (total >= goal ? 'done' : total > 0 ? 'partial' : 'missed') : 'done';
+    if (!quantity && value === 0) {
+      // bifa pusă de tracker se scoate dacă apa scade sub obiectiv; o bifă pusă de mână rămâne
+      if (log && log.sources?.includes('hydration')) ops.push({ type: 'delete', collection: 'habitLogs', id: log.id });
+      continue;
+    }
+    if (quantity && total === 0) { if (log) ops.push({ type: 'delete', collection: 'habitLogs', id: log.id }); continue; }
+    if (log) { if (log.value !== value || log.status !== status) ops.push({ type: 'patch', collection: 'habitLogs', id: log.id, changes: { value, status, sources: [...new Set([...(log.sources ?? []), 'hydration'])] } }); }
+    else ops.push({ type: 'put', collection: 'habitLogs', record: { ...store.base('system'), habitId: h.id, date, value, status, sources: ['hydration'] } as HabitLog });
+  }
+  return ops;
+}
+
+/** Aliniază obiceiul cu trackerul (la pornire / după schimbarea obiectivului). */
+export async function syncHydrationHabit(store: Store, date: LocalDate) {
+  if (!store.all('habits').some(isHydrationHabit)) return;
+  const ops = hydrationHabitOps(store, date, waterOn(store.all('hydrationLogs'), date));
+  if (ops.length) await store.commit({ actor: 'system', kind: 'water.habit', description: 'Hidratare: obiceiul aliniat cu trackerul', ops });
+}
+
+/** Din obicei: +250 ml sau o valoare exactă se înregistrează în tracker (nu separat). */
+export async function setWaterTotal(store: Store, date: LocalDate, target: number) {
+  const logs = live(store.all('hydrationLogs')).filter((l) => l.date === date).sort((a, b) => b.at.localeCompare(a.at) || b.createdAt.localeCompare(a.createdAt));
+  let total = logs.reduce((s, l) => s + l.ml, 0);
+  const ops: Op[] = [];
+  for (const l of logs) { if (total <= target) break; ops.push({ type: 'delete', collection: 'hydrationLogs', id: l.id, hard: true }); total -= l.ml; }
+  if (target > total) ops.push({ type: 'put', collection: 'hydrationLogs', record: { ...store.base('manual'), date, ml: Math.round(target - total), at: new Date().toISOString() } as HydrationLog });
+  if (!ops.length) return;
+  await store.commit({ actor: 'user', kind: 'water.set', description: `Apă: ${target} ml`, ops: [...ops, ...hydrationHabitOps(store, date, target)] });
 }
 
 /** Paharul i (0-based) e plin? — umplere vizuală din cantitatea totală. */

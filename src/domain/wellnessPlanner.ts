@@ -13,7 +13,7 @@ import { logActivity, movementData, plannedOn } from './movement';
 import { draftToFields } from './tasks';
 import { addDays } from './time';
 import type { LocalDate, Task } from './types';
-import { defaultIntensity } from './wellnessDaily';
+import { defaultIntensity, syncHydrationHabit } from './wellnessDaily';
 
 const live = <T extends { deletedAt?: string | null }>(xs: T[]) => xs.filter((x) => !x.deletedAt);
 
@@ -106,4 +106,5 @@ export async function syncWellnessPlanner(store: Store, today: LocalDate, tz: st
   const ops = wellnessPlannerOps(store, today, tz);
   if (ops.length) await store.commit({ actor: 'system', kind: 'wellness.planner', description: 'Wellness în Planner', ops });
   await reconcileChecks(store, today);
+  await syncHydrationHabit(store, today);
 }

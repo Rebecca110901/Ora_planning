@@ -119,3 +119,24 @@ describe('Wellness în Planner, fără dubluri, cu bifări în ambele sensuri', 
     expect(store.all('workouts').filter((w) => !w.deletedAt && w.planKey === t.workoutKey)).toHaveLength(1);
   });
 });
+
+describe('obiceiul „Hidratare” legat de tracker', () => {
+  it('o singură sursă: apa din Wellness apare în obicei, +250 din obicei ajunge în tracker', async () => {
+    const { createHabit, addToHabit } = await import('./habits');
+    await createHabit(store, { title: 'Hidratare', type: 'quantity', color: 'blue', icon: 'droplet', target: 2000, unit: 'ml', quickAdd: 250, frequency: { kind: 'daily' } } as never, '2026-12-11');
+    const h = () => store.all('habits').find((x) => x.title === 'Hidratare')!;
+    const log = () => store.all('habitLogs').find((l) => !l.deletedAt && l.habitId === h().id && l.date === '2026-12-11');
+    await addWater(store, '2026-12-11', 250);
+    expect(h().linkedTo).toBe('hydration');
+    expect(log()).toMatchObject({ value: 250, status: 'partial' });
+    await addToHabit(store, h(), '2026-12-11', 250);
+    expect(waterOn(store.all('hydrationLogs'), '2026-12-11')).toBe(500);
+    expect(log()!.value).toBe(500);
+    await saveWellnessSettings(store, { hydration: { goalMl: 2000, glassMl: 250, ramp: rampFrom('2026-12-11'), reminders: [] } });
+    await addWater(store, '2026-12-11', 500);
+    expect(h().target).toBe(1000); // ținta obiceiului = obiectivul progresiv al zilei
+    expect(log()).toMatchObject({ value: 1000, status: 'done' });
+    await undoWater(store, '2026-12-11');
+    expect(log()).toMatchObject({ value: 500, status: 'partial' });
+  });
+});

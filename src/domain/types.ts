@@ -497,6 +497,8 @@ export interface Habit extends BaseEntity {
   /** De când se urmărește (zilele de dinainte nu intră în statistici). */
   startDate?: LocalDate;
   order?: number;
+  /** Legat de o sursă din Wellness: valoarea vine din trackerul de hidratare (o singură sursă, fără dubluri). */
+  linkedTo?: 'hydration' | null;
 }
 
 export interface HabitLog extends BaseEntity {
