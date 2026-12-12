@@ -11,6 +11,7 @@ import { getAccessCode } from '@/data/secret';
 import { useCollection, useProfile, useStore } from '@/data/StoreProvider';
 import { budgetStatus, fmtMoney, monthOf, parseAmount } from '@/domain/finance';
 import { readReceipt } from '@/domain/milo/receipt';
+import { addPurchasesToInventory, receiptInventoryItems } from '@/domain/inventory';
 import {
   activeLists, addItems, clearChecked, confirmReceipt, createList, deleteItem, deleteList, duplicateList, findDuplicateReceipt, fmtQty, hashString,
   listItems, listTotals, matchReceiptItems, parseQuickItems, SHOP_CATEGORIES, toggleItem, updateItem, updateList, type ReceiptProposal,
@@ -260,6 +261,7 @@ function ReceiptSheet({ list, items, today, onClose }: { list: ShoppingList; ite
   const [categoryId, setCategoryId] = useState(cats.find((c) => c.name === 'Alimente')?.id);
   const [matched, setMatched] = useState<{ itemId: string; name: string; priceMinor: number | null; on: boolean }[]>([]);
   const [proposal, setProposal] = useState<ReceiptProposal | null>(null);
+  const [toInventory, setToInventory] = useState(true);
 
   const photo = async (fromGallery = false) => {
     setNote(null);
@@ -291,6 +293,8 @@ function ReceiptSheet({ list, items, today, onClose }: { list: ShoppingList; ite
       imageUri: img, contentHash: img ? hashString(img) : undefined, merchant: merchant || 'Cumpărături', date, totalMinor: m, accountId, categoryId,
       listId: list.id, matched: matched.filter((x) => x.on).map((x) => ({ itemId: x.itemId, priceMinor: x.priceMinor })),
     }), `Bon înregistrat: o cheltuială de ${fmtMoney(m)} în Finance.`);
+    const food = proposal ? receiptInventoryItems(proposal.items) : [];
+    if (ok && toInventory && food.length) await run(() => addPurchasesToInventory(store, food.map((f) => ({ name: f.name, quantity: f.quantity, unit: f.unit })), date), `Bon înregistrat și ${food.length} produse în inventar.`);
     if (ok) onClose();
   };
 
@@ -323,6 +327,15 @@ function ReceiptSheet({ list, items, today, onClose }: { list: ShoppingList; ite
           ))}
         </Field>
       ) : proposal?.items.length ? <T v="label" style={{ marginTop: space.md, fontSize: 12 }}>{proposal.items.length} produse pe bon, niciunul din lista curentă.</T> : null}
+      {proposal && receiptInventoryItems(proposal.items).length ? (
+        <Pressable onPress={() => setToInventory(!toInventory)} style={[kitStyles.row, { marginTop: space.sm }]} accessibilityRole="checkbox" accessibilityState={{ checked: toInventory }}>
+          <View style={[styles.check, toInventory && styles.checkOn]}>{toInventory ? <Check size={14} color={colors.onPrimary} strokeWidth={2.4} /> : null}</View>
+          <View style={{ flex: 1 }}>
+            <T v="body">Adaugă și în inventar</T>
+            <T v="label" style={{ fontSize: 12 }} numberOfLines={2}>{receiptInventoryItems(proposal.items).map((f) => f.name).join(', ')}</T>
+          </View>
+        </Pressable>
+      ) : null}
       <T v="label" style={{ fontSize: 12, marginTop: space.md }}>Se înregistrează o singură cheltuială. Un bon deja confirmat nu poate fi adăugat a doua oară.</T>
     </BottomSheet>
   );

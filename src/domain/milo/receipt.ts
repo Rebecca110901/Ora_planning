@@ -15,8 +15,10 @@ async function conversation(store: Store): Promise<Conversation> {
   return store.all('conversations').find((x) => x.context === 'inbox')!;
 }
 
-export async function readReceipt(store: Store, profile: UserProfile, client: ModelClient, dataUrl: string, now = new Date()): Promise<ReceiptProposal> {
-  if (store.all('permissions')[0]?.aiAccess.finance === false) throw new MiloError('Milo nu are acces la finanțe. Introdu totalul manual.');
+export async function readReceipt(store: Store, profile: UserProfile, client: ModelClient, dataUrl: string, now = new Date(), purpose: 'finance' | 'inventory' = 'finance'): Promise<ReceiptProposal> {
+  const access = store.all('permissions')[0]?.aiAccess;
+  if (purpose === 'finance' && access?.finance === false) throw new MiloError('Milo nu are acces la finanțe. Introdu totalul manual.');
+  if (purpose === 'inventory' && access?.kitchen === false) throw new MiloError('Milo nu are acces la bucătărie. Adaugă produsele manual.');
   if (monthSpend(store.all('messages'), now, profile.timezone) >= profile.aiMonthlyBudgetUsd) throw new MiloError('Ai atins limita lunară pentru Milo. Introdu totalul manual.');
   const m = /^data:(image\/[a-z+]+);base64,(.+)$/.exec(dataUrl);
   if (!m) throw new MiloError('Imaginea nu e validă.');

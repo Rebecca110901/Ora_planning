@@ -468,6 +468,11 @@ export interface InventoryItem extends BaseEntity {
   unit?: string | null;
   confidence: 'confirmed' | 'unconfirmed';
   expiresOn?: LocalDate | null;
+  /** de câte ori a apărut pe un bon / în cumpărăturile confirmate („de obicei în casă” de la 2) */
+  purchases?: number;
+  lastBought?: LocalDate | null;
+  /** produs obișnuit care s-a terminat (rămâne în listă ca să-l poți repune pe Shopping) */
+  out?: boolean;
 }
 
 /* ---------- Obiceiuri & rutine ---------- */

@@ -11,7 +11,8 @@ import {
   ingredientStatus, kitchenProfile, portions, mealCost, recipeMinutes, removeInventoryItem, saveKitchenProfile, scaleIngredients,
   setInventoryItem, upsertInventory, weekMeals,
 } from '@/domain/kitchen';
-import { activeLists, fmtQty, toggleItem } from '@/domain/shopping';
+import { activeLists, addItems, defaultList, fmtQty, toggleItem } from '@/domain/shopping';
+import { isStaple } from '@/domain/inventory';
 import { addDays, toLocalDate } from '@/domain/time';
 import { buildGrocery, isMenuGroceryItem, removeWithPair, shoppingMeals } from '@/domain/menu';
 import { avoidHits, CATEGORIES, CATEGORY_LABEL, detectProtein, filterRecipes, HEALTH_TAG_LABEL, HEALTH_TAGS, type HealthTag, lastCooked, PROTEINS, toggleFavorite } from '@/domain/recipes';
@@ -21,6 +22,7 @@ import { Button, EditorialHeader, EmptyState, Screen, StatusNote, T } from '@/ui
 import { longDate, startOfWeek, weekdayName } from '@/ui/format';
 import { BackButton, Chip, Chips, Field, Input, kitStyles, ProgressBar, Stat, Stepper, Tabs } from '@/ui/kit';
 import { ImportSheet, PlanMealSheet, RecipeForm, useKitchenRun } from '@/ui/kitchenUi';
+import { ReceiptInventorySheet } from '@/ui/inventoryUi';
 import { MealSheet, MenuGrocerySheet, RecipeImportSheet, WhatToCook } from '@/ui/menuUi';
 import { colors, fonts, hairline, radius, space } from '@/ui/theme';
 
@@ -237,15 +239,34 @@ function Inventory({ onTab }: { onTab: (t: Tab) => void }) {
   const k = kitchenProfile(profile);
   const items = useCollection('inventory').filter((x) => !x.deletedAt).sort((a, b) => a.name.localeCompare(b.name));
   const [text, setText] = useState('');
+  const [receipt, setReceipt] = useState(false);
   const today = toLocalDate(new Date(), profile.timezone);
+  const receiptRow = (
+    <Pressable onPress={() => setReceipt(true)} style={[kitStyles.row, { minHeight: 56 }]} accessibilityRole="button">
+      <View style={{ flex: 1 }}>
+        <T v="body" style={{ fontFamily: fonts.sansMedium }}>Adaugă din bon</T>
+        <T v="label" style={{ fontSize: 12 }}>Fotografiezi bonul, alegi ce intră în inventar</T>
+      </View>
+      <ChevronRight size={18} color={colors.muted} strokeWidth={1.5} />
+    </Pressable>
+  );
+  const sheet = receipt ? <ReceiptInventorySheet onClose={() => setReceipt(false)} /> : null;
   if (!k.inventoryEnabled) {
     return (
       <View>
-        <StatusNote>Inventarul e opțional și simplu: se completează când confirmi cumpărăturile („Scoate cumpărate”) și scade doar când apeși „Am gătit”. Nu trebuie să scanezi nimic.</StatusNote>
+        <StatusNote>Inventarul e opțional și simplu: se completează din bonuri sau când confirmi cumpărăturile („Scoate cumpărate”) și scade doar când apeși „Am gătit”.</StatusNote>
+        {receiptRow}
         <View style={{ alignSelf: 'flex-start', marginTop: space.md }}><Button label="Activează inventarul" onPress={() => run(() => saveKitchenProfile(store, { inventoryEnabled: true }), 'Inventar activat.')} /></View>
+        {sheet}
       </View>
     );
   }
+  const present = items.filter((i) => !i.out);
+  const outStaples = items.filter((i) => i.out);
+  const toList = async (names: string[]) => {
+    const list = await defaultList(store);
+    return addItems(store, list.id, names.map((n) => ({ name: n })));
+  };
   const add = async () => {
     const parts = text.split(',').map((p) => p.trim()).filter(Boolean).map((p) => {
       const m = /^(\d+(?:[.,]\d+)?)\s*(kg|g|l|ml|buc)?\s+(.+)$/i.exec(p);
@@ -255,26 +276,44 @@ function Inventory({ onTab }: { onTab: (t: Tab) => void }) {
   };
   return (
     <View>
+      {receiptRow}
       <Input value={text} onChangeText={setText} placeholder="ex. 1 kg orez, 6 ouă, ulei" onSubmitEditing={add} accessibilityLabel="Adaugă în inventar" />
       <View style={{ alignSelf: 'flex-start', marginTop: space.sm }}><Button label="Adaugă" onPress={add} disabled={!text.trim()} /></View>
-      {!items.length ? <EmptyState title="Inventarul e gol." body="Se umple din cumpărăturile confirmate sau manual." /> : null}
-      {items.map((i) => {
+      {!items.length ? <EmptyState title="Inventarul e gol." body="Se umple din bonuri, din cumpărăturile confirmate sau manual." /> : null}
+      {outStaples.length ? (
+        <View style={{ marginTop: space.lg }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+            <T v="meta" style={{ flex: 1 }}>De obicei în casă · s-au terminat</T>
+            <Pressable onPress={() => run(() => toList(outStaples.map((i) => i.name)), 'Puse pe lista de cumpărături.')} accessibilityRole="button" style={{ minHeight: 36, justifyContent: 'center' }}><T v="label" style={{ color: colors.ink }}>Toate pe listă</T></Pressable>
+          </View>
+          {outStaples.map((i) => (
+            <View key={i.id} style={kitStyles.row}>
+              <T v="body" style={{ flex: 1, color: colors.muted }}>{i.name}</T>
+              <Pressable onPress={() => run(() => toList([i.name]), `${i.name} e pe listă.`)} accessibilityRole="button" accessibilityLabel={`Pune ${i.name} pe lista de cumpărături`} style={{ minHeight: 40, justifyContent: 'center', paddingHorizontal: 6 }}><T v="label" style={{ color: colors.ink }}>+ pe listă</T></Pressable>
+              <Pressable onPress={() => run(() => removeInventoryItem(store, i), 'Scos de tot.')} accessibilityRole="button" accessibilityLabel={`Scoate de tot ${i.name}`} style={kitStyles.iconBtn}><Trash2 size={15} color={colors.faint} strokeWidth={1.5} /></Pressable>
+            </View>
+          ))}
+        </View>
+      ) : null}
+      {present.length && outStaples.length ? <T v="meta" style={{ marginTop: space.lg }}>În casă</T> : null}
+      {present.map((i) => {
         const soon = i.expiresOn && i.expiresOn <= addDays(today, 3);
         return (
           <View key={i.id} style={kitStyles.row}>
             <View style={{ flex: 1 }}>
               <T v="body">{i.name}</T>
               <T v="label" style={{ fontSize: 12, color: soon ? colors.warning : colors.muted }}>
-                {[fmtQty(i) || 'cantitate necunoscută', i.confidence === 'unconfirmed' ? 'neconfirmat' : '', i.expiresOn ? `expiră ${longDate(i.expiresOn)}` : ''].filter(Boolean).join(' · ')}
+                {[fmtQty(i) || 'cantitate necunoscută', isStaple(i) ? 'de obicei în casă' : '', i.confidence === 'unconfirmed' ? 'neconfirmat' : '', i.expiresOn ? `expiră ${longDate(i.expiresOn)}` : ''].filter(Boolean).join(' · ')}
               </T>
             </View>
             {i.confidence === 'unconfirmed' ? (
               <Pressable onPress={() => run(() => setInventoryItem(store, i, {}), 'Confirmat.')} accessibilityRole="button" accessibilityLabel={`Confirm că am ${i.name}`} style={kitStyles.iconBtn}><Check size={17} color={colors.primary} strokeWidth={2} /></Pressable>
             ) : null}
-            <Pressable onPress={() => run(() => removeInventoryItem(store, i), 'Scos.')} accessibilityRole="button" accessibilityLabel={`Nu mai am ${i.name}`} style={kitStyles.iconBtn}><Trash2 size={15} color={colors.muted} strokeWidth={1.5} /></Pressable>
+            <Pressable onPress={() => run(() => (isStaple(i) ? setInventoryItem(store, i, { out: true, quantity: 0 }) : removeInventoryItem(store, i)), isStaple(i) ? 'Notat că s-a terminat — îl găsești sus, gata de pus pe listă.' : 'Scos.')} accessibilityRole="button" accessibilityLabel={`Nu mai am ${i.name}`} style={kitStyles.iconBtn}><Trash2 size={15} color={colors.muted} strokeWidth={1.5} /></Pressable>
           </View>
         );
       })}
+      {sheet}
       <View style={{ alignSelf: 'flex-start', marginTop: space.lg }}><Button label="Dezactivează inventarul" variant="ghost" onPress={() => { run(() => saveKitchenProfile(store, { inventoryEnabled: false }), 'Inventar dezactivat. Datele rămân.'); onTab('menu'); }} /></View>
     </View>
   );
