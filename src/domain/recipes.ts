@@ -5,7 +5,7 @@
  */
 import { newId } from '@/data/ids';
 import type { Op, Store } from '@/data/store';
-import { createRecipe, recipeMinutes, type RecipeDraft } from './kitchen';
+import { updateRecipe, createRecipe, recipeMinutes, type RecipeDraft } from './kitchen';
 import { addDays } from './time';
 import type { InventoryItem, LocalDate, MealPlan, Recipe, RecipeCategory } from './types';
 
@@ -141,7 +141,7 @@ export function filterRecipes(recipes: Recipe[], f: RecipeFilter) {
 
 /* ---------- Import JSON ---------- */
 
-export interface RecipeImportPreview { drafts: RecipeDraft[]; duplicates: string[]; invalid: number; byCategory: Record<string, number> }
+export interface RecipeImportPreview { drafts: RecipeDraft[]; duplicates: string[]; invalid: number; byCategory: Record<string, number>; /** aceeași rețetă (același id) cu conținut corectat */ updates?: { recipeId: string; draft: RecipeDraft }[] }
 
 /** Rețete gândite pentru o anumită masă (eticheta „mic dejun” / „gustare”). */
 export const isLightMealTag = (t: string) => t === 'mic dejun' || t === 'gustare';
@@ -160,6 +160,8 @@ export function previewRecipeImport(existing: Recipe[], json: unknown): RecipeIm
   const defServ = !Array.isArray(root) && Number(root?.defaultServings) > 0 ? Number(root.defaultServings) : 4;
   const seen = new Set(existing.filter((r) => !r.deletedAt).map((r) => recipeKey(r.title)));
   const ext = new Set(existing.filter((r) => !r.deletedAt && r.externalId).map((r) => r.externalId!));
+  const byExt = new Map(existing.filter((r) => !r.deletedAt && r.externalId).map((r) => [r.externalId!, r]));
+  const pending: { recipe: Recipe; o: Record<string, unknown> }[] = [];
   const out: RecipeImportPreview = { drafts: [], duplicates: [], invalid: 0, byCategory: {} };
   for (const raw of list) {
     const o = raw as Record<string, unknown>;
@@ -167,6 +169,7 @@ export function previewRecipeImport(existing: Recipe[], json: unknown): RecipeIm
     const title = rawTitle.replace(/\s+/g, ' ').trim();
     if (!title) { out.invalid++; continue; }
     const id = typeof o.id === 'string' ? o.id : null;
+    if (id && byExt.has(id)) { pending.push({ recipe: byExt.get(id)!, o }); continue; }
     if ((id && ext.has(id)) || seen.has(recipeKey(title))) { out.duplicates.push(title); continue; }
     seen.add(recipeKey(title));
     if (id) ext.add(id);
@@ -174,7 +177,7 @@ export function previewRecipeImport(existing: Recipe[], json: unknown): RecipeIm
       id: newId(), name: String(i?.name ?? i?.item ?? '').trim(), quantity: Number.isFinite(Number(i?.quantity)) && i?.quantity != null ? Number(i.quantity) : null, unit: typeof i?.unit === 'string' && i.unit ? i.unit : null,
     })).filter((i) => i.name) : [];
     const steps = Array.isArray(o.instructions) ? (o.instructions as unknown[]).map(String) : Array.isArray(o.steps) ? (o.steps as unknown[]).map(String) : [];
-    const category = mapCategory(typeof o.category === 'string' ? o.category : null) ?? (o.meal_type === 'mic_dejun' ? 'breakfast' : o.meal_type === 'gustare' ? 'snack' : null);
+    const category = mapCategory(typeof o.category === 'string' ? o.category : null) ?? (o.meal_type === 'mic_dejun' ? 'breakfast' : o.meal_type === 'gustare' ? 'snack' : null) ?? mapCategory(typeof o.cuisine === 'string' ? o.cuisine : null);
     const n = (o.nutrition ?? o.nutrition_per_serving_estimate) as Record<string, unknown> | undefined;
     const meal = typeof o.meal_type === 'string' ? MEAL_TAG[o.meal_type] ?? null : null;
     const tags = [...(meal ? [meal] : []), ...(Array.isArray(o.tags) ? (o.tags as unknown[]).map(String) : [])];
@@ -191,7 +194,30 @@ export function previewRecipeImport(existing: Recipe[], json: unknown): RecipeIm
     const k = category ? CATEGORY_LABEL[category] : 'Fără categorie';
     out.byCategory[k] = (out.byCategory[k] ?? 0) + 1;
   }
+  // Același id ca o rețetă existentă: versiunea corectată o actualizează (favorita și „gătită ultima dată” rămân).
+  if (pending.length) {
+    const again = previewRecipeImport([], { recipes: pending.map((p) => p.o), foodSafety: safety ?? undefined, defaultServings: defServ });
+    out.updates = [];
+    again.drafts.forEach((d, i) => {
+      const r = pending[i].recipe;
+      const same = JSON.stringify([r.title, r.servings, r.ingredients.map((x) => [x.name, x.quantity, x.unit]), r.steps, r.totalMinutes ?? null, r.storage ?? null])
+        === JSON.stringify([d.title, d.servings, d.ingredients.map((x) => [x.name, x.quantity, x.unit]), d.steps, d.totalMinutes ?? null, d.storage ?? null]);
+      if (same) out.duplicates.push(d.title);
+      else out.updates!.push({ recipeId: r.id, draft: { ...d, favorite: r.favorite, imageUri: r.imageUri ?? null, sourceUrl: r.sourceUrl ?? d.sourceUrl ?? null } });
+    });
+  }
   return out;
+}
+
+export async function applyRecipeUpdates(store: Store, updates: { recipeId: string; draft: RecipeDraft }[]) {
+  let n = 0;
+  for (const u of updates) {
+    const r = store.get('recipes', u.recipeId);
+    if (!r || r.deletedAt) continue;
+    await updateRecipe(store, r, u.draft);
+    n++;
+  }
+  return n;
 }
 
 export async function importRecipes(store: Store, drafts: RecipeDraft[]) {

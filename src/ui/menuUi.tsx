@@ -6,13 +6,14 @@ import { router } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Platform, Pressable, Share, StyleSheet, View } from 'react-native';
 import seed from '@/data/seedRecipes.json';
+import seed64 from '@/data/seedRecipes64.json';
 import { useCollection, useProfile, useStore } from '@/data/StoreProvider';
 import { kitchenProfile, markPrepared, portions, recipeMinutes } from '@/domain/kitchen';
 import {
   buildGrocery, DINNER, moveMeal, pairedLunch, planWithPairing, removeWithPair, replaceMeal, setServings, shoppingMeals,
   startMenuGrocery, stopMenuGrocery, syncMenuGrocery,
 } from '@/domain/menu';
-import { healthTags, CATEGORY_LABEL, CATEGORIES, importRecipes, isLightMealTag, mealTagsOf, previewRecipeImport, suggest, type RecipeImportPreview } from '@/domain/recipes';
+import { applyRecipeUpdates, healthTags, CATEGORY_LABEL, CATEGORIES, importRecipes, isLightMealTag, mealTagsOf, previewRecipeImport, suggest, type RecipeImportPreview } from '@/domain/recipes';
 import { fmtQty } from '@/domain/shopping';
 import { addDays, toLocalDate } from '@/domain/time';
 import type { LocalDate, MealPlan, Recipe } from '@/domain/types';
@@ -50,6 +51,7 @@ export function RecipeImportSheet({ onClose }: { onClose: () => void }) {
   const [prev, setPrev] = useState<RecipeImportPreview | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [done, setDone] = useState<number | null>(null);
+  const [updated, setUpdated] = useState(0);
   const [busy, setBusy] = useState(false);
   const read = (raw: unknown) => {
     setErr(null); setPrev(null);
@@ -61,16 +63,16 @@ export function RecipeImportSheet({ onClose }: { onClose: () => void }) {
   if (done != null) {
     return (
       <BottomSheet title="Import gata" onClose={onClose} footer={<Button label="Închide" onPress={onClose} />}>
-        <T style={{ fontFamily: fonts.serif, fontSize: 22, color: colors.ink }}>{done} {done === 1 ? 'rețetă adăugată' : 'rețete adăugate'} în Cookbook.</T>
-        <T v="label" style={{ marginTop: space.sm }}>Le găsești grupate pe categorii. Rețetele existente au rămas neatinse.</T>
+        <T style={{ fontFamily: fonts.serif, fontSize: 22, color: colors.ink }}>{done} {done === 1 ? 'rețetă adăugată' : 'rețete adăugate'} în Cookbook{updated ? `, ${updated} actualizate` : ''}.</T>
+        <T v="label" style={{ marginTop: space.sm }}>{updated ? 'Rețetele corectate și-au păstrat favoritele și istoricul. ' : ''}Celelalte rețete au rămas neatinse.</T>
       </BottomSheet>
     );
   }
   return (
-    <BottomSheet title="Importă rețete" onClose={onClose} footer={prev?.drafts.length ? (
-      <Button label={busy ? 'Import…' : `Importă ${prev.drafts.length} ${prev.drafts.length === 1 ? 'rețetă' : 'rețete'}`} disabled={busy} onPress={async () => {
+    <BottomSheet title="Importă rețete" onClose={onClose} footer={prev && (prev.drafts.length || prev.updates?.length) ? (
+      <Button label={busy ? 'Import…' : [prev.drafts.length ? `Importă ${prev.drafts.length} ${prev.drafts.length === 1 ? 'rețetă' : 'rețete'}` : '', prev.updates?.length ? `${prev.drafts.length ? 'și actualizează' : 'Actualizează'} ${prev.updates.length}` : ''].filter(Boolean).join(' ')} disabled={busy} onPress={async () => {
         setBusy(true);
-        try { setDone(await importRecipes(store, prev.drafts)); } catch (e) { setErr((e as Error).message); }
+        try { const n = await importRecipes(store, prev.drafts); setUpdated(await applyRecipeUpdates(store, prev.updates ?? [])); setDone(n); } catch (e) { setErr((e as Error).message); }
         setBusy(false);
       }} />
     ) : undefined}>
@@ -78,6 +80,13 @@ export function RecipeImportSheet({ onClose }: { onClose: () => void }) {
         <View style={{ flex: 1 }}>
           <T v="body" style={{ fontFamily: fonts.sansMedium }}>Rețetele Ora ({(seed as { recipes: unknown[] }).recipes.length})</T>
           <T v="label" style={{ fontSize: 12 }}>Tradițional, italian, salate, la cuptor, bowls · 4 porții</T>
+        </View>
+        <T v="label" style={{ color: colors.ink }}>Alege</T>
+      </Pressable>
+      <Pressable onPress={() => read(seed64)} style={[kitStyles.row, { minHeight: 56 }]} accessibilityRole="button">
+        <View style={{ flex: 1 }}>
+          <T v="body" style={{ fontFamily: fonts.sansMedium }}>Rețete rapide · max. 45 min ({(seed64 as { recipes: unknown[] }).recipes.length})</T>
+          <T v="label" style={{ fontSize: 12 }}>Mic dejun, prânz la birou, cină, gustări · fără soia, năut, linte, curry, măsline</T>
         </View>
         <T v="label" style={{ color: colors.ink }}>Alege</T>
       </Pressable>
@@ -92,7 +101,7 @@ export function RecipeImportSheet({ onClose }: { onClose: () => void }) {
       {err ? <StatusNote>{err}</StatusNote> : null}
       {prev ? (
         <View style={{ marginTop: space.md }}>
-          <T v="body">{prev.drafts.length ? `${prev.drafts.length} rețete noi` : 'Nimic nou de importat.'}{prev.duplicates.length ? ` · ${prev.duplicates.length} există deja (sar peste ele)` : ''}{prev.invalid ? ` · ${prev.invalid} fără nume` : ''}</T>
+          <T v="body">{prev.drafts.length ? `${prev.drafts.length} rețete noi` : prev.updates?.length ? 'Nicio rețetă nouă' : 'Nimic nou de importat.'}{prev.updates?.length ? ` · ${prev.updates.length} corectate (se actualizează)` : ''}{prev.duplicates.length ? ` · ${prev.duplicates.length} există deja (sar peste ele)` : ''}{prev.invalid ? ` · ${prev.invalid} fără nume` : ''}</T>
           {Object.entries(prev.byCategory).map(([c, n]) => <T key={c} v="label" style={{ fontSize: 13 }}>{c}: {n}</T>)}
         </View>
       ) : null}

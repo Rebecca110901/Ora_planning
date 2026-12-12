@@ -25,3 +25,34 @@ describe('etichete din ingrediente și alimente evitate', () => {
     expect(s.every((x) => avoidHits(x.recipe, ['soia', 'năut', 'linte', 'curry', 'măsline', 'pătrunjel']).length === 0)).toBe(true);
   });
 });
+
+describe('colecția „64 rețete rapide”', () => {
+  it('se importă toate, cu masa, timpul și nutriția; reimportul nu dublează; o rețetă corectată se actualizează', async () => {
+    const { MemoryAdapter } = await import('@/data/adapters/memory');
+    const { ensureDefaults } = await import('@/data/defaults');
+    const { Store } = await import('@/data/store');
+    const { importRecipes, applyRecipeUpdates } = await import('./recipes');
+    const J = JSON.parse(readFileSync(new URL('../data/seedRecipes64.json', import.meta.url), 'utf8'));
+    const store = new Store(new MemoryAdapter()); await store.init(); await ensureDefaults(store);
+    const p = previewRecipeImport(store.all('recipes'), J);
+    expect(p.drafts).toHaveLength(64);
+    expect(p.invalid).toBe(0);
+    const oats = p.drafts.find((d) => d.title.startsWith('Baked oats'))!;
+    expect(oats).toMatchObject({ category: 'breakfast', totalMinutes: 25, servings: 1 });
+    expect(oats.tags).toContain('mic dejun');
+    expect(oats.nutrition).toMatchObject({ kcal: 355, protein: 24 });
+    expect(p.drafts.every((d) => (d.totalMinutes ?? 0) <= 45)).toBe(true);
+    await importRecipes(store, p.drafts);
+    const again = previewRecipeImport(store.all('recipes'), J);
+    expect(again.drafts).toHaveLength(0);
+    expect(again.updates ?? []).toHaveLength(0);
+    // aceeași rețetă (același id) cu o corectură → actualizare, favorita rămâne
+    const r = store.all('recipes').find((x) => x.title.startsWith('Baked oats'))!;
+    await store.commit({ actor: 'user', kind: 't', description: 't', ops: [{ type: 'patch', collection: 'recipes', id: r.id, changes: { favorite: true } }] });
+    const fixed = { recipes: [{ ...J.recipes[0], time_minutes: 22 }] };
+    const up = previewRecipeImport(store.all('recipes'), fixed);
+    expect(up.updates).toHaveLength(1);
+    await applyRecipeUpdates(store, up.updates!);
+    expect(store.get('recipes', r.id)).toMatchObject({ totalMinutes: 22, favorite: true });
+  });
+});
