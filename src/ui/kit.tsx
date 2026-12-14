@@ -4,7 +4,7 @@
  */
 import { router, type Href } from 'expo-router';
 import { ChevronLeft, X } from 'lucide-react-native';
-import type { ReactNode } from 'react';
+import type { ComponentRef, ReactNode, Ref } from 'react';
 import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, TextInput, View, type TextInputProps } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { addDays } from '@/domain/time';
@@ -54,7 +54,7 @@ export function Field({ label, error, hint, children }: { label: string; error?:
   );
 }
 
-export function Input(props: TextInputProps) {
+export function Input(props: TextInputProps & { ref?: Ref<ComponentRef<typeof TextInput>> }) {
   return <TextInput placeholderTextColor={colors.faint} maxFontSizeMultiplier={1.6} {...props} style={[styles.input, props.multiline && { minHeight: 88, textAlignVertical: 'top' }, props.style]} />;
 }
 

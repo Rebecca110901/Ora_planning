@@ -5,21 +5,21 @@
  */
 import { router } from 'expo-router';
 import { BookOpen, Star } from 'lucide-react-native';
-import { useMemo, useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Switch, View } from 'react-native';
+import { type ComponentRef, useEffect, useMemo, useRef, useState } from 'react';
+import { ActivityIndicator, Pressable, StyleSheet, Switch, type TextInput, View } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
 import { useCollection, useProfile, useStore } from '@/data/StoreProvider';
 import {
-  bookProgress, dayDetail, logSession, parseTags, PRIORITY_LABEL, readingData, saveBook, saveThought, setStatus, STATUS_RO, THOUGHT_LABEL,
+  bookProgress, currentPage, dayDetail, logSession, parseTags, PRIORITY_LABEL, readingData, saveBook, saveThought, setStatus, STATUS_RO, THOUGHT_LABEL,
   type BookDraft, type ReadingData,
 } from '@/domain/reading';
+import { cleanOcrText } from '@/domain/ocrText';
 import { toLocalDate } from '@/domain/time';
 import type { Book, BookStatus, LocalDate, Thought, ThoughtType } from '@/domain/types';
 import { Button, StatusNote, T } from './components';
-import { pickReceiptImage } from './attachments';
-import { getAccessCode } from '@/data/secret';
-import { miloClient } from '@/data/miloClient';
-import { readPageQuote } from '@/domain/milo/pageQuote';
+import { pickImage } from './attachments';
+import { ImageCropper, type CropBox } from './ImageCropper';
+import { cropImage, ocrAvailable, recognizeText } from './ocr';
 import { longDate } from './format';
 import { BottomSheet, Chip, Chips, DateField, Field, Input, kitStyles, ProgressBar } from './kit';
 import { colors, fonts, hairline, lining, space } from './theme';
@@ -236,23 +236,56 @@ export function ThoughtSheet({ d, thought, bookId, onClose, onSaved }: { d: Read
   const [author, setAuthor] = useState(thought?.author ?? '');
   const [showAllBooks, setShowAllBooks] = useState(false);
   const [err, setErr] = useState<string | null>(null);
-  const [scan, setScan] = useState<'idle' | 'busy'>('idle');
+  const [shot, setShot] = useState<string | null>(null);
+  const [crop, setCrop] = useState<CropBox>({ x: 0.06, y: 0.12, w: 0.88, h: 0.5 });
+  const [ocr, setOcr] = useState<number | null>(null);
   const [scanNote, setScanNote] = useState<string | null>(null);
+  const [pageTouched, setPageTouched] = useState(!!thought?.page);
+  const textRef = useRef<ComponentRef<typeof TextInput>>(null);
   const reading = d.books.filter((b) => b.status === 'reading');
-  const fromPhoto = async (fromGallery: boolean) => {
+  // cartea se asociază automat: cea din care ai deschis, altfel singura carte în curs
+  useEffect(() => {
+    if (!thought && !bookId && reading.length === 1) setBid(reading[0].id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  // pagina: precompletată din progresul cărții, editabilă
+  useEffect(() => {
+    if (thought || pageTouched) return;
+    const b = d.books.find((x) => x.id === bid);
+    const cp = b ? currentPage(b, d.sessions) : 0;
+    setPage(cp > 0 ? String(cp) : '');
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [bid]);
+
+  const takePhoto = async (capture: boolean) => {
     setScanNote(null); setErr(null);
     try {
-      const f = await pickReceiptImage(fromGallery);
+      const f = await pickImage(2400, capture);
       if (!f) return;
-      if (!getAccessCode()) { setScanNote('Milo nu e conectat (codul de acces lipsește din Setări › Milo). Poți copia textul cu Live Text din Poze și să-l lipești aici.'); return; }
-      setScan('busy');
-      const q = await readPageQuote(store, profile, miloClient, f.dataUrl);
-      setText(q.text);
-      setType('quote');
-      if (q.page && !page) setPage(String(q.page));
-      setScanNote(q.marked ? 'Am luat pasajul marcat. Verifică textul înainte să salvezi.' : 'N-am văzut un pasaj marcat, așa că am luat paragraful din mijloc. Taie ce nu-ți trebuie.');
+      setShot(f.dataUrl);
+      setCrop({ x: 0.06, y: 0.12, w: 0.88, h: 0.5 });
     } catch (e) { setScanNote((e as Error).message); }
-    setScan('idle');
+  };
+  const extract = async () => {
+    if (!shot) return;
+    setOcr(0);
+    try {
+      const out = await recognizeText(await cropImage(shot, crop), (p) => setOcr(p));
+      setText((cur) => (cur.trim() ? `${cur.trim()}\n\n${out}` : out));
+      setType('quote');
+      setShot(null);
+      setScanNote('Textul e în câmp. Corectează-l, dacă e nevoie, apoi salvează.');
+    } catch (e) { setScanNote((e as Error).message); }
+    setOcr(null);
+  };
+  const paste = async () => {
+    setScanNote(null);
+    try {
+      const clip = await (globalThis.navigator as Navigator | undefined)?.clipboard?.readText?.();
+      if (clip && clip.trim()) { setText((cur) => (cur.trim() ? `${cur.trim()}\n\n${cleanOcrText(clip)}` : cleanOcrText(clip))); return; }
+    } catch { /* fără permisiune: lipești din meniul tastaturii */ }
+    textRef.current?.focus();
+    setScanNote('Ține apăsat în câmpul de text și alege Lipire.');
   };
   const choices = showAllBooks ? [...d.books].sort((a, b) => a.title.localeCompare(b.title, 'ro')) : reading.concat(bid && !reading.some((b) => b.id === bid) ? d.books.filter((b) => b.id === bid) : []);
   const book = d.books.find((b) => b.id === bid);
@@ -269,14 +302,29 @@ export function ThoughtSheet({ d, thought, bookId, onClose, onSaved }: { d: Read
 
   return (
     <BottomSheet title={thought ? 'Editează însemnarea' : 'Save a thought'} onClose={onClose} footer={<Button label="Salvează" onPress={save} />}>
-      {!thought ? (
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md, flexWrap: 'wrap', marginBottom: space.sm }}>
-          <Button label="Fotografiază pagina" variant="ghost" disabled={scan === 'busy'} onPress={() => fromPhoto(false)} />
-          {scan === 'busy' ? <><ActivityIndicator color={colors.primary} /><T v="label">Milo citește pagina…</T></> : <Button label="Din galerie" variant="ghost" onPress={() => fromPhoto(true)} />}
+      {shot ? (
+        <View style={{ marginBottom: space.md }}>
+          <T v="label" style={{ fontSize: 12, marginBottom: 6 }}>Încadrează doar pasajul pe care vrei să-l păstrezi.</T>
+          <ImageCropper src={shot} box={crop} onChange={setCrop} />
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md, marginTop: space.sm }}>
+            {ocr != null ? (
+              <><ActivityIndicator color={colors.primary} /><T v="label" style={lining}>{ocr < 0.3 ? 'Pregătesc citirea…' : `Citesc textul… ${Math.round(ocr * 100)}%`}</T></>
+            ) : (
+              <><Button label="Extrage textul" onPress={extract} /><Button label="Renunță" variant="ghost" onPress={() => setShot(null)} /></>
+            )}
+          </View>
+        </View>
+      ) : !thought ? (
+        <View style={s.sources}>
+          {ocrAvailable ? <SourceLink label="Scan page" onPress={() => takePhoto(true)} /> : null}
+          {ocrAvailable ? <T v="label" style={s.dot}>·</T> : null}
+          {ocrAvailable ? <SourceLink label="Import photo" onPress={() => takePhoto(false)} /> : null}
+          {ocrAvailable ? <T v="label" style={s.dot}>·</T> : null}
+          <SourceLink label="Paste text" onPress={paste} />
         </View>
       ) : null}
       {scanNote ? <StatusNote>{scanNote}</StatusNote> : null}
-      <Field label="Textul" error={err}><Input value={text} onChangeText={setText} multiline placeholder="Un citat, o idee, ceva de păstrat…" autoFocus={!thought} style={{ fontFamily: fonts.serif, ...lining, fontSize: 18, minHeight: 110 }} /></Field>
+      <Field label="Textul" error={err}><Input ref={textRef} value={text} onChangeText={setText} multiline placeholder="Un citat, o idee, ceva de păstrat…" autoFocus={!thought} style={{ fontFamily: fonts.serif, ...lining, fontSize: 18, minHeight: 110 }} /></Field>
       <Field label="Tip">
         <Chips>{(Object.keys(THOUGHT_LABEL) as ThoughtType[]).map((x) => <Chip key={x} small label={THOUGHT_LABEL[x]} selected={type === x} onPress={() => setType(x)} />)}</Chips>
       </Field>
@@ -289,7 +337,7 @@ export function ThoughtSheet({ d, thought, bookId, onClose, onSaved }: { d: Read
       </Field>
       {book ? <T v="label" style={{ marginTop: space.sm }}>{book.author ? `Autor: ${book.author}` : 'Autorul nu e completat la carte.'}</T>
         : <Field label="Autor (opțional)"><Input value={author} onChangeText={setAuthor} /></Field>}
-      <Field label="Pagina (opțional)"><Input value={page} onChangeText={setPage} keyboardType="number-pad" /></Field>
+      <Field label="Pagina (opțional)" hint={book && !thought && !pageTouched && page ? 'Din progresul cărții · poți schimba' : undefined}><Input value={page} onChangeText={(v) => { setPage(v); setPageTouched(true); }} keyboardType="number-pad" /></Field>
       <Field label="Etichete" hint="Separate prin virgulă, ex. calm, curaj"><Input value={tags} onChangeText={setTags} autoCapitalize="none" /></Field>
       <Field label="Data"><DateField label="Data" value={date} onChange={setDate} defaultDate={today} emptyLabel="Azi" /></Field>
       <View style={[kitStyles.row, { borderBottomWidth: 0 }]}>
@@ -297,6 +345,14 @@ export function ThoughtSheet({ d, thought, bookId, onClose, onSaved }: { d: Read
         <Switch value={fav} onValueChange={setFav} trackColor={{ true: colors.primary, false: colors.divider }} thumbColor={colors.surfaceRaised} {...({ activeThumbColor: colors.surfaceRaised } as object)} accessibilityLabel="Favorită" />
       </View>
     </BottomSheet>
+  );
+}
+
+function SourceLink({ label, onPress }: { label: string; onPress: () => void }) {
+  return (
+    <Pressable onPress={onPress} accessibilityRole="button" hitSlop={6} style={({ pressed }) => [s.sourceBtn, pressed && { opacity: 0.55 }]}>
+      <T style={s.sourceText}>{label}</T>
+    </Pressable>
   );
 }
 
@@ -453,6 +509,10 @@ export function ReadingEveningNote() {
 }
 
 const s = StyleSheet.create({
+  sources: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', marginBottom: space.sm },
+  sourceBtn: { minHeight: 40, justifyContent: 'center', paddingHorizontal: 2 },
+  sourceText: { fontFamily: fonts.serifItalic, fontSize: 17, color: colors.ink, textDecorationLine: 'underline', textDecorationColor: colors.divider },
+  dot: { marginHorizontal: 10, color: colors.faint },
   thought: { paddingVertical: space.lg, borderBottomWidth: hairline, borderBottomColor: colors.divider },
   today: { flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingVertical: space.md, borderTopWidth: hairline, borderTopColor: colors.divider },
 });
