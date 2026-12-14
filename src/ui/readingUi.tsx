@@ -304,7 +304,7 @@ export function ThoughtSheet({ d, thought, bookId, onClose, onSaved }: { d: Read
     <BottomSheet title={thought ? 'Editează însemnarea' : 'Save a thought'} onClose={onClose} footer={<Button label="Salvează" onPress={save} />}>
       {shot ? (
         <View style={{ marginBottom: space.md }}>
-          <T v="label" style={{ fontSize: 12, marginBottom: 6 }}>Încadrează doar pasajul pe care vrei să-l păstrezi.</T>
+          <T v="label" style={{ fontSize: 12, marginBottom: 6 }}>Încadrează doar pasajul. Lasă afară marginea paginii vecine și ilustrațiile.</T>
           <ImageCropper src={shot} box={crop} onChange={setCrop} />
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md, marginTop: space.sm }}>
             {ocr != null ? (

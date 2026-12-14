@@ -3,11 +3,11 @@
  * Fișierele (motorul și limbile) vin de pe domeniul Ora și se păstrează în cache după prima folosire;
  * nicio imagine nu pleacă de pe telefon și nu se consumă credit Milo.
  */
-import { cleanOcrText } from '@/domain/ocrText';
+import { type OcrBlock, textFromOcrBlocks } from '@/domain/ocrText';
 
 export const ocrAvailable = true;
 
-type Worker = { recognize: (img: string) => Promise<{ data: { text: string } }>; terminate: () => Promise<unknown> };
+type Worker = { recognize: (img: string, o?: object, out?: object) => Promise<{ data: { text: string; blocks: OcrBlock[] | null } }>; terminate: () => Promise<unknown> };
 let workerP: Promise<Worker> | null = null;
 let progressCb: ((p: number) => void) | undefined;
 let idle: ReturnType<typeof setTimeout> | null = null;
@@ -67,8 +67,8 @@ export async function recognizeText(dataUrl: string, onProgress?: (p: number) =>
   try {
     onProgress?.(0.02);
     const w = await getWorker();
-    const { data } = await w.recognize(await prepare(dataUrl));
-    const text = cleanOcrText(data.text);
+    const { data } = await w.recognize(await prepare(dataUrl), {}, { blocks: true, text: true });
+    const text = textFromOcrBlocks(data.blocks ?? []);
     if (!text) throw new Error('Nu am găsit text în zona aleasă. Încearcă o fotografie mai clară sau o decupare mai strânsă.');
     return text;
   } catch (e) {
