@@ -6,7 +6,7 @@
 import { router } from 'expo-router';
 import { BookOpen, Star } from 'lucide-react-native';
 import { useMemo, useState } from 'react';
-import { Pressable, StyleSheet, Switch, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, Switch, View } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
 import { useCollection, useProfile, useStore } from '@/data/StoreProvider';
 import {
@@ -15,7 +15,11 @@ import {
 } from '@/domain/reading';
 import { toLocalDate } from '@/domain/time';
 import type { Book, BookStatus, LocalDate, Thought, ThoughtType } from '@/domain/types';
-import { Button, T } from './components';
+import { Button, StatusNote, T } from './components';
+import { pickReceiptImage } from './attachments';
+import { getAccessCode } from '@/data/secret';
+import { miloClient } from '@/data/miloClient';
+import { readPageQuote } from '@/domain/milo/pageQuote';
 import { longDate } from './format';
 import { BottomSheet, Chip, Chips, DateField, Field, Input, kitStyles, ProgressBar } from './kit';
 import { colors, fonts, hairline, lining, space } from './theme';
@@ -232,7 +236,24 @@ export function ThoughtSheet({ d, thought, bookId, onClose, onSaved }: { d: Read
   const [author, setAuthor] = useState(thought?.author ?? '');
   const [showAllBooks, setShowAllBooks] = useState(false);
   const [err, setErr] = useState<string | null>(null);
+  const [scan, setScan] = useState<'idle' | 'busy'>('idle');
+  const [scanNote, setScanNote] = useState<string | null>(null);
   const reading = d.books.filter((b) => b.status === 'reading');
+  const fromPhoto = async (fromGallery: boolean) => {
+    setScanNote(null); setErr(null);
+    try {
+      const f = await pickReceiptImage(fromGallery);
+      if (!f) return;
+      if (!getAccessCode()) { setScanNote('Milo nu e conectat (codul de acces lipsește din Setări › Milo). Poți copia textul cu Live Text din Poze și să-l lipești aici.'); return; }
+      setScan('busy');
+      const q = await readPageQuote(store, profile, miloClient, f.dataUrl);
+      setText(q.text);
+      setType('quote');
+      if (q.page && !page) setPage(String(q.page));
+      setScanNote(q.marked ? 'Am luat pasajul marcat. Verifică textul înainte să salvezi.' : 'N-am văzut un pasaj marcat, așa că am luat paragraful din mijloc. Taie ce nu-ți trebuie.');
+    } catch (e) { setScanNote((e as Error).message); }
+    setScan('idle');
+  };
   const choices = showAllBooks ? [...d.books].sort((a, b) => a.title.localeCompare(b.title, 'ro')) : reading.concat(bid && !reading.some((b) => b.id === bid) ? d.books.filter((b) => b.id === bid) : []);
   const book = d.books.find((b) => b.id === bid);
 
@@ -248,6 +269,13 @@ export function ThoughtSheet({ d, thought, bookId, onClose, onSaved }: { d: Read
 
   return (
     <BottomSheet title={thought ? 'Editează însemnarea' : 'Save a thought'} onClose={onClose} footer={<Button label="Salvează" onPress={save} />}>
+      {!thought ? (
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md, flexWrap: 'wrap', marginBottom: space.sm }}>
+          <Button label="Fotografiază pagina" variant="ghost" disabled={scan === 'busy'} onPress={() => fromPhoto(false)} />
+          {scan === 'busy' ? <><ActivityIndicator color={colors.primary} /><T v="label">Milo citește pagina…</T></> : <Button label="Din galerie" variant="ghost" onPress={() => fromPhoto(true)} />}
+        </View>
+      ) : null}
+      {scanNote ? <StatusNote>{scanNote}</StatusNote> : null}
       <Field label="Textul" error={err}><Input value={text} onChangeText={setText} multiline placeholder="Un citat, o idee, ceva de păstrat…" autoFocus={!thought} style={{ fontFamily: fonts.serif, ...lining, fontSize: 18, minHeight: 110 }} /></Field>
       <Field label="Tip">
         <Chips>{(Object.keys(THOUGHT_LABEL) as ThoughtType[]).map((x) => <Chip key={x} small label={THOUGHT_LABEL[x]} selected={type === x} onPress={() => setType(x)} />)}</Chips>
