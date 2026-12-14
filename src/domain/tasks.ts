@@ -6,7 +6,7 @@ import type { Op, Store, Actor } from '@/data/store';
 import { completeRoutineOps, reopenRoutineOps } from './habits';
 import { materializeOps, skipOccurrence } from './recurrence';
 import { addDays, localToInstant, toLocalDate, toLocalTime } from './time';
-import type { ID, LocalDate, LocalTime, Task } from './types';
+import type { ID, LocalDate, LocalTime, PlanOverride, Task } from './types';
 
 export interface TaskDraft {
   kind: Task['kind'];
@@ -195,7 +195,25 @@ export async function setActualMinutes(store: Store, t: Task, minutes: number | 
 export async function deleteTask(store: Store, t: Task, actor: Actor = 'user') {
   if (t.recurrenceId) return skipOccurrence(store, t, actor);
   const ops: Op[] = [{ type: 'delete', collection: 'tasks', id: t.id, expectedVersion: t.version }];
+  ops.push(...workoutSkipOps(store, t));
   return store.commit({ actor, kind: 'task.delete', description: `Șters: ${t.title}`, ops });
+}
+
+/**
+ * O activitate din planul de mișcare (ex. „Plimbare”) se regenerează din plan;
+ * ștergerea ei înseamnă „sar peste ea doar în ziua asta”, altfel ar reapărea la următoarea sincronizare.
+ */
+export function workoutSkipOps(store: Store, t: Task): Op[] {
+  const key = t.workoutKey;
+  if (!key || key.length < 12) return [];
+  const date = key.slice(0, 10);
+  const rest = key.slice(11);
+  if (rest.startsWith('o-')) {
+    const id = rest.slice(2);
+    return store.get('planOverrides', id) ? [{ type: 'delete', collection: 'planOverrides', id }] : [];
+  }
+  const rec = { ...store.base('manual'), date, type: 'skip', entryId: rest } as PlanOverride;
+  return [{ type: 'put', collection: 'planOverrides', record: rec }];
 }
 
 /* ---------- Conflicte ---------- */
