@@ -21,6 +21,7 @@ export function DayView({ date, now, dense = false, scale, hiddenCategoryIds }: 
   const allTasks = useTasksInRange(date, date);
   const tasks = hiddenCategoryIds?.length ? allTasks.filter((t) => !t.categoryId || !hiddenCategoryIds.includes(t.categoryId)) : allTasks;
   const categories = useCollection('categories');
+  const links = useCollection('overlapLinks');
   const sheet = useTaskSheet();
   const active = activeSession(useCollection('focusSessions'));
   const { unscheduled } = tasksForDay(tasks, date, profile.timezone);
@@ -86,6 +87,8 @@ export function DayView({ date, now, dense = false, scale, hiddenCategoryIds }: 
         onPostpone={sheet.postpone}
         onMove={sheet.openMove}
         activeTaskId={active?.taskId ?? null}
+        links={links}
+        onResolveOverlap={sheet.openOverlap}
         pxPerMinute={scale ?? (dense ? 1.1 : undefined)}
       />
     </View>

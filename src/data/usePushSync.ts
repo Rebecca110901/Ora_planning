@@ -27,7 +27,7 @@ export function computePlan(store: Store, now = new Date()): PlannedNotification
   const today = toLocalDate(now, profile.timezone);
   return planNotifications({
     tasks: tasksWithOccurrences(store.all('tasks'), store.all('recurrences'), today, addDays(today, 7)),
-    categories: store.all('categories'), rituals: store.all('rituals'), permissions, profile, now,
+    categories: store.all('categories'), rituals: store.all('rituals'), permissions, profile, now, overlapLinks: store.all('overlapLinks'),
     extraReminders: [
       ...habitReminderItems(store.all('habits'), store.all('habitLogs'), store.all('routines'), [today, addDays(today, 1), addDays(today, 2)], today),
       ...cycleReminderItems(store.all('cycleRecords'), store.all('symptomLogs'), cycleSettings(store), today),

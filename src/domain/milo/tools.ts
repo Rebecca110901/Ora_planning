@@ -15,7 +15,8 @@ import {
 } from '../tasks';
 import { addDays, formatDuration, localToInstant, toLocalDate, toLocalTime, weekday } from '../time';
 import { tasksForDay } from '../today';
-import type { AutonomyLevel, Category, ID, LocalDate, MemoryItem, RepeatRule, Task, UserProfile } from '../types';
+import { containerOf, overlapMinutes, overlapPairs, relationOps, setRelation, unresolvedConflicts, type RelationScope } from '../parallel';
+import type { AutonomyLevel, Category, ID, LocalDate, MemoryItem, OverlapMode, RepeatRule, Task, UserProfile } from '../types';
 import { activeMemories, forget, memoryContext, remember, selectMemories } from '../memory';
 import type { ModuleLine, Route } from './router';
 import { ESCALATE_TOOL, TOOL_GROUPS, type ToolGroup } from './toolNames';
@@ -80,7 +81,7 @@ export const TOOL_DEFS = [
   },
   {
     name: 'create_task',
-    description: 'Creează o activitate. Fără start_time = neprogramată în ziua respectivă. kind=event pentru întâlniri/angajamente (nu se bifează). Dacă se suprapune cu altceva, va cere confirmare.',
+    description: 'Creează o activitate. Fără start_time = neprogramată în ziua respectivă. kind=event pentru întâlniri/angajamente (nu se bifează). Dacă se suprapune cu altceva, va cere confirmare — cu excepția cazului în care ea a spus că le face simultan: atunci dai parallel_with + relation.',
     input_schema: {
       type: 'object',
       properties: {
@@ -94,6 +95,8 @@ export const TOOL_DEFS = [
         fixed: { type: 'boolean' },
         deadline: { type: 'string', description: 'YYYY-MM-DD, termen-limită (separat de ziua execuției)' },
         description: { type: 'string' },
+        parallel_with: { type: 'string', description: 'Opțional: id-ul (din get_day) activității cu care se desfășoară SIMULTAN, când ea spune că le face în același timp' },
+        relation: { type: 'string', enum: ['parallel', 'nested'], description: 'Cu parallel_with: parallel = importanță egală (carduri alăturate); nested = una secundară în timpul celei principale (cea scurtă trebuie să încapă complet în cea lungă)' },
       },
       required: ['title', 'date'],
     },
@@ -114,6 +117,8 @@ export const TOOL_DEFS = [
         kind: { type: 'string', enum: ['task', 'event'] },
         category_id: { type: 'string' },
         is_priority: { type: 'boolean' },
+        parallel_with: { type: 'string', description: 'Opțional: id-ul (din get_day; poate fi și o apariție recurentă — relația se aplică tuturor aparițiilor) activității cu care se desfășoară SIMULTAN, când ea spune că le face în același timp' },
+        relation: { type: 'string', enum: ['parallel', 'nested'], description: 'Cu parallel_with: parallel = importanță egală (carduri alăturate); nested = una secundară în timpul celei principale (cea scurtă trebuie să încapă complet în cea lungă)' },
       },
       required: ['title', 'start_date', 'freq'],
     },
@@ -123,8 +128,25 @@ export const TOOL_DEFS = [
     description: 'Mută o activitate la altă zi/oră (păstrează durata și termenul). Activitățile fixe, evenimentele sau mutările care creează suprapuneri cer confirmare.',
     input_schema: {
       type: 'object',
-      properties: { task_id: { type: 'string' }, date: { type: 'string' }, start_time: { type: 'string' } },
+      properties: {
+        task_id: { type: 'string' }, date: { type: 'string' }, start_time: { type: 'string' },
+        parallel_with: { type: 'string', description: 'Opțional: id-ul (din get_day) activității cu care se desfășoară SIMULTAN, când ea spune că le face în același timp' },
+        relation: { type: 'string', enum: ['parallel', 'nested'], description: 'Cu parallel_with: parallel = importanță egală (carduri alăturate); nested = una secundară în timpul celei principale (cea scurtă trebuie să încapă complet în cea lungă)' },
+      },
       required: ['task_id', 'date', 'start_time'],
+    },
+  },
+  {
+    name: 'set_overlap',
+    description: 'Stabilește cum se afișează două activități EXISTENTE care se suprapun: parallel (simultane, importanță egală), nested (secundara integrată în principală), conflict (rămâne marcat). scope: day (doar în ziua aceea) sau series (toate aparițiile viitoare, dacă una e recurentă).',
+    input_schema: {
+      type: 'object',
+      properties: {
+        task_id: { type: 'string' }, other_task_id: { type: 'string' },
+        relation: { type: 'string', enum: ['parallel', 'nested', 'conflict'] },
+        scope: { type: 'string', enum: ['day', 'series'] },
+      },
+      required: ['task_id', 'other_task_id', 'relation'],
     },
   },
   {
@@ -513,7 +535,10 @@ export function describeDay(store: Store, date: LocalDate, profile: UserProfile)
   const well = [...scheduled, ...unscheduled].filter((t) => t.wellnessKey);
   const lines = [...scheduled, ...unscheduled].filter((t) => !t.wellnessKey).map((t) => '  ' + describeTask(t, tz, cats));
   if (well.length) lines.push(`  Wellness (fix, nu se mută din chat): ${well.map((t) => `${t.start ? toLocalTime(t.start, tz) + ' ' : ''}${t.title}${t.status === 'done' ? ' ✓' : ''}`).join(', ')}`);
-  const conflicts = findConflicts(scheduled.filter((t) => !t.wellnessKey));
+  const links = store.all('overlapLinks');
+  const rels = overlapPairs(scheduled.filter((t) => !t.wellnessKey), date, tz, links).filter((p) => p.mode === 'parallel' || p.mode === 'nested');
+  if (rels.length) lines.push(`  Simultane (confirmat): ${rels.map((p) => p.mode === 'nested' ? `„${(p.relation?.primaryId === p.a.id ? p.b : p.a).title}” în „${(p.relation?.primaryId === p.a.id ? p.a : p.b).title}”` : `„${p.a.title}” ∥ „${p.b.title}”`).join('; ')}`);
+  const conflicts = unresolvedConflicts(scheduled.filter((t) => !t.wellnessKey), tz, links);
   return `${WD[weekday(date)]} ${date}:${lines.length ? '\n' + lines.join('\n') : ' nimic planificat'}${conflicts.length ? `\n  ATENȚIE: ${conflicts.length} suprapuneri` : ''}`;
 }
 
@@ -527,6 +552,29 @@ function overlapsWith(store: Store, date: LocalDate, start: LocalTime, minutes: 
   return dayTasks(store, date).filter(
     (t) => t.id !== exceptId && t.start && t.end && !['cancelled', 'skipped', 'done'].includes(t.status) && Date.parse(t.start) < e && Date.parse(t.end) > s,
   );
+}
+
+/** Activitatea simultană cerută de model (parallel_with + relation), validată. */
+function parallelInput(store: Store, input: Record<string, unknown>): { other: Task; mode: 'parallel' | 'nested' } | null {
+  if (!input.parallel_with) return null;
+  const other = resolveTask(store, String(input.parallel_with));
+  if (!other) throw new Error('Activitatea din parallel_with nu există (verifică id-ul cu get_day).');
+  if (!other.start || !other.end) throw new Error(`„${other.title}” nu are oră, deci nu poate fi simultană. Întreab-o când o face.`);
+  return { other, mode: input.relation === 'nested' ? 'nested' : 'parallel' };
+}
+
+/** Verifică intervalele înainte de propunere: la `nested`, una trebuie să încapă complet în cealaltă. */
+function checkRelationFits(rel: { other: Task; mode: 'parallel' | 'nested' }, start: number, end: number) {
+  const os = Date.parse(rel.other.start!), oe = Date.parse(rel.other.end!);
+  if (start >= oe || end <= os) throw new Error(`Intervalul nu se suprapune cu „${rel.other.title}”. Verifică ora sau cere o clarificare scurtă.`);
+  if (rel.mode === 'nested' && !((start >= os && end <= oe) || (os >= start && oe <= end))) {
+    throw new Error(`Pentru „în interiorul activității”, intervalul trebuie să încapă complet în „${rel.other.title}”. Ajustează ora/durata sau folosește relation=parallel.`);
+  }
+}
+
+function relationText(rel: { other: Task; mode: 'parallel' | 'nested' } | null) {
+  if (!rel) return '';
+  return rel.mode === 'nested' ? ` — integrată cu „${rel.other.title}”` : ` — în paralel cu „${rel.other.title}”`;
 }
 
 function str(v: unknown): string | undefined {
@@ -582,18 +630,27 @@ export async function runTool(name: string, input: Record<string, unknown>, env:
         const start = input.start_time ? checkTime(input.start_time) : null;
         const minutes = input.duration_minutes != null ? Number(input.duration_minutes) : start ? 60 : null;
         const kind = input.kind === 'event' ? 'event' : 'task';
+        const rel = parallelInput(store, input);
+        let startTime = start, durationMinutes = minutes;
+        if (rel) {
+          // fără oră: pornește odată cu activitatea principală; fără durată: cât ține aceea
+          startTime = start ?? toLocalTime(rel.other.start!, tz);
+          durationMinutes = input.duration_minutes != null ? Number(input.duration_minutes) : Math.round((Date.parse(rel.other.end!) - Date.parse(rel.other.start!)) / 60000);
+          const s0 = localToInstant(date, startTime, tz).getTime();
+          checkRelationFits(rel, s0, s0 + durationMinutes * 60000);
+        }
         const draft: TaskDraft = {
-          kind, title, date, startTime: start, durationMinutes: minutes,
+          kind, title, date, startTime, durationMinutes,
           categoryId: checkCategory(store, input.category_id), isPriority: !!input.is_priority, fixed: !!input.fixed,
           deadline: input.deadline ? checkDate(input.deadline, 'deadline') : null, description: str(input.description),
         };
         if (date < toLocalDate(now, tz)) throw new Error('Data este în trecut. Verifică data.');
-        const clash = start && minutes ? overlapsWith(store, date, start, minutes, tz) : [];
-        const summary = `Adaug „${title}” ${start ? `${WD[weekday(date)]} ${date}, ${start}–${toLocalTime(new Date(localToInstant(date, start, tz).getTime() + (minutes ?? 60) * 60000), tz)}` : `${WD[weekday(date)]} ${date}, fără oră`}${draft.deadline ? `, termen ${draft.deadline}` : ''}.`;
+        const clash = startTime && durationMinutes ? overlapsWith(store, date, startTime, durationMinutes, tz).filter((x) => x.id !== rel?.other.id) : [];
+        const summary = `Adaug „${title}” ${startTime ? `${WD[weekday(date)]} ${date}, ${startTime}–${toLocalTime(new Date(localToInstant(date, startTime, tz).getTime() + (durationMinutes ?? 60) * 60000), tz)}` : `${WD[weekday(date)]} ${date}, fără oră`}${draft.deadline ? `, termen ${draft.deadline}` : ''}${relationText(rel)}.`;
         if (!confirmed && (clash.length || policy(store, 'task.create_simple') === 'confirm')) {
           return { status: 'needs_confirmation', summary: clash.length ? `${summary} Se suprapune cu: ${clash.map((t) => t.title).join(', ')}.` : summary, reason: clash.length ? 'conflict' : 'policy' };
         }
-        const t = await createTask(store, draft, tz, 'milo');
+        const t = await createTask(store, draft, tz, 'milo', rel ? (task) => relationOps(store, task, rel.other, rel.mode, 'day', date) : undefined);
         return { status: 'done', result: { task_id: t.id }, actionId: t.actionId, summary };
       }
       case 'create_recurring': {
@@ -612,12 +669,27 @@ export async function runTool(name: string, input: Record<string, unknown>, env:
         } else if (freq === 'monthly') rule = { freq: 'monthly', interval: 1, monthDay: Number(startDate.slice(8, 10)) };
         else throw new Error('freq invalid.');
         const until = input.until ? checkDate(input.until, 'until') : null;
-        const summary = `Adaug „${title}” ${describeRule(rule, until)}${start ? `, la ${start}` : ''}, începând cu ${startDate}.`;
+        const rel = parallelInput(store, input);
+        // ziua de referință a relației: ziua activității principale (o apariție sau o activitate unică)
+        const relDate = rel ? (rel.other.recurrenceId ? startDate : toLocalDate(rel.other.start!, tz)) : startDate;
+        if (rel) {
+          if (!start) throw new Error('Pentru o activitate simultană am nevoie de oră (start_time). Dacă nu reiese din mesaj, întreab-o scurt.');
+          const s0 = localToInstant(relDate, start, tz).getTime();
+          const os = localToInstant(relDate, toLocalTime(rel.other.start!, tz), tz).getTime();
+          const oe = os + (Date.parse(rel.other.end!) - Date.parse(rel.other.start!));
+          checkRelationFits({ ...rel, other: { ...rel.other, start: new Date(os).toISOString(), end: new Date(oe).toISOString() } }, s0, s0 + (minutes ?? 60) * 60000);
+        }
+        const summary = `Adaug „${title}” ${describeRule(rule, until)}${start ? `, la ${start}` : ''}, începând cu ${startDate}${relationText(rel)}.`;
         if (!confirmed && policy(store, 'task.create_simple') === 'confirm') return { status: 'needs_confirmation', summary, reason: 'policy' };
         const e = await createRecurrence(store, {
           rule, startDate, until, timezone: tz,
           template: { kind: input.kind === 'event' ? 'event' : 'task', title, categoryId: checkCategory(store, input.category_id), isPriority: !!input.is_priority, fixed: input.kind === 'event', startTime: start, durationMinutes: minutes },
-        }, 'milo');
+        }, 'milo', rel ? (rec) => {
+          // relația se calculează pe aparițiile din ziua de referință (aceeași oră locală)
+          const occ = occurrenceTask(rec, relDate);
+          const other = rel.other.recurrenceId ? (resolveTask(store, `rec_${rel.other.recurrenceId}_${relDate}`) ?? rel.other) : rel.other;
+          return relationOps(store, occ, other, rel.mode, 'series', relDate);
+        } : undefined);
         return { status: 'done', result: 'ok', actionId: e.id, summary };
       }
       case 'move_task': {
@@ -628,13 +700,15 @@ export async function runTool(name: string, input: Record<string, unknown>, env:
         const minutes = t.start && t.end ? Math.round((Date.parse(t.end) - Date.parse(t.start)) / 60000) : (t.estimatedMinutes ?? 60);
         const dep = t.projectId ? dependencyViolation(t, localToInstant(date, time, tz), store.all('tasks'), store.all('milestones'), tz) : null;
         if (dep) throw new Error(`${dep} Programeaz-o după ce se termină dependența.`);
-        const clash = overlapsWith(store, date, time, minutes, tz, t.id);
-        const summary = `Mut „${t.title}” ${t.start ? `de la ${toLocalDate(t.start, tz)} ${toLocalTime(t.start, tz)} ` : ''}la ${WD[weekday(date)]} ${date}, ${time}.`;
+        const rel = parallelInput(store, input);
+        if (rel) { const s0 = localToInstant(date, time, tz).getTime(); checkRelationFits(rel, s0, s0 + minutes * 60000); }
+        const clash = overlapsWith(store, date, time, minutes, tz, t.id).filter((x) => x.id !== rel?.other.id);
+        const summary = `Mut „${t.title}” ${t.start ? `de la ${toLocalDate(t.start, tz)} ${toLocalTime(t.start, tz)} ` : ''}la ${WD[weekday(date)]} ${date}, ${time}${relationText(rel)}.`;
         const needs = t.fixed || t.kind === 'event' || clash.length > 0 || policy(store, 'task.move_flexible_overdue') === 'confirm';
         if (!confirmed && needs) {
           return { status: 'needs_confirmation', summary: clash.length ? `${summary} Se suprapune cu: ${clash.map((c) => c.title).join(', ')}.` : summary, reason: t.fixed || t.kind === 'event' ? 'fixed' : clash.length ? 'conflict' : 'policy' };
         }
-        const e = await moveTask(store, t, date, time, tz, 'milo');
+        const e = await moveTask(store, t, date, time, tz, 'milo', rel ? (moved) => relationOps(store, moved, rel.other, rel.mode, 'day', date) : undefined);
         return { status: 'done', result: 'ok', actionId: e.id, summary };
       }
       case 'update_task': {
@@ -675,6 +749,23 @@ export async function runTool(name: string, input: Record<string, unknown>, env:
           return { status: 'needs_confirmation', summary, reason: 'repeated' };
         }
         const e = await postponeOneDay(store, t, tz, 'milo');
+        return { status: 'done', result: 'ok', actionId: e.id, summary };
+      }
+      case 'set_overlap': {
+        const t = resolveTask(store, String(input.task_id));
+        const o = resolveTask(store, String(input.other_task_id));
+        if (!t || !o) throw new Error('Activitatea nu există (verifică id-urile cu get_day).');
+        if (!overlapMinutes(t, o)) throw new Error(`„${t.title}” și „${o.title}” nu se suprapun.`);
+        const mode = (['parallel', 'nested', 'conflict'].includes(String(input.relation)) ? input.relation : 'parallel') as OverlapMode;
+        const scope: RelationScope = input.scope === 'series' ? 'series' : 'day';
+        const date = toLocalDate(t.start!, tz);
+        const primary = mode === 'nested' ? containerOf(t, o) : null;
+        if (mode === 'nested' && !primary) throw new Error('Pentru „în interiorul activității”, una trebuie să încapă complet în cealaltă.');
+        const inner = primary ? (primary.id === t.id ? o : t) : null;
+        const what = mode === 'parallel' ? `„${t.title}” și „${o.title}” în paralel` : mode === 'nested' ? `„${inner!.title}” în interiorul „${primary!.title}”` : `păstrez conflictul dintre „${t.title}” și „${o.title}”`;
+        const summary = `Afișez ${what}${(t.recurrenceId || o.recurrenceId) ? (scope === 'series' ? ', pentru toate aparițiile viitoare' : ', doar pe ' + date) : ''}.`;
+        if (!confirmed) return { status: 'needs_confirmation', summary, reason: 'policy' };
+        const e = await setRelation(store, t, o, mode, scope, date, primary, 'milo');
         return { status: 'done', result: 'ok', actionId: e.id, summary };
       }
       case 'delete_task': {

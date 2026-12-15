@@ -27,7 +27,7 @@ export type ModuleLine = 'projects' | 'goals' | 'habits' | 'inbox' | 'wellness' 
 const fold = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 
 const KEYS: Record<ToolGroup, RegExp> = {
-  planner: /\b(azi|astazi|maine|poimaine|ieri|program|agenda|ziua|zilei|dimineata|seara|seara asta|dupa-amiaza|weekend|luni|marti|miercuri|joi|vineri|sambata|duminica|saptaman|task|sarcin|activitat|eveniment|intalnire|programeaz|muta|amana|reprogram|termin|gata cu|am facut|liber|ora \d|la \d{1,2}(:\d\d)?\b|ce am de facut|ce am)/,
+  planner: /\b(azi|astazi|maine|poimaine|ieri|program|agenda|ziua|zilei|dimineata|seara|seara asta|dupa-amiaza|weekend|luni|marti|miercuri|joi|vineri|sambata|duminica|saptaman|task|sarcin|activitat|eveniment|intalnire|programeaz|muta|amana|reprogram|termin|gata cu|am facut|liber|ora \d|la \d{1,2}(:\d\d)?\b|ce am de facut|ce am|in timp ce|in timpul|in paralel|simultan|in acelasi timp|cat (timp )?(creste|dospeste|fierbe|se coace))/,
   projects: /\b(proiect|obiectiv|goal|etap|milestone|deadline|termenul|termen limita|concurs|examen|lectii)/,
   habits: /\b(obicei|am baut|apa\b|am citit|meditat|rutina|streak|bifat)/,
   notes: /\b(nota|notit|inbox|idee|idei|unde am|cand am|cauta|gaseste|am notat|brain ?dump|scrie undeva)/,

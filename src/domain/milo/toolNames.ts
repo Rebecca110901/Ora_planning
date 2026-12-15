@@ -3,7 +3,7 @@
  * care acceptă doar aceste nume (orice alt instrument trimis la proxy e refuzat).
  */
 export const TOOL_GROUPS = {
-  planner: ['get_day', 'find_free_slot', 'create_task', 'create_recurring', 'move_task', 'update_task', 'complete_task', 'postpone_task', 'delete_task'],
+  planner: ['get_day', 'find_free_slot', 'create_task', 'create_recurring', 'move_task', 'update_task', 'complete_task', 'postpone_task', 'delete_task', 'set_overlap'],
   projects: ['get_project', 'create_project_plan', 'add_project_task', 'update_project', 'get_goal', 'create_goal', 'update_goal'],
   habits: ['get_habits', 'log_habit', 'create_habit', 'create_routine'],
   notes: ['search_data', 'add_to_inbox', 'create_note'],

@@ -20,6 +20,8 @@ import { FocusBar, MoveSheet } from './QuickSheets';
 import { activeSession, startFocus } from '@/domain/focus';
 import { dependencyViolation } from '@/domain/projects';
 import { RoutineSteps } from './habitsUi';
+import { OverlapSheet, type OverlapRequest } from './OverlapSheet';
+import { affectedFromEntry, entryDates, MODE_LABEL, overlapPairs, pendingOverlaps } from '@/domain/parallel';
 import { categoryColor, colors, fonts, hairline, maxContentWidth, radius, space } from './theme';
 
 type OpenArgs = { task: Task } | { date: LocalDate; startTime?: string | null; title?: string; description?: string };
@@ -31,6 +33,10 @@ interface SheetApi {
   /** Acțiuni rapide (swipe, bifă, VoiceOver) — cu mesaj și „Anulează”. */
   complete: (task: Task) => void;
   postpone: (task: Task) => void;
+  /** „A little overlap.” pentru o pereche (ex. din timeline sau din detaliile activității) */
+  openOverlap: (a: Task, b: Task) => void;
+  /** după o modificare: întreabă despre suprapunerile noi, neconfirmate */
+  checkOverlaps: (entry: ActionLogEntry | string) => void;
 }
 
 const Ctx = createContext<SheetApi | null>(null);
@@ -48,6 +54,7 @@ export function TaskSheetProvider({ children }: { children: ReactNode }) {
   const [args, setArgs] = useState<OpenArgs | null>(null);
   const [moving, setMoving] = useState<Task | null>(null);
   const [toast, setToast] = useState<{ message: string; undo?: string } | null>(null);
+  const [overlaps, setOverlaps] = useState<OverlapRequest[]>([]);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const notify = useCallback((message: string, undo?: string) => {
@@ -58,10 +65,23 @@ export function TaskSheetProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => () => { if (timer.current) clearTimeout(timer.current); }, []);
 
-  const quick = async (fn: () => Promise<ActionLogEntry>, msg: string) => {
+  // Suprapunerile noi (neconfirmate) produse de o acțiune → „A little overlap.”, câte una.
+  const checkOverlaps = (entryOrId: ActionLogEntry | string) => {
+    const entry = typeof entryOrId === 'string' ? store.history(30).find((x) => x.id === entryOrId) : entryOrId;
+    if (!entry) return;
+    const tz = profile.timezone;
+    const affected = affectedFromEntry(entry);
+    const found: OverlapRequest[] = [];
+    for (const date of entryDates(entry, tz)) {
+      for (const p of pendingOverlaps(store, date, tz, affected)) found.push({ a: p.a, b: p.b, date });
+    }
+    if (found.length) setOverlaps(found.slice(0, 6));
+  };
+  const quick = async (fn: () => Promise<ActionLogEntry>, msg: string, check = false) => {
     try {
       const e = await fn();
       notify(msg, e.id);
+      if (check) checkOverlaps(e);
     } catch (err) {
       notify((err as Error).message);
     }
@@ -71,15 +91,31 @@ export function TaskSheetProvider({ children }: { children: ReactNode }) {
     openMove: setMoving,
     notify,
     complete: (t) => quick(() => setDone(store, t, t.status !== 'done'), t.status === 'done' ? 'Redeschis.' : 'Finalizat.'),
-    postpone: (t) => quick(() => postponeOneDay(store, t, profile.timezone), 'Mutat pe mâine.'),
+    postpone: (t) => quick(() => postponeOneDay(store, t, profile.timezone), 'Mutat pe mâine.', true),
+    openOverlap: (a, b) => {
+      if (!a.start || !b.start) return;
+      setOverlaps([{ a, b, date: toLocalDate(a.start, profile.timezone) }]);
+    },
+    checkOverlaps,
   };
 
   return (
     <Ctx.Provider value={api}>
       {children}
       <FocusBar notify={notify} />
-      {args ? <Sheet args={args} onClose={() => setArgs(null)} notify={notify} /> : null}
-      {moving ? <MoveSheet task={moving} onClose={() => setMoving(null)} notify={notify} /> : null}
+      {args ? <Sheet args={args} onClose={() => setArgs(null)} notify={notify} onSaved={checkOverlaps} onOverlap={api.openOverlap} /> : null}
+      {moving ? <MoveSheet task={moving} onClose={() => setMoving(null)} notify={notify} onMoved={checkOverlaps} /> : null}
+      {overlaps.length && !args && !moving ? (
+        <OverlapSheet
+          key={`${overlaps[0].a.id}|${overlaps[0].b.id}|${overlaps.length}`}
+          req={overlaps[0]}
+          tz={profile.timezone}
+          remaining={overlaps.length - 1}
+          notify={notify}
+          onClose={() => setOverlaps((q) => q.slice(1))}
+          onReschedule={(t) => { setOverlaps([]); setMoving(store.get('tasks', t.id) ?? t); }}
+        />
+      ) : null}
       {toast ? (
         <View style={styles.toastWrap} pointerEvents="box-none">
           <View style={styles.toast} accessibilityLiveRegion="polite">
@@ -107,7 +143,7 @@ export function TaskSheetProvider({ children }: { children: ReactNode }) {
   );
 }
 
-function Sheet({ args, onClose, notify }: { args: OpenArgs; onClose: () => void; notify: SheetApi['notify'] }) {
+function Sheet({ args, onClose, notify, onSaved, onOverlap }: { args: OpenArgs; onClose: () => void; notify: SheetApi['notify']; onSaved: (e: ActionLogEntry | string) => void; onOverlap: (a: Task, b: Task) => void }) {
   const store = useStore();
   const profile = useProfile();
   const categories = useCollection('categories');
@@ -129,6 +165,11 @@ function Sheet({ args, onClose, notify }: { args: OpenArgs; onClose: () => void;
         },
   );
   const allTasks = useTasksInRange(d.date, d.date);
+  const links = useCollection('overlapLinks');
+  // Suprapunerile activității deschise (după ora salvată), cu relația aleasă
+  const overlapsHere = existing?.start
+    ? overlapPairs(allTasks, toLocalDate(existing.start, tz), tz, links).filter((p) => p.a.id === existing.id || p.b.id === existing.id)
+    : [];
   const [slotMsg, setSlotMsg] = useState<string | null>(null);
   const [scope, setScope] = useState<'one' | 'all'>('one');
   const [repeat, setRepeat] = useState<RepeatState>(() => (rec ? fromRule(rec.rule, rec.until ?? null) : { mode: 'none', weekdays: [weekday(d.date)], until: null }));
@@ -148,8 +189,10 @@ function Sheet({ args, onClose, notify }: { args: OpenArgs; onClose: () => void;
     setBusy(true);
     try {
       const r = await fn();
-      notify(msg, 'actionId' in r ? r.actionId : r.id);
+      const id = 'actionId' in r ? r.actionId : r.id;
+      notify(msg, id);
       onClose();
+      onSaved(id);
     } catch (e) {
       if (e instanceof ValidationError) setErrors(e.errors);
       else setErrors({ title: (e as Error).message });
@@ -415,6 +458,32 @@ function Sheet({ args, onClose, notify }: { args: OpenArgs; onClose: () => void;
               </Field>
             ) : null}
 
+            {overlapsHere.length ? (
+              <Field label="Suprapuneri">
+                {overlapsHere.map((p) => {
+                  const other = p.a.id === existing!.id ? p.b : p.a;
+                  const label = p.mode === 'unconfirmed' ? 'Neconfirmată' : p.mode === 'nested' ? (p.relation?.primaryId === existing!.id ? 'Integrată aici' : 'În interiorul ei') : MODE_LABEL[p.mode];
+                  return (
+                    <Pressable
+                      key={other.id}
+                      onPress={() => { onClose(); onOverlap(existing!, other); }}
+                      accessibilityRole="button"
+                      accessibilityLabel={`${other.title}, ${label}. Schimbă`}
+                      style={styles.overlapRow}
+                    >
+                      <View style={{ flex: 1 }}>
+                        <T v="body" numberOfLines={1}>{other.title}</T>
+                        <T v="label" style={{ fontSize: 13, color: p.mode === 'unconfirmed' || p.mode === 'conflict' ? colors.warning : colors.muted }}>
+                          {label}{p.relation?.implicit ? ' (automat)' : ''} · {p.minutes} min împreună
+                        </T>
+                      </View>
+                      <T v="label" style={{ color: colors.primary }}>Schimbă</T>
+                    </Pressable>
+                  );
+                })}
+              </Field>
+            ) : null}
+
             {existing ? (
               <View style={styles.actions}>
                 {existing.kind === 'task' ? (
@@ -565,6 +634,7 @@ const styles = StyleSheet.create({
   segmented: { flexDirection: 'row', backgroundColor: '#EFEBDF', borderRadius: radius.pill, padding: 3, marginTop: space.md },
   seg: { flex: 1, minHeight: 38, alignItems: 'center', justifyContent: 'center', borderRadius: radius.pill },
   segOn: { backgroundColor: colors.surfaceRaised },
+  overlapRow: { flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 52, paddingVertical: space.sm, borderBottomWidth: hairline, borderBottomColor: colors.divider },
   toggleRow: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: space.md, borderBottomWidth: hairline, borderBottomColor: colors.divider, marginTop: space.sm },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, marginTop: space.xl },
   toastWrap: { position: 'absolute', left: 0, right: 0, bottom: 168, alignItems: 'center', paddingHorizontal: space.lg },

@@ -8,10 +8,10 @@
  *  - ore de liniște respectate; inițiativa proactivă limitată pe zi.
  */
 import { periodicRitualFor } from './reports';
-import { findConflicts } from './tasks';
+import { unresolvedConflicts } from './parallel';
 import { addDays, formatDuration, localToInstant, toLocalDate, toLocalTime, weekday } from './time';
 import { dayIndicators, tasksForDay } from './today';
-import type { Category, Instant, LocalDate, LocalTime, Permissions, Ritual, Task, UserProfile } from './types';
+import type { Category, Instant, LocalDate, LocalTime, OverlapLink, Permissions, Ritual, Task, UserProfile } from './types';
 
 export interface PlannedNotification {
   key: string;
@@ -43,6 +43,8 @@ export function planNotifications(opts: {
   now: Date;
   days?: number;
   /** Remindere suplimentare (obiceiuri, rutine, facturi), deja filtrate (nu includ ce e realizat/plătit/pe pauză). */
+  /** relațiile Parallel Activities: suprapunerile confirmate nu declanșează Midday check-in */
+  overlapLinks?: OverlapLink[];
   extraReminders?: { key: string; date: LocalDate; time: LocalTime; fireAt?: string; title: string; body: string; url: string; ignoreQuiet?: boolean }[];
 }): PlannedNotification[] {
   const { tasks, categories, rituals, permissions, profile, now } = opts;
@@ -123,7 +125,7 @@ export function planNotifications(opts: {
   const midday = ritual('midday');
   if (midday) {
     const { scheduled } = tasksForDay(tasks, today, tz);
-    const c = findConflicts(scheduled.filter((t) => Date.parse(t.start!) > now.getTime()));
+    const c = unresolvedConflicts(scheduled.filter((t) => Date.parse(t.start!) > now.getTime()), tz, opts.overlapLinks ?? []);
     if (c.length) push({ key: `ritual:midday:${today}`, fireAt: localToInstant(today, '12:00', tz).toISOString(), title: 'Ai o suprapunere azi', body: 'Două activități se suprapun după-amiază. Le reorganizăm?', url: miloDraft('Am o suprapunere azi după-amiază. Ce propui?'), kind: 'ritual' });
   }
 

@@ -24,7 +24,7 @@ export default function MiloScreen() {
   const store = useStore();
   const profile = useProfile();
   const insets = useSafeAreaInsets();
-  const { notify } = useTaskSheet();
+  const { notify, checkOverlaps } = useTaskSheet();
   const allMessages = useCollection('messages');
   const conversations = useCollection('conversations');
   const conv = conversations.find((c) => c.context === 'main');
@@ -69,7 +69,7 @@ export default function MiloScreen() {
   const decide = async (m: Message, p: ActionProposal, accept: boolean) => {
     try {
       const r = await resolveProposal(store, profile, m.id, p.id, accept);
-      if (r.proposal.status === 'confirmed') notify('Făcut.', r.actionId);
+      if (r.proposal.status === 'confirmed') { notify('Făcut.', r.actionId); if (r.actionId) checkOverlaps(r.actionId); }
       else if (r.proposal.status === 'failed') notify(r.proposal.error ?? 'Nu s-a putut executa.');
     } catch (e) {
       notify((e as Error).message);

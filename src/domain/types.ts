@@ -192,6 +192,22 @@ export interface Task extends BaseEntity {
   wellnessKey?: string | null;
 }
 
+/**
+ * Parallel Activities: relația confirmată dintre două activități care se suprapun.
+ * Referințele sunt stabile și la aparițiile recurente: `r:<recurrenceId>` (toată seria) sau `t:<taskId>`.
+ * `date` = doar în acea zi; fără `date` = toate aparițiile (de la `from` încolo).
+ */
+export type OverlapMode = 'parallel' | 'nested' | 'conflict';
+export interface OverlapLink extends BaseEntity {
+  a: string;
+  b: string;
+  mode: OverlapMode;
+  /** activitatea principală (doar pentru `nested`) */
+  primary?: string | null;
+  date?: LocalDate | null;
+  from?: LocalDate | null;
+}
+
 export interface ScheduleBlock extends BaseEntity {
   kind: 'break' | 'travel' | 'focus' | 'group' | 'protected';
   title?: string;
@@ -1076,6 +1092,7 @@ export interface Collections {
   tasks: Task;
   scheduleBlocks: ScheduleBlock;
   recurrences: Recurrence;
+  overlapLinks: OverlapLink;
   projects: Project;
   milestones: Milestone;
   goals: Goal;

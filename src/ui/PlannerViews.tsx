@@ -3,7 +3,8 @@
  */
 import { TriangleAlert } from 'lucide-react-native';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
-import { findConflicts } from '@/domain/tasks';
+import { unresolvedConflicts } from '@/domain/parallel';
+import { useCollection } from '@/data/StoreProvider';
 import { addDays, daysInMonth, formatDuration, weekday } from '@/domain/time';
 import { layoutDay } from '@/domain/timeline';
 import { tasksForDay } from '@/domain/today';
@@ -60,11 +61,12 @@ export function WeekView({ days, today, tasks, categories, tz, dayStart, dayEnd,
   days: LocalDate[]; today: LocalDate; tasks: Task[]; categories: Category[]; tz: string; dayStart: string; dayEnd: string;
   onPress: (t: Task) => void; onEmpty: (date: LocalDate, time: string) => void;
 }) {
+  const links = useCollection('overlapLinks');
   // Aceeași fereastră orară pentru toate zilele, ca rândurile să se alinieze.
-  const first = days.map((d) => layoutDay(tasks, d, tz, { pxPerMinute: WEEK_PX, dayStart, dayEnd }));
+  const first = days.map((d) => layoutDay(tasks, d, tz, { pxPerMinute: WEEK_PX, dayStart, dayEnd, links, mode: 'lanes' }));
   const startLabel = first.map((l) => l.hours[0]?.label ?? dayStart).sort()[0];
   const endLabel = first.map((l) => l.hours[l.hours.length - 1]?.label ?? dayEnd).sort().reverse()[0];
-  const layouts = days.map((d) => layoutDay(tasks, d, tz, { pxPerMinute: WEEK_PX, dayStart: startLabel, dayEnd: endLabel === '00:00' ? '24:00' : endLabel }));
+  const layouts = days.map((d) => layoutDay(tasks, d, tz, { pxPerMinute: WEEK_PX, dayStart: startLabel, dayEnd: endLabel === '00:00' ? '24:00' : endLabel, links, mode: 'lanes' }));
   const H = Math.max(...layouts.map((l) => l.height));
   const hours = layouts[0].hours;
 
@@ -79,7 +81,6 @@ export function WeekView({ days, today, tasks, categories, tz, dayStart, dayEnd,
         {days.map((d, i) => {
           const L = layouts[i];
           const isToday = d === today;
-          const conflictIds = new Set(findConflicts(L.blocks.map((b) => b.task)).flatMap((c) => [c.a, c.b]));
           return (
             <View key={d} style={{ width: COL_W }}>
               <View style={[styles.wHead, isToday && { backgroundColor: '#EFEBDF' }]}>
@@ -107,7 +108,7 @@ export function WeekView({ days, today, tasks, categories, tz, dayStart, dayEnd,
                       hitSlop={{ top: Math.max(0, (44 - b.height) / 2), bottom: Math.max(0, (44 - b.height) / 2) }}
                       style={[styles.wBlock, {
                         top: b.top, height: Math.max(b.height - 2, 2), left: 3 + b.left * w, width: b.width * w - 2, zIndex: b.overlay ? 2 : 1,
-                        borderLeftColor: categoryColor(c?.color), borderColor: conflictIds.has(b.task.id) ? colors.warning : 'transparent',
+                        borderLeftColor: categoryColor(c?.color), borderColor: b.conflict ? colors.warning : 'transparent',
                       }]}
                     >
                       {b.height >= 14 ? (
@@ -132,6 +133,7 @@ export function MonthView({ year, month, weekStartsOn, today, selected, onSelect
   year: number; month: number; weekStartsOn: 0 | 1; today: LocalDate; selected: LocalDate; onSelect: (d: LocalDate) => void;
   tasks: Task[]; allTasks?: Task[]; categories: Category[]; tz: string; onPress: (t: Task) => void; onOpenDay?: () => void;
 }) {
+  const links = useCollection('overlapLinks');
   const other = allTasks ? (() => { const x = tasksForDay(allTasks, selected, tz); return [...x.unscheduled, ...x.scheduled].filter((t) => !t.isPriority).length; })() : 0;
   const first = `${year}-${String(month).padStart(2, '0')}-01`;
   const lead = (weekday(first) - weekStartsOn + 7) % 7;
@@ -155,7 +157,7 @@ export function MonthView({ year, month, weekStartsOn, today, selected, onSelect
             if (!d) return <View key={i} style={styles.mCell} />;
             const { scheduled, unscheduled } = tasksForDay(tasks, d, tz);
             const items = [...unscheduled, ...scheduled];
-            const conflict = findConflicts(scheduled).length > 0;
+            const conflict = unresolvedConflicts(scheduled, tz, links).length > 0;
             const dl = deadlinesOn(d).length;
             const isSel = d === selected;
             const isToday = d === today;

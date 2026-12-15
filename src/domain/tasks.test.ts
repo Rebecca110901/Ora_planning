@@ -112,11 +112,11 @@ describe('timeline proporțional', () => {
     expect(L.height).toBe(16 * 60 * 1.5);
   });
 
-  it('suprapunerile primesc benzi separate', async () => {
+  it('suprapunerile primesc benzi separate (vederea săptămânală)', async () => {
     await createTask(store, draft({ title: 'A', startTime: '10:00', durationMinutes: 80 }), TZ); // sub 90 min: nu e „container”
     await createTask(store, draft({ title: 'B', startTime: '10:30', durationMinutes: 30 }), TZ);
     await createTask(store, draft({ title: 'C', startTime: '11:00', durationMinutes: 30 }), TZ);
-    const L = layoutDay(store.all('tasks'), '2026-12-01', TZ, { pxPerMinute: 1, dayStart: '07:00', dayEnd: '23:00' });
+    const L = layoutDay(store.all('tasks'), '2026-12-01', TZ, { pxPerMinute: 1, dayStart: '07:00', dayEnd: '23:00', mode: 'lanes' });
     const b = Object.fromEntries(L.blocks.map((x) => [x.task.title, x]));
     expect(b.A.lane).toBe(0);
     expect(b.B.lane).toBe(1);
@@ -154,7 +154,7 @@ describe('activitățile scurte stau deasupra celor lungi', () => {
   it('vitamina D în timpul programului: programul pe toată lățimea, vitamina peste el', async () => {
     const { layoutDay } = await import('./timeline');
     const mk = (id: string, s: string, e: string) => ({ id, title: id, start: `2026-12-14T${s}:00Z`, end: `2026-12-14T${e}:00Z`, status: 'planned', deletedAt: null } as never);
-    const L = layoutDay([mk('Program', '06:30', '15:30'), mk('Vitamina D', '11:00', '11:05'), mk('Fier', '14:00', '14:05'), mk('Ședință', '15:00', '16:00')], '2026-12-14', 'Europe/Bucharest', { pxPerMinute: 1, dayStart: '06:00', dayEnd: '24:00' });
+    const L = layoutDay([mk('Program', '06:30', '15:30'), mk('Vitamina D', '11:00', '11:05'), mk('Fier', '14:00', '14:05'), mk('Ședință', '15:00', '16:00')], '2026-12-14', 'Europe/Bucharest', { pxPerMinute: 1, dayStart: '06:00', dayEnd: '24:00', mode: 'lanes' });
     const b = Object.fromEntries(L.blocks.map((x) => [x.task.id, x]));
     expect(b['Vitamina D'].overlay).toBe(true);
     expect(b['Fier'].overlay).toBe(true);

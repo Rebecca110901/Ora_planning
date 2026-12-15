@@ -11,7 +11,7 @@ import { getAccessCode } from '@/data/secret';
 import { dueRitual, findRitual, generateRitual, ritualKey } from '@/domain/milo/rituals';
 import { useCollection, useProfile, useStore } from '@/data/StoreProvider';
 import { useTasksInRange } from '@/data/useTasks';
-import { findConflicts } from '@/domain/tasks';
+import { unresolvedConflicts } from '@/domain/parallel';
 import { formatDuration, toLocalDate } from '@/domain/time';
 import { quoteOfDay } from '@/domain/quotes';
 import { dayIndicators, tasksForDay } from '@/domain/today';
@@ -37,7 +37,8 @@ export default function TodayScreen() {
 
   const ind = dayIndicators(tasks, blocks, today, profile);
   const { scheduled, unscheduled } = tasksForDay(tasks, today, tz);
-  const conflicts = findConflicts(scheduled);
+  const links = useCollection('overlapLinks');
+  const conflicts = unresolvedConflicts(scheduled, tz, links);
   const empty = scheduled.length === 0 && unscheduled.length === 0;
 
   // Ritualuri: Morning Briefing (după 07:00) și Evening Review (după 22:00), generate o dată pe zi.

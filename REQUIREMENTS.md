@@ -57,6 +57,7 @@ Nicio cerință nu este eliminată; cele neimplementate rămân aici până la l
 | Fix vs flexibil (fixele nu se amână automat) | ✅ | Testat |
 | Termen-limită separat de execuție, neschimbat la replanificare | ✅ | Testat |
 | Conflicte vizibile (Today, Weekly, Monthly, mesajul zilei) | ✅ | Testat |
+| Parallel Activities: integrate (nested), stivuite (în paralel), conflict păstrat; „A little overlap.” la adăugare/mutare/editare; relația memorată (doar ziua / toate aparițiile viitoare); Milo (parallel_with, set_overlap); timpul ocupat nu se dublează | ✅ | Testat (parallel.test, parallelTools.test) |
 | Restanțe marcate | ✅ | |
 | Planner Daily (navigare zile, zi trecută marcată) | ✅ | Același component ca Today |
 | Planner Agenda | ✅ | |

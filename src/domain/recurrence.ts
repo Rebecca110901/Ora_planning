@@ -116,12 +116,13 @@ export async function createRecurrence(
   store: Store,
   input: { rule: RepeatRule; startDate: LocalDate; until?: LocalDate | null; timezone: string; template: RecurrenceTemplate },
   actor: Actor = 'user',
+  extraOps?: (rec: Recurrence) => Op[],
 ) {
   if (!input.template.title.trim()) throw new Error('Scrie un titlu.');
   if (input.rule.freq === 'weekly' && input.rule.weekdays.length === 0) throw new Error('Alege cel puțin o zi a săptămânii.');
   if (input.until && input.until < input.startDate) throw new Error('Data de final e înaintea datei de început.');
   const rec: Recurrence = { ...store.base(actor === 'milo' ? 'milo' : 'manual'), ...input, exceptions: [] };
-  return store.commit({ actor, kind: 'recurrence.create', description: `Recurent: ${input.template.title} (${describeRule(input.rule, input.until)})`, ops: [{ type: 'put', collection: 'recurrences', record: rec }] });
+  return store.commit({ actor, kind: 'recurrence.create', description: `Recurent: ${input.template.title} (${describeRule(input.rule, input.until)})`, ops: [{ type: 'put', collection: 'recurrences', record: rec }, ...(extraOps?.(rec) ?? [])] });
 }
 
 export async function updateRecurrence(

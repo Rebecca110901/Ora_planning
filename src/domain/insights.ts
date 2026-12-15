@@ -12,7 +12,8 @@ import { addMonths, monthRange, savedAmount } from './finance';
 import { addDays, clip, dayRange, toLocalDate, totalMinutes, unionIntervals, weekday, type Interval } from './time';
 import { dayIndicators } from './today';
 import { tasksWithOccurrences } from './recurrence';
-import type { Category, Collections, FinanceCategory, Goal, GoalLink, Habit, HabitLog, LocalDate, MealPlan, Milestone, Project, Recipe, SavingGoal, ScheduleBlock, Task, Transaction, UserProfile } from './types';
+import { overlapPairs } from './parallel';
+import type { Category, Collections, FinanceCategory, Goal, GoalLink, Habit, HabitLog, LocalDate, MealPlan, Milestone, OverlapLink, Project, Recipe, SavingGoal, ScheduleBlock, Task, Transaction, UserProfile } from './types';
 
 export type PeriodKind = 'week' | 'month' | 'quarter' | 'year';
 
@@ -72,6 +73,8 @@ export interface InsightData {
   meals: MealPlan[];
   recipes: Recipe[];
   profile: UserProfile;
+  /** relațiile Parallel Activities (opțional — fără ele, suprapunerile din aceeași categorie se contopesc) */
+  overlapLinks?: OverlapLink[];
 }
 
 function taskDate(t: Task, tz: string): LocalDate | null {
@@ -107,7 +110,20 @@ export function timeInsights(d: InsightData, r: Range): TimeInsights {
   const plannedMinutes = totalMinutes(unionIntervals(scheduled.map((x) => x.i)));
   const cats = new Map<string | null, Interval[]>();
   for (const x of scheduled) cats.set(x.t.categoryId ?? null, [...(cats.get(x.t.categoryId ?? null) ?? []), x.i]);
-  const byCategory = [...cats].map(([categoryId, is]) => ({ categoryId, minutes: totalMinutes(unionIntervals(is)) })).sort((a, b) => b.minutes - a.minutes);
+  // Timpul total = reuniunea intervalelor (două activități simultane nu dublează timpul ocupat).
+  // Pe categorii, activitățile confirmate în paralel / integrate își păstrează fiecare durata proprie.
+  const sharedByCat = new Map<string | null, number>();
+  if (d.overlapLinks?.length) {
+    for (let day = r.from; day <= r.to; day = addDays(day, 1)) {
+      for (const p of overlapPairs(active, day, tz, d.overlapLinks, { includeDone: true })) {
+        if (p.mode !== 'parallel' && p.mode !== 'nested') continue;
+        const k = p.a.categoryId ?? null;
+        if (k !== (p.b.categoryId ?? null)) continue;
+        sharedByCat.set(k, (sharedByCat.get(k) ?? 0) + p.minutes);
+      }
+    }
+  }
+  const byCategory = [...cats].map(([categoryId, is]) => ({ categoryId, minutes: totalMinutes(unionIntervals(is)) + (sharedByCat.get(categoryId) ?? 0) })).sort((a, b) => b.minutes - a.minutes);
   const inR = active.filter((t) => inRange(taskDate(t, tz), r));
   const done = inR.filter((t) => t.status === 'done' && t.kind === 'task');
   const measured = done.filter((t) => t.actualMinutes != null && t.actualMinutes > 0);
@@ -238,6 +254,6 @@ export function collectInsightData(get: <K extends keyof Collections>(c: K) => C
     blocks: get('scheduleBlocks'), categories: get('categories'), habits: get('habits'), habitLogs: get('habitLogs'),
     transactions: get('transactions'), financeCategories: get('financeCategories'), savingGoals: get('savingGoals'),
     goals: get('goals'), goalLinks: get('goalLinks'), projects: get('projects'), milestones: get('milestones'),
-    meals: get('mealPlans'), recipes: get('recipes'), profile: get('profile')[0],
+    meals: get('mealPlans'), recipes: get('recipes'), profile: get('profile')[0], overlapLinks: get('overlapLinks'),
   };
 }

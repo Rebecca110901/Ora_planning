@@ -57,8 +57,8 @@ describe('router: modelul potrivit pentru fiecare cerere', () => {
     expect(R('Organizează-mi săptămâna viitoare').days).toBe(7);
   });
 
-  it('toate grupurile acoperă cele 37 de instrumente', () => {
-    expect(Object.values(TOOL_GROUPS).flat()).toHaveLength(37);
+  it('toate grupurile acoperă cele 38 de instrumente', () => {
+    expect(Object.values(TOOL_GROUPS).flat()).toHaveLength(38);
   });
 });
 

@@ -18,7 +18,7 @@ import { colors, fonts, hairline, lining, maxContentWidth, radius, space } from 
 
 type Notify = (message: string, undo?: string) => void;
 
-export function MoveSheet({ task, onClose, notify }: { task: Task; onClose: () => void; notify: Notify }) {
+export function MoveSheet({ task, onClose, notify, onMoved }: { task: Task; onClose: () => void; notify: Notify; onMoved?: (e: ActionLogEntry) => void }) {
   const store = useStore();
   const profile = useProfile();
   const insets = useSafeAreaInsets();
@@ -33,6 +33,7 @@ export function MoveSheet({ task, onClose, notify }: { task: Task; onClose: () =
       const e = await fn();
       notify(msg, e.id);
       onClose();
+      onMoved?.(e);
     } catch (err) {
       notify((err as Error).message);
     }

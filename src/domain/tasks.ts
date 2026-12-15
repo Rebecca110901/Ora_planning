@@ -102,7 +102,8 @@ export class ValidationError extends Error {
   }
 }
 
-export async function createTask(store: Store, d: TaskDraft, tz: string, actor: Actor = 'user') {
+/** `extraOps`: operații scrise în același commit (ex. relația „în paralel” cu altă activitate). */
+export async function createTask(store: Store, d: TaskDraft, tz: string, actor: Actor = 'user', extraOps?: (task: Task) => Op[]) {
   const errors = validateDraft(d);
   if (Object.keys(errors).length) throw new ValidationError(errors);
   const fields = draftToFields(d, tz);
@@ -112,7 +113,7 @@ export async function createTask(store: Store, d: TaskDraft, tz: string, actor: 
     postponeCount: 0,
     ...fields,
   } as Task;
-  const entry = await store.commit({ actor, kind: 'task.create', description: `Adăugat: ${task.title}`, ops: [{ type: 'put', collection: 'tasks', record: task }] });
+  const entry = await store.commit({ actor, kind: 'task.create', description: `Adăugat: ${task.title}`, ops: [{ type: 'put', collection: 'tasks', record: task }, ...(extraOps?.(task) ?? [])] });
   return Object.assign(task, { actionId: entry.id });
 }
 
@@ -120,9 +121,10 @@ export async function createTask(store: Store, d: TaskDraft, tz: string, actor: 
  * Aplică o modificare unei activități. Pentru o apariție recurentă virtuală, o transformă întâi
  * în activitate reală + excepție („doar aceasta”), totul într-un singur commit atomic.
  */
-export function patchTask(store: Store, t: Task, changes: Partial<Task>, kind: string, description: string, actor: Actor = 'user') {
+export function patchTask(store: Store, t: Task, changes: Partial<Task>, kind: string, description: string, actor: Actor = 'user', extraOps?: (updated: Task) => Op[]) {
   const { ops, real } = materializeOps(store, t);
   ops.push({ type: 'patch', collection: 'tasks', id: real.id, changes, expectedVersion: t.virtual ? real.version : t.version });
+  if (extraOps) ops.push(...extraOps({ ...real, ...changes } as Task));
   return store.commit({ actor, kind, description, ops });
 }
 
@@ -177,13 +179,13 @@ export async function postponeOneDay(store: Store, t: Task, tz: string, actor: A
  * Mută o activitate la o nouă oră de început (păstrează durata și termenul).
  * Mutarea manuală e permisă și pentru activitățile fixe — utilizatorul decide.
  */
-export async function moveTask(store: Store, t: Task, date: LocalDate, time: LocalTime, tz: string, actor: Actor = 'user') {
+export async function moveTask(store: Store, t: Task, date: LocalDate, time: LocalTime, tz: string, actor: Actor = 'user', extraOps?: (moved: Task) => Op[]) {
   const dur = t.start && t.end ? Date.parse(t.end) - Date.parse(t.start) : (t.estimatedMinutes ?? 60) * 60000;
   const start = localToInstant(date, time, tz);
   return patchTask(store, t, {
     start: start.toISOString(), end: new Date(start.getTime() + dur).toISOString(), allDay: false, allDayDate: null,
     status: t.status === 'done' ? 'done' : 'planned',
-  }, 'task.move', `Mutat la ${time}: ${t.title}`, actor);
+  }, 'task.move', `Mutat la ${time}: ${t.title}`, actor, extraOps);
 }
 
 /** Durata efectivă introdusă manual (minute) — sursă pentru Insights. */
