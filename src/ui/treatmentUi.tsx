@@ -106,7 +106,7 @@ export function TreatmentSheet({ s, d, today, onClose, onEdit }: { s: Supplement
         <Stat n={p.remaining} l="rămase" />
         <Stat n={pct(p.consistency)} l="consecvență" />
       </View>
-      <T v="label" style={{ fontSize: 12, ...lining }}>{p.lastDate ? `Ultima administrare estimată: ${longDate(p.lastDate)}.` : ''}{p.missed ? ` ${p.missed} ${p.missed === 1 ? 'doză omisă' : 'doze omise'} — nu se recuperează.` : ''}</T>
+      <T v="label" style={{ fontSize: 12, ...lining }}>{p.lastDate ? `Ultima administrare estimată: ${longDate(p.lastDate)}.` : ''}{p.missed ? ` ${p.missed} ${p.missed === 1 ? 'doză omisă' : 'doze omise'} — nu se dublează.` : ''}</T>
 
       <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: space.lg }}>
         <Pressable onPress={() => shift(-1)} disabled={ym <= minYm} accessibilityRole="button" accessibilityLabel="Luna anterioară" style={[kitStyles.iconBtn, ym <= minYm && { opacity: 0.3 }]}><T v="heading">‹</T></Pressable>
@@ -198,7 +198,7 @@ function ConsultSetupSheet({ d, onClose }: { d: DoseData; onClose: () => void })
           );
         })}
       </> : null}
-      <T v="label" style={{ fontSize: 12, marginTop: space.lg }}>Ora nu schimbă dozele și nu reprogramează dozele omise.</T>
+      <T v="label" style={{ fontSize: 12, marginTop: space.lg }}>Ora nu schimbă dozele și nu reprogramează singură dozele omise.</T>
     </BottomSheet>
   );
 }

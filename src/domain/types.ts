@@ -1009,6 +1009,8 @@ export interface Supplement extends BaseEntity {
   stock?: { enabled: boolean; qty: number; unit: string; perDose: number; threshold: number; alertDays?: number | null } | null;
   status: 'active' | 'archived';
   pauses: { from: LocalDate; to: LocalDate | null }[];
+  /** Doze uitate mutate de utilizator (doar „o dată la N zile”): de la `to` programul se numără din nou; `missed` rămâne omisă. */
+  shifts?: { missed: LocalDate; to: LocalDate }[];
   /** Tratament: categorie (fier, vitamina D…), culoare de accent, text de notificare propriu. */
   category?: string | null;
   accent?: 'rose' | 'gold' | 'sage' | 'blue' | 'lavender' | null;

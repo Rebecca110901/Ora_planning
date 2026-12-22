@@ -4,7 +4,7 @@
  * - Frecvența „o zi da, o zi nu” se socotește de la data începerii, pe zile calendaristice locale
  *   (nu după zilele săptămânii sau paritatea datei) — merge corect peste luni, ani și ora de vară.
  * - Zilele de pauză nu sunt ratate și nu intră în consecvență.
- * - Ora nu modifică doze și nu reprogramează dozele omise: o doză omisă rămâne omisă.
+ * - Ora nu modifică doze și nu reprogramează singură dozele omise: o doză omisă rămâne omisă, chiar dacă utilizatorul mută programul.
  * - O etapă nouă (phaseOf) poate cere confirmarea produsului; până atunci nu se programează.
  */
 import { newId } from '@/data/ids';
@@ -85,7 +85,7 @@ export function treatmentProgress(s: Supplement, logs: DoseLog[], today: LocalDa
 export async function shiftStart(store: Store, s: Supplement, startDate: LocalDate, opts: { keepDuration: boolean }) {
   const delta = days(s.startDate, startDate);
   if (!delta) return;
-  const ops: Op[] = [{ type: 'patch', collection: 'supplements', id: s.id, changes: { startDate, endDate: opts.keepDuration && s.endDate ? addDays(s.endDate, delta) : s.endDate ?? null } }];
+  const ops: Op[] = [{ type: 'patch', collection: 'supplements', id: s.id, changes: { startDate, shifts: [], endDate: opts.keepDuration && s.endDate ? addDays(s.endDate, delta) : s.endDate ?? null } }];
   if (opts.keepDuration) {
     let cur: ID = s.id;
     for (let i = 0; i < 5; i++) {

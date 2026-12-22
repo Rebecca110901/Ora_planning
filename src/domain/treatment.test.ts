@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { MemoryAdapter } from '@/data/adapters/memory';
 import { ensureDefaults } from '@/data/defaults';
 import { Store } from '@/data/store';
-import { doseData, doseReminderItems, dosesOn, scheduledOn, stockAlerts, toggleTaken } from './dose';
+import { doseData, doseReminderItems, dosesOn, movableMissed, moveMissedToToday, scheduledOn, stockAlerts, toggleTaken, undoMove } from './dose';
 import { pendingPhases, scheduledDates, setupConsultPlan, shiftStart, spacingConflicts, treatmentDayStatus, treatmentProgress, confirmPhase } from './treatment';
 
 let store: Store;
@@ -79,6 +79,41 @@ describe('tratamentul din consult', () => {
     await shiftStart(store, sup('Zenyth'), '2026-12-13', { keepDuration: true });
     expect(sup('Zenyth')).toMatchObject({ startDate: '2026-12-13', endDate: '2027-03-12' });
     expect(sup('2000 UI')).toMatchObject({ startDate: '2027-03-13', endDate: '2027-05-02' });
+  });
+
+  it('doza uitată luni se mută pe marți, apoi joi, sâmbătă', async () => {
+    await setupConsultPlan(store, { ironStock: 30, d3Stock: null, toLibrary: [] });
+    const today = '2026-12-22';
+    const day = (date: string) => dosesOn(dd(), date).find((x) => x.supplement.name.includes('SiderAL'))!;
+    for (const x of ['2026-12-11', '2026-12-13', '2026-12-15', '2026-12-17', '2026-12-19']) await toggleTaken(store, day(x));
+    const before = treatmentProgress(sup('SiderAL'), store.all('doseLogs'), today);
+    expect(movableMissed(sup('SiderAL'), store.all('doseLogs'), today)).toBe('2026-12-21');
+    expect(movableMissed(sup('Zenyth'), store.all('doseLogs'), today)).toBeNull(); // zilnic
+    expect(await moveMissedToToday(store, sup('SiderAL').id, today)).toBe(true);
+    expect(await moveMissedToToday(store, sup('SiderAL').id, today)).toBe(false); // a doua apăsare
+    const iron = sup('SiderAL');
+    expect(scheduledDates(iron, '2026-12-17', '2026-12-27')).toEqual(['2026-12-17', '2026-12-19', '2026-12-21', '2026-12-22', '2026-12-24', '2026-12-26']);
+    expect(treatmentDayStatus(iron, store.all('doseLogs'), '2026-12-21', today)).toBe('missed');
+    expect(treatmentDayStatus(iron, store.all('doseLogs'), '2026-12-23', today)).toBe('rest');
+    expect(iron.endDate).toBe('2027-03-10');
+    const after = treatmentProgress(iron, store.all('doseLogs'), today);
+    expect([before.remaining, after.remaining, after.missed]).toEqual([39, 40, 1]);
+    const n = doseReminderItems(dd(), ['2026-12-22', '2026-12-23', '2026-12-24'], new Date('2026-12-22T08:00:00Z')).filter((x) => x.time === '16:00');
+    expect(n.map((x) => x.date)).toEqual(['2026-12-22', '2026-12-24']);
+    expect(await undoMove(store, iron.id, today)).toBe(true);
+    expect(scheduledOn(sup('SiderAL'), '2026-12-23')).toBe(true);
+    await moveMissedToToday(store, iron.id, today);
+    await toggleTaken(store, day(today));
+    expect(await undoMove(store, iron.id, today)).toBe(false); // deja luată
+  });
+
+  it('nu oferă mutarea dacă doza a fost luată, e zi programată sau pauză', async () => {
+    await setupConsultPlan(store, { ironStock: null, d3Stock: null, toLibrary: [] });
+    const iron = sup('SiderAL');
+    expect(movableMissed(iron, [], '2026-12-23')).toBeNull();
+    expect(movableMissed({ ...iron, pauses: [{ from: '2026-12-22', to: null }] }, [], '2026-12-22')).toBeNull();
+    await toggleTaken(store, dosesOn(dd(), '2026-12-21').find((x) => x.supplement.id === iron.id)!);
+    expect(movableMissed(iron, store.all('doseLogs'), '2026-12-22')).toBeNull();
   });
 
   it('avertizează discret când alt supliment e prea aproape de fier', async () => {

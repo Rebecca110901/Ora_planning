@@ -9,8 +9,8 @@ import { Pressable, StyleSheet, Switch, View } from 'react-native';
 import { newId } from '@/data/ids';
 import { useProfile, useStore } from '@/data/StoreProvider';
 import {
-  byMoment, dayProgress, doseText, dayStatus, daysLeft, DOSE_UNITS, dosesOn, fmtQty, isPaused, markSkipped, MOMENT_LABEL, MOMENT_TIME, MOMENTS, pauseSupplement,
-  restock, resumeSupplement, saveSupplement, setArchived, snoozeGroup, stockAlerts, takeAll, toggleTaken, type DoseData, type DoseItem, type SupplementDraft,
+  byMoment, canUndoMove, dayProgress, doseText, dayStatus, daysLeft, DOSE_UNITS, dosesOn, fmtQty, isPaused, markSkipped, MOMENT_LABEL, MOMENT_TIME, MOMENTS, movableMissed, moveMissedToToday, pauseSupplement,
+  restock, resumeSupplement, saveSupplement, setArchived, snoozeGroup, stockAlerts, takeAll, toggleTaken, undoMove, type DoseData, type DoseItem, type SupplementDraft,
 } from '@/domain/dose';
 import { ensureWellnessSettings } from '@/domain/movement';
 import { addDays, daysInMonth, toLocalDate, weekday } from '@/domain/time';
@@ -45,6 +45,8 @@ export function DoseTab({ d, focus }: { d: DoseData; focus?: { date?: string; ti
   const alerts = sel === today ? stockAlerts(d, today) : [];
   // Zile de pauză (ex. fierul o zi da, o zi nu) — nu sunt ratate.
   const rest = d.supplements.filter((x) => x.status === 'active' && !x.needsConfirmation && isTreatment(x) && x.frequency.kind !== 'daily' && sel >= x.startDate && sel <= x.endDate! && !items.some((i) => i.supplement.id === x.id));
+  const forgotten = sel === today ? d.supplements.flatMap((x) => { const missed = movableMissed(x, d.logs, today); return missed ? [{ x, missed }] : []; }) : [];
+  const moved = sel === today ? d.supplements.filter((x) => canUndoMove(x, d.logs, today)) : [];
   const spacing = spacingConflicts(d.supplements, sel);
   const notes = items.map((i) => i.supplement).filter((x, i, a) => x.spacing && a.findIndex((y) => y.id === x.id) === i);
 
@@ -91,6 +93,20 @@ export function DoseTab({ d, focus }: { d: DoseData; focus?: { date?: string; ti
           <T v="label" style={{ fontSize: 12, marginTop: 4 }}>Sau bifează-le pe rând mai jos.</T>
         </View>
       ) : null}
+
+      {forgotten.map(({ x, missed }) => (
+        <View key={x.id} style={[kitStyles.box, { marginTop: space.lg }]}>
+          <T v="label" style={{ color: colors.ink }}>{x.name}: doza din {longDate(missed)} nu e bifată</T>
+          <T v="label" style={{ fontSize: 12 }}>O poți muta pe azi. Următoarea va fi pe {longDate(addDays(today, x.frequency.kind === 'every_n' ? x.frequency.n : 1))}. Nu dubla doza.</T>
+          <View style={kitStyles.actions}><Button label="Mută pe azi" onPress={async () => { if (await moveMissedToToday(store, x.id, today)) setMsg(`${x.name}: mutat pe azi.`); }} /></View>
+        </View>
+      ))}
+      {moved.map((x) => (
+        <View key={x.id} style={[kitStyles.row, { marginTop: space.md }]}>
+          <T v="label" style={{ flex: 1, fontSize: 12 }}>{x.name}: programul se numără de azi.</T>
+          <Pressable onPress={async () => { if (await undoMove(store, x.id, today)) setMsg('Mutare anulată.'); }} accessibilityRole="button" accessibilityLabel={`Anulează mutarea ${x.name}`} style={s.link}><T v="label" style={s.linkText}>Anulează mutarea</T></Pressable>
+        </View>
+      ))}
 
       {groups.map((g) => (
         <View key={g.moment} style={{ marginTop: space.xl }}>

@@ -6,6 +6,7 @@
  *   scade o singură dată. Anularea bifei adaugă înapoi exact cât s-a scăzut.
  * - Pauzele, arhivarea și editările nu șterg istoricul.
  * - Ora nu recomandă doze, suplimente, combinații și nici recuperarea dozelor omise.
+ * - La „o dată la N zile”, utilizatorul poate muta o doză uitată pe azi; Ora nu face asta singură.
  */
 import type { Op, Store } from '@/data/store';
 import { addDays, weekday } from './time';
@@ -27,11 +28,18 @@ export function isPaused(s: Supplement, date: LocalDate) {
   return s.pauses.some((p) => p.from <= date && (p.to == null || date <= p.to));
 }
 
+const dayDiff = (a: LocalDate, b: LocalDate) => Math.round((Date.parse(b) - Date.parse(a)) / 86400000);
+
+/** Ziua de la care se numără intervalul: începutul sau ultima mutare de dinainte de `date`. */
+function anchorFor(s: Supplement, date: LocalDate): LocalDate {
+  return (s.shifts ?? []).reduce((a, x) => (x.to <= date && x.to > a ? x.to : a), s.startDate);
+}
+
 export function scheduledOn(s: Supplement, date: LocalDate) {
   if (s.status !== 'active' || s.needsConfirmation || date < s.startDate || (s.endDate && date > s.endDate) || isPaused(s, date)) return false;
   const f = s.frequency;
   if (f.kind === 'weekdays') return f.days.includes(weekday(date));
-  if (f.kind === 'every_n') return Math.round((Date.parse(date) - Date.parse(s.startDate)) / 86400000) % Math.max(1, f.n) === 0;
+  if (f.kind === 'every_n') return dayDiff(anchorFor(s, date), date) % Math.max(1, f.n) === 0;
   return true;
 }
 
@@ -121,6 +129,42 @@ export async function markSkipped(store: Store, item: DoseItem, now = new Date()
   }
   ops.push({ type: 'put', collection: 'doseLogs', record: { ...store.base('manual'), date: item.date, supplementId: s.id, slotId: item.slot.id, status: 'skipped', at: now.toISOString(), stockDeducted: 0 } as DoseLog });
   await store.commit({ actor: 'user', kind: 'dose.skip', description: `${s.name}: omis`, ops });
+}
+
+/* ---------- Doza uitată, mutată pe azi ---------- */
+
+/**
+ * Data dozei uitate care poate fi mutată pe azi, sau null. Doar pentru „o dată la N zile”, într-o zi de pauză,
+ * și numai dacă nu s-a luat nimic în ultimele N-1 zile sau azi (intervalul dintre doze nu se scurtează).
+ */
+export function movableMissed(s: Supplement, logs: DoseLog[], today: LocalDate): LocalDate | null {
+  if (s.frequency.kind !== 'every_n' || s.status !== 'active' || s.needsConfirmation) return null;
+  if (today < s.startDate || (s.endDate && today > s.endDate) || isPaused(s, today) || scheduledOn(s, today)) return null;
+  const from = addDays(today, 1 - s.frequency.n);
+  if (logs.some((l) => !l.deletedAt && l.supplementId === s.id && l.status === 'taken' && l.date >= from && l.date <= today)) return null;
+  for (let d = addDays(today, -1); d >= from; d = addDays(d, -1)) if (scheduledOn(s, d)) return d;
+  return null;
+}
+
+/** Mută doza uitată pe azi; următoarele se numără de azi. Doza uitată rămâne omisă, iar finalul nu se schimbă. */
+export async function moveMissedToToday(store: Store, id: ID, today: LocalDate) {
+  const s = store.get('supplements', id);
+  const missed = s ? movableMissed(s, store.all('doseLogs'), today) : null;
+  if (!s || !missed) return false;
+  await store.commit({ actor: 'user', kind: 'dose.shift', description: `${s.name}: doza din ${missed} mutată pe ${today}`, ops: [{ type: 'patch', collection: 'supplements', id, changes: { shifts: [...(s.shifts ?? []), { missed, to: today }] } }] });
+  return true;
+}
+
+/** Mutarea făcută azi se poate anula cât timp doza de azi nu e bifată. */
+export function canUndoMove(s: Supplement, logs: DoseLog[], today: LocalDate) {
+  return !!s.shifts?.some((x) => x.to === today) && !logs.some((l) => !l.deletedAt && l.supplementId === s.id && l.date === today);
+}
+
+export async function undoMove(store: Store, id: ID, today: LocalDate) {
+  const s = store.get('supplements', id);
+  if (!s || !canUndoMove(s, store.all('doseLogs'), today)) return false;
+  await store.commit({ actor: 'user', kind: 'dose.shift', description: `${s.name}: mutare anulată`, ops: [{ type: 'patch', collection: 'supplements', id, changes: { shifts: s.shifts!.filter((x) => x.to !== today) } }] });
+  return true;
 }
 
 const round = (n: number) => Math.round(n * 1000) / 1000;
