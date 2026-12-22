@@ -81,6 +81,13 @@ export default function SkinProductScreen() {
         </View>
       </View>
 
+      {existing?.usage ? (
+        <View style={kitStyles.box}>
+          <T v="meta">Cum se aplică</T>
+          <T v="body" style={{ marginTop: 4 }}>{existing.usage}</T>
+          {existing.amount ? <T v="label" style={{ marginTop: 4 }}>Cantitate: {existing.amount}</T> : null}
+        </View>
+      ) : null}
       <Warnings items={notes} />
       {exp ? <T v="label" style={{ marginTop: space.md, color: exp.daysLeft < 0 ? colors.warning : colors.ink }}>{exp.daysLeft < 0 ? `A expirat pe ${longDate(exp.date)} (după deschidere).` : `Valabil până pe ${longDate(exp.date)} (${exp.daysLeft} zile).`}</T> : null}
 

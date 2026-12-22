@@ -10,7 +10,7 @@ import { Image, PanResponder, Pressable, StyleSheet, View, type GestureResponder
 import { newId } from '@/data/ids';
 import { useCollection, useProfile } from '@/data/StoreProvider';
 import {
-  CATEGORY_LABEL, checkRoutine, currentSlot, dayProgress, DAY_SHORT, LEVEL_LABEL, SLOT_LABEL, skinData,
+  CATEGORY_LABEL, checkRoutine, currentSlot, dayProgress, DAY_SHORT, LEVEL_LABEL, SLOT_LABEL, skinData, STATUS_LABEL,
   type SkinData, type SkinWarning,
 } from '@/domain/skin';
 import { addDays, toLocalDate, toLocalTime } from '@/domain/time';
@@ -147,7 +147,7 @@ export function ProductPicker({ products, title = 'Alege un produs', onPick, onC
   const [showAll, setShowAll] = useState(false);
   const list = products
     .filter((p) => !p.deletedAt && !exclude.includes(p.id))
-    .filter((p) => showAll || p.status === 'in_use' || p.status === 'reserve')
+    .filter((p) => showAll || (p.status !== 'finished' && p.status !== 'expired'))
     .filter((p) => !q.trim() || `${p.name} ${p.brand ?? ''}`.toLowerCase().includes(q.trim().toLowerCase()))
     .sort((a, b) => (a.status === b.status ? a.name.localeCompare(b.name) : a.status === 'in_use' ? -1 : 1));
   return (
@@ -159,7 +159,7 @@ export function ProductPicker({ products, title = 'Alege un produs', onPick, onC
           <ProductThumb p={p} size={36} />
           <View style={{ flex: 1 }}>
             <T v="body">{p.name}</T>
-            <T v="label" style={{ fontSize: 12 }}>{[p.brand, CATEGORY_LABEL[p.category], p.status === 'reserve' ? 'în rezervă' : p.status !== 'in_use' ? 'terminat/expirat' : null].filter(Boolean).join(' · ')}</T>
+            <T v="label" style={{ fontSize: 12 }}>{[p.brand, CATEGORY_LABEL[p.category], p.status !== 'in_use' ? STATUS_LABEL[p.status].toLowerCase() : null].filter(Boolean).join(' · ')}</T>
           </View>
         </Pressable>
       ))}
@@ -340,7 +340,7 @@ export function SkinTodayCard() {
           <T v="body" style={{ fontFamily: fonts.sansMedium }}>Skin Ritual · {SLOT_LABEL[slot]}</T>
           <T v="label" style={{ fontSize: 12 }}>{label}</T>
         </View>
-        <T v="label" style={{ fontSize: 12, marginBottom: 6 }} numberOfLines={1}>{p.resolved.theme}</T>
+        <T v="label" style={{ fontSize: 12, marginBottom: 6 }} numberOfLines={1}>{p.resolved.themes[slot]}</T>
         <ProgressBar value={pr.value} color={SKIN_ACCENT} height={4} />
       </View>
       <ChevronRight size={18} color={colors.muted} strokeWidth={1.4} />

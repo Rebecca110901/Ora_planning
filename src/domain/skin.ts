@@ -17,7 +17,7 @@ import type { Store } from '@/data/store';
 import { addDays, toLocalDate, weekday } from './time';
 import type {
   ID, LocalDate, LocalTime, SkinActive, SkinCategory, SkinDayLog, SkinDayTemplate, SkinDiaryEntry, SkinMetric, SkinPeriod,
-  SkinProduct, SkinRoutine, SkinSchedule, SkinSettings, SkinSlot, SkinSlotLog, SkinStep,
+  SkinPlan, SkinProduct, SkinRoutine, SkinSchedule, SkinSettings, SkinSlot, SkinSlotLog, SkinStep,
 } from './types';
 
 /* ---------- Etichete ---------- */
@@ -25,7 +25,7 @@ import type {
 export const SLOT_LABEL: Record<SkinSlot, string> = { morning: 'Morning', evening: 'Evening' };
 
 export const CATEGORY_LABEL: Record<SkinCategory, string> = {
-  cleanser: 'Curățare', micellar: 'Demachiere', toner: 'Toner', essence: 'Esență', ampoule: 'Fiolă / ser', serum: 'Ser',
+  cleanser: 'Curățare', micellar: 'Demachiere', exfoliant: 'Exfoliere', mask: 'Mască de față', toner: 'Toner', essence: 'Esență', ampoule: 'Fiolă / ser', serum: 'Ser',
   eye: 'Zona ochilor', moisturizer: 'Cremă', sleeping_pack: 'Mască de noapte / cremă', spf: 'Protecție solară', makeup: 'Machiaj', other: 'Altele',
 };
 
@@ -35,7 +35,7 @@ export const ACTIVE_LABEL: Record<SkinActive, string> = {
   hyaluronic: 'Acid hialuronic', peptides: 'Peptide', ceramides: 'Ceramide', centella: 'Centella', caffeine: 'Cafeină', collagen: 'Colagen',
 };
 
-export const STATUS_LABEL: Record<SkinProduct['status'], string> = { in_use: 'În utilizare', reserve: 'În rezervă', finished: 'Terminat', expired: 'Expirat' };
+export const STATUS_LABEL: Record<SkinProduct['status'], string> = { in_use: 'În utilizare', occasional: 'Ocazional', reserve: 'În rezervă', paused: 'În pauză', finished: 'Terminat', expired: 'Expirat' };
 
 export const METRIC_LABEL: Record<SkinMetric, { title: string; low: string; high: string; higherIsBetter: boolean }> = {
   hydration: { title: 'Hidratare', low: 'deshidratat', high: 'foarte hidratat', higherIsBetter: true },
@@ -44,6 +44,8 @@ export const METRIC_LABEL: Record<SkinMetric, { title: string; low: string; high
   comedones: { title: 'Puncte albe / pori blocați', low: 'deloc', high: 'multe', higherIsBetter: false },
   redness: { title: 'Roșeață', low: 'deloc', high: 'multă', higherIsBetter: false },
   sensitivity: { title: 'Sensibilitate / iritație', low: 'deloc', high: 'mult', higherIsBetter: false },
+  comfort: { title: 'Confort', low: 'deloc', high: 'foarte confortabil', higherIsBetter: true },
+  texture: { title: 'Textură', low: 'neregulată', high: 'foarte netedă', higherIsBetter: true },
 };
 export const METRICS = Object.keys(METRIC_LABEL) as SkinMetric[];
 
@@ -96,7 +98,7 @@ const hasActive = (steps: SkinStep[], pm: Map<ID, SkinProduct>, a: SkinActive) =
 
 /* ---------- Rutina unei zile ---------- */
 
-export type SlotSource = 'template' | 'date' | 'exfoliation' | 'swap';
+export type SlotSource = 'template' | 'date' | 'exfoliation' | 'swap' | 'transition' | 'alternate' | 'postponed';
 
 export interface ResolvedSlot {
   steps: SkinStep[];
@@ -104,23 +106,51 @@ export interface ResolvedSlot {
   recovery: boolean;
   /** Pașii eliminați de Recovery Mode (pentru transparență). */
   hidden: SkinStep[];
+  /** Pași din program lăsați în așteptare (produs neintrodus încă). */
+  held: SkinStep[];
 }
 
 export interface ResolvedDay {
   date: LocalDate;
   theme: string;
+  /** Titlul fiecărei rutine (identice dacă ziua are o singură temă). */
+  themes: Record<SkinSlot, string>;
   morning: ResolvedSlot;
   evening: ResolvedSlot;
   exfoliation: boolean;
   recovery: boolean;
 }
 
+/** Seara alternativă cade în această zi (fără a ține cont de amânare). */
+export function alternateDue(s: SkinSchedule | null, date: LocalDate) {
+  const alt = s?.plan?.alternate;
+  if (!alt?.anchor || date < alt.anchor || weekday(date) !== alt.weekday) return false;
+  if (s!.plan!.transitionUntil && date < s!.plan!.transitionUntil) return false;
+  const weeks = Math.round((Date.parse(date) - Date.parse(alt.anchor)) / 86400000) / 7;
+  return weeks % Math.max(1, alt.intervalWeeks) === 0;
+}
+
+/** Următoarea seară alternativă, începând cu `from`, sărind peste cele amânate. */
+export function nextAlternate(d: SkinData, from: LocalDate): LocalDate | null {
+  for (let i = 0; i < 400; i++) {
+    const date = addDays(from, i);
+    if (alternateDue(scheduleFor(d.schedules, date), date) && !d.settings?.postponed?.includes(date)) return date;
+  }
+  return null;
+}
+
 /** Seara „brută” (fără Recovery și fără înlocuirea de după exfoliere). */
 function rawEvening(d: SkinData, date: LocalDate): { steps: SkinStep[]; source: SlotSource } {
   const ov = logFor(d.logs, date)?.evening?.steps;
   if (ov) return { steps: ov, source: 'date' };
-  const tpl = scheduleFor(d.schedules, date)?.days[weekday(date)];
-  if (!tpl) return { steps: [], source: 'template' };
+  const sched = scheduleFor(d.schedules, date);
+  const tpl = sched?.days[weekday(date)];
+  if (!sched || !tpl) return { steps: [], source: 'template' };
+  const until = sched.plan?.transitionUntil;
+  if (until && date < until && hasActive(tpl.evening, productMap(d.products), 'exfoliant')) return { steps: sched.hydrationEvening, source: 'transition' };
+  if (alternateDue(sched, date)) {
+    return d.settings?.postponed?.includes(date) ? { steps: sched.hydrationEvening, source: 'postponed' } : { steps: sched.plan!.alternate!.steps, source: 'alternate' };
+  }
   if (tpl.eveningAlt?.length && inPeriods(d.settings?.exfoliation, date)) return { steps: tpl.eveningAlt, source: 'exfoliation' };
   return { steps: tpl.evening, source: 'template' };
 }
@@ -150,17 +180,26 @@ export function resolveDay(d: SkinData, date: LocalDate): ResolvedDay {
   if (evening.source !== 'date' && sched && hasActive(evening.steps, pm, 'retinoid') && hasActive(rawEvening(d, addDays(date, -1)).steps, pm, 'exfoliant')) {
     evening = { steps: sched.hydrationEvening, source: 'swap' };
   }
-  const slot = (steps: SkinStep[], source: SlotSource): ResolvedSlot => {
-    if (!recovery) return { steps, source, recovery: false, hidden: [] };
+  const waiting = new Set(sched?.plan?.held ?? []);
+  const slot = (all: SkinStep[], source: SlotSource): ResolvedSlot => {
+    // rutina modificată de mână pentru o dată se respectă întocmai
+    const held = source === 'date' ? [] : all.filter((s) => waiting.has(s.productId));
+    const steps = held.length ? all.filter((s) => !waiting.has(s.productId)) : all;
+    if (!recovery) return { steps, source, recovery: false, hidden: [], held };
     const f = recoveryFilter(steps, pm);
-    return { steps: f.keep, source, recovery: true, hidden: f.hidden };
+    return { steps: f.keep, source, recovery: true, hidden: f.hidden, held };
   };
   let theme = tpl?.theme ?? '';
-  if (evening.source === 'exfoliation') theme = `${theme} · exfoliere`;
-  if (evening.source === 'swap') theme = `${theme} · hidratare în loc de retinol`;
-  if (recovery) theme = 'Recovery Mode';
+  let eveningTheme = tpl?.eveningTheme || theme;
+  if (evening.source === 'exfoliation') eveningTheme = `${eveningTheme} · exfoliere`;
+  if (evening.source === 'swap') eveningTheme = `${eveningTheme} · hidratare în loc de retinol`;
+  if (evening.source === 'transition') eveningTheme = sched?.hydrationTheme || 'Seara de hidratare';
+  if (evening.source === 'postponed') eveningTheme = `${eveningTheme} · simplificat`;
+  if (evening.source === 'alternate') eveningTheme = sched?.plan?.alternate?.theme || eveningTheme;
+  if (!tpl?.eveningTheme) theme = eveningTheme;
+  if (recovery) theme = eveningTheme = 'Recovery Mode';
   return {
-    date, theme, exfoliation, recovery,
+    date, theme, themes: { morning: theme, evening: eveningTheme }, exfoliation, recovery,
     morning: slot(log?.morning?.steps ? log.morning.steps : morningSteps, log?.morning?.steps ? 'date' : 'template'),
     evening: slot(evening.steps, evening.source),
   };
@@ -220,6 +259,8 @@ export function checkRoutine(slot: SkinSlot, steps: SkinStep[], products: SkinPr
     out.push({ level: 'safety', key: 'two-retinoids', text: `${retinoids.map((p) => p.name).join(' și ')} nu se folosesc împreună — sunt alternative, alege unul singur.` });
   }
   const exf = ps.filter((p) => p.actives.includes('exfoliant'));
+  if (exf.length > 1) out.push({ level: 'safety', key: 'two-exfoliants', text: `${exf.map((p) => p.name).join(' și ')}: un singur exfoliant pe seară.` });
+  for (const p of ps.filter((x) => x.status === 'paused')) out.push({ level: 'caution', key: `paused-${p.id}`, text: `${p.name} e în pauză.` });
   const strong = ps.filter((p) => p.actives.includes('retinoid') || p.actives.includes('azelaic'));
   if (exf.length && strong.length) {
     out.push({ level: 'safety', key: 'exfoliant-stack', text: `${exf[0].name} nu se suprapune cu ${strong.map((p) => p.name).join(', ')} în rutina inițială.` });
@@ -259,6 +300,8 @@ export function productNotes(p: SkinProduct, products: SkinProduct[]): SkinWarni
   const alt = p.alternativeOf ? products.find((x) => x.id === p.alternativeOf) : products.find((x) => x.alternativeOf === p.id);
   if (alt) out.push({ level: 'info', key: 'alternative', text: `Alternativă la ${alt.name} — nu se folosesc împreună.` });
   if (p.actives.includes('exfoliant')) out.push({ level: 'caution', key: 'exfoliant', text: 'Introdu-l treptat; nu se suprapune cu retinoizii sau acidul azelaic în rutina inițială.' });
+  if (p.status === 'paused') out.push({ level: 'caution', key: 'paused', text: 'În pauză — nu îl folosi deocamdată.' });
+  if (p.status === 'occasional') out.push({ level: 'info', key: 'occasional', text: 'Utilizare ocazională — nu are o zi fixă în program.' });
   if (p.category === 'spf') out.push({ level: 'info', key: 'spf', text: 'Ultimul pas de îngrijire dimineața, înainte de machiaj.' });
   if (p.preferredSlot === 'evening') out.push({ level: 'preference', key: 'pref-evening', text: 'Preferi să o folosești seara.' });
   if (p.seedKey === 'purito_ceramide') out.push({ level: 'preference', key: 'main-cream', text: 'Crema ta hidratantă principală.' });
@@ -349,8 +392,8 @@ export function skinReminderItems(d: SkinData, dates: LocalDate[]) {
   if (!rem || !d.schedules.length) return out;
   for (const date of dates) {
     const p = dayProgress(d, date);
-    if (rem.morning && p.resolved.morning.steps.length && !p.morning.complete) out.push({ key: `skin:morning:${date}:${rem.morning}`, date, time: rem.morning, title: 'Skin Ritual · Morning', body: p.resolved.theme || 'Rutina de dimineață', url: '/skin?slot=morning' });
-    if (rem.evening && p.resolved.evening.steps.length && !p.evening.complete) out.push({ key: `skin:evening:${date}:${rem.evening}`, date, time: rem.evening, title: 'Skin Ritual · Evening', body: p.resolved.theme || 'Rutina de seară', url: '/skin?slot=evening' });
+    if (rem.morning && p.resolved.morning.steps.length && !p.morning.complete) out.push({ key: `skin:morning:${date}:${rem.morning}`, date, time: rem.morning, title: 'Skin Ritual · Morning', body: p.resolved.themes.morning || 'Rutina de dimineață', url: '/skin?slot=morning' });
+    if (rem.evening && p.resolved.evening.steps.length && !p.evening.complete) out.push({ key: `skin:evening:${date}:${rem.evening}`, date, time: rem.evening, title: 'Skin Ritual · Evening', body: p.resolved.themes.evening || 'Rutina de seară', url: '/skin?slot=evening' });
   }
   return out;
 }
@@ -421,11 +464,13 @@ export function replaceInSteps(steps: SkinStep[], productId: ID, withProduct: ID
   return steps.map((s) => (s.productId === productId ? { ...s, productId: withProduct } : s));
 }
 
+type ScheduleBody = Pick<SkinSchedule, 'days' | 'hydrationEvening' | 'hydrationTheme' | 'plan'>;
+
 /** Modifică programul săptămânal începând de azi (istoricul folosește versiunea anterioară). */
-export async function updateSchedule(store: Store, d: SkinData, today: LocalDate, fn: (s: { days: SkinDayTemplate[]; hydrationEvening: SkinStep[] }) => { days: SkinDayTemplate[]; hydrationEvening: SkinStep[] }, description: string) {
+export async function updateSchedule(store: Store, d: SkinData, today: LocalDate, fn: (s: ScheduleBody) => ScheduleBody, description: string) {
   const cur = scheduleFor(d.schedules, today);
   if (!cur) throw new Error('Programul nu e încă creat.');
-  const next = fn({ days: cur.days.map((x) => ({ ...x })), hydrationEvening: cur.hydrationEvening });
+  const next = fn({ days: cur.days.map((x) => ({ ...x })), hydrationEvening: cur.hydrationEvening, hydrationTheme: cur.hydrationTheme ?? null, plan: cur.plan ?? null });
   if (cur.validFrom === today) {
     await store.commit({ actor: 'user', kind: 'skin.schedule', description, ops: [{ type: 'patch', collection: 'skinSchedules', id: cur.id, changes: next }] });
   } else {
@@ -434,21 +479,22 @@ export async function updateSchedule(store: Store, d: SkinData, today: LocalDate
   }
 }
 
-export type TemplatePart = 'morning' | 'evening' | 'eveningAlt' | 'hydration';
+export type TemplatePart = 'morning' | 'evening' | 'eveningAlt' | 'hydration' | 'alternate';
 
 export function setTemplateSteps(store: Store, d: SkinData, today: LocalDate, wd: number, part: TemplatePart, steps: SkinStep[]) {
   return updateSchedule(store, d, today, (s) => {
     if (part === 'hydration') return { ...s, hydrationEvening: steps };
+    if (part === 'alternate') return s.plan?.alternate ? { ...s, plan: { ...s.plan, alternate: { ...s.plan.alternate, steps } } } : s;
     const days = [...s.days];
     days[wd] = { ...days[wd], [part]: steps };
     return { ...s, days };
   }, `Skin Ritual: program ${DAY_LONG[wd]} modificat`);
 }
 
-export function setTemplateTheme(store: Store, d: SkinData, today: LocalDate, wd: number, theme: string) {
+export function setTemplateTheme(store: Store, d: SkinData, today: LocalDate, wd: number, theme: string, evening?: string | null) {
   return updateSchedule(store, d, today, (s) => {
     const days = [...s.days];
-    days[wd] = { ...days[wd], theme: theme.trim() || days[wd].theme };
+    days[wd] = { ...days[wd], theme: theme.trim() || days[wd].theme, eveningTheme: evening?.trim() || days[wd].eveningTheme };
     return { ...s, days };
   }, `Skin Ritual: tema zilei de ${DAY_LONG[wd]}`);
 }
@@ -457,9 +503,59 @@ export function copyTemplateDay(store: Store, d: SkinData, today: LocalDate, fro
   return updateSchedule(store, d, today, (s) => {
     const src = s.days[fromWd];
     const days = [...s.days];
-    days[toWd] = { theme: src.theme, morning: cloneSteps(src.morning), evening: cloneSteps(src.evening), eveningAlt: src.eveningAlt ? cloneSteps(src.eveningAlt) : null };
+    days[toWd] = { theme: src.theme, eveningTheme: src.eveningTheme ?? null, morning: cloneSteps(src.morning), evening: cloneSteps(src.evening), eveningAlt: src.eveningAlt ? cloneSteps(src.eveningAlt) : null };
     return { ...s, days };
   }, `Skin Ritual: ${DAY_LONG[fromWd]} copiat în ${DAY_LONG[toWd]}`);
+}
+
+function updatePlan(store: Store, d: SkinData, today: LocalDate, fn: (p: SkinPlan) => SkinPlan, description: string) {
+  return updateSchedule(store, d, today, (s) => {
+    if (!s.plan) throw new Error('Programul curent nu are un plan importat.');
+    return { ...s, plan: fn(s.plan) };
+  }, description);
+}
+
+/** Alege prima seară alternativă (ex. Sunday Spa); de acolo alternează singură. */
+export function setAlternateAnchor(store: Store, d: SkinData, today: LocalDate, anchor: LocalDate) {
+  const alt = scheduleFor(d.schedules, today)?.plan?.alternate;
+  if (alt && weekday(anchor) !== alt.weekday) throw new Error(`Data trebuie să fie ${DAY_LONG[alt.weekday]}.`);
+  return updatePlan(store, d, today, (p) => ({ ...p, alternate: p.alternate ? { ...p.alternate, anchor } : null }), 'Skin Ritual: data măștii');
+}
+
+/** Amână (sau reactivează) seara alternativă dintr-o dată; ritmul de două săptămâni nu se schimbă. */
+export async function setPostponed(store: Store, date: LocalDate, on: boolean) {
+  const st = store.all('skinSettings')[0];
+  if (!st) return;
+  const rest = (st.postponed ?? []).filter((x) => x !== date);
+  await store.commit({ actor: 'user', kind: 'skin.settings', description: on ? 'Skin Ritual: masca amânată' : 'Skin Ritual: masca readusă în program', ops: [{ type: 'patch', collection: 'skinSettings', id: st.id, changes: { postponed: on ? [...rest, date].sort() : rest } }] });
+}
+
+/** Prelungește acomodarea cu un număr de zile (de la data actuală sau de azi, dacă s-a încheiat). */
+export function extendTransition(store: Store, d: SkinData, today: LocalDate, days = 7) {
+  return updatePlan(store, d, today, (p) => ({ ...p, transitionUntil: addDays(p.transitionUntil && p.transitionUntil > today ? p.transitionUntil : today, days) }), 'Skin Ritual: acomodare prelungită');
+}
+
+/** Pune un produs din program în așteptare sau îl reintroduce, de azi înainte. */
+export function setHeld(store: Store, d: SkinData, today: LocalDate, productId: ID, on: boolean) {
+  return updatePlan(store, d, today, (p) => ({ ...p, held: on ? [...new Set([...p.held, productId])] : p.held.filter((x) => x !== productId) }), on ? 'Skin Ritual: produs în așteptare' : 'Skin Ritual: produs reintrodus');
+}
+
+/** Prima seară cu exfoliant după acomodare (null dacă programul nu are). */
+export function firstExfoliantEvening(d: SkinData, from: LocalDate): LocalDate | null {
+  const pm = productMap(d.products);
+  for (let i = 0; i < 60; i++) {
+    const date = addDays(from, i);
+    if (hasActive(rawEvening(d, date).steps, pm, 'exfoliant')) return date;
+  }
+  return null;
+}
+
+/** Când e următoarea fotografie recomandată de plan. */
+export function nextPhotoOn(d: SkinData, today: LocalDate): LocalDate | null {
+  const plan = scheduleFor(d.schedules, today)?.plan;
+  if (!plan?.photoIntervalDays) return null;
+  const last = live(d.diary).filter((e) => e.photos.length && e.date >= plan.startedOn).map((e) => e.date).sort().pop();
+  return last ? addDays(last, plan.photoIntervalDays) : plan.startedOn;
 }
 
 async function setPeriod(store: Store, key: 'exfoliation' | 'recovery', on: boolean, today: LocalDate) {
@@ -535,6 +631,8 @@ export function productUsage(d: SkinData, productId: ID, today: LocalDate) {
     if (day.evening.some((s) => s.productId === productId)) where.push(`${DAY_LONG[wd]} seara`);
     if (day.eveningAlt?.some((s) => s.productId === productId)) where.push(`${DAY_LONG[wd]} seara (exfoliere)`);
   });
+  if (cur?.plan?.alternate?.steps.some((s) => s.productId === productId)) where.push(cur.plan.alternate.theme);
+  if (cur?.plan && cur.hydrationEvening.some((s) => s.productId === productId)) where.push(cur.hydrationTheme || 'seara de hidratare');
   for (const r of live(d.routines)) if (r.steps.some((s) => s.productId === productId)) where.push(`rutina „${r.name}”`);
   return where;
 }
@@ -549,8 +647,10 @@ export async function deleteProduct(store: Store, d: SkinData, p: SkinProduct, t
 /** Înlocuiește un produs cu altul în programul de acum înainte (istoricul rămâne). */
 export function replaceProductInSchedule(store: Store, d: SkinData, today: LocalDate, productId: ID, withProduct: ID) {
   return updateSchedule(store, d, today, (s) => ({
+    ...s,
     days: s.days.map((day) => ({ ...day, morning: replaceInSteps(day.morning, productId, withProduct), evening: replaceInSteps(day.evening, productId, withProduct), eveningAlt: day.eveningAlt ? replaceInSteps(day.eveningAlt, productId, withProduct) : day.eveningAlt })),
     hydrationEvening: replaceInSteps(s.hydrationEvening, productId, withProduct),
+    plan: s.plan?.alternate ? { ...s.plan, alternate: { ...s.plan.alternate, steps: replaceInSteps(s.plan.alternate.steps, productId, withProduct) } } : s.plan,
   }), 'Skin Ritual: produs înlocuit în program');
 }
 

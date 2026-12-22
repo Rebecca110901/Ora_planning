@@ -7,7 +7,7 @@ import { useEffect, useState } from 'react';
 import { Image, Modal, Pressable, StyleSheet, View } from 'react-native';
 import { newId } from '@/data/ids';
 import { useProfile, useStore } from '@/data/StoreProvider';
-import { ACTIVE_LABEL, deleteDiaryEntry, diaryTrend, METRIC_LABEL, METRICS, rangeStats, saveDiaryEntry, skinStart, type SkinData } from '@/domain/skin';
+import { ACTIVE_LABEL, deleteDiaryEntry, diaryTrend, METRIC_LABEL, METRICS, nextPhotoOn, rangeStats, saveDiaryEntry, skinStart, type SkinData } from '@/domain/skin';
 import { addDays, daysInMonth, toLocalDate, weekday } from '@/domain/time';
 import type { Attachment, LocalDate, SkinDiaryEntry, SkinMetric } from '@/domain/types';
 import { pickImage } from './attachments';
@@ -37,6 +37,7 @@ export function DiaryTab({ d }: { d: SkinData }) {
     setMsg(null);
   }, [entry?.id, entry?.updatedAt, date]);
 
+  const photoOn = nextPhotoOn(d, today);
   const addPhoto = async () => {
     try {
       const f = await pickImage(1200, true);
@@ -58,6 +59,7 @@ export function DiaryTab({ d }: { d: SkinData }) {
             <Pressable disabled={date >= today} onPress={() => setDate(addDays(date, 1))} accessibilityRole="button" accessibilityLabel="Ziua următoare" style={[kitStyles.iconBtn, date >= today && { opacity: 0.3 }]}><T v="heading">›</T></Pressable>
           </View>
           <T v="label" style={{ marginTop: space.sm }}>Totul e opțional. Fotografiile rămân private — nu ajung la Milo și nu se distribuie.</T>
+          {photoOn ? <T v="label" style={{ marginTop: 4 }}>{photoOn <= today ? 'E un moment bun pentru o fotografie de comparație.' : `Următoarea fotografie de comparație: ${longDate(photoOn)}.`}</T> : null}
           <Field label="Fotografii">
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
               {photos.map((ph) => (

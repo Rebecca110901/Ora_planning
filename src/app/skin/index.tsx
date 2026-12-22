@@ -18,6 +18,7 @@ import { longDate, startOfWeek, weekdayName } from '@/ui/format';
 import { BackButton, BottomSheet, Chip, Chips, DateField, Field, Input, kitStyles, ProgressBar, Tabs } from '@/ui/kit';
 import { TimeField } from '@/ui/pickers';
 import { DiaryTab, ProgressTab } from '@/ui/skinDiary';
+import { EveningPlanNote, PlanCard, SkinImportSheet } from '@/ui/skinPlan';
 import { ProductThumb, RoutineEditor, SKIN_ACCENT, StepRow, useSkinData, Warnings, WeekStrip } from '@/ui/skinUi';
 import { colors, fonts, hairline, radius, space } from '@/ui/theme';
 
@@ -79,7 +80,7 @@ function RitualTab({ d, initialSlot }: { d: SkinData; initialSlot?: SkinSlot }) 
         onSelect={setDate}
         onShift={(dir) => { const ws = addDays(weekStart, 7 * dir); setWeekStart(ws); setDate(ws <= today && today <= addDays(ws, 6) ? today : ws); }} />
       <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', marginBottom: space.sm }}>
-        <T style={{ fontFamily: fonts.serifItalic, fontSize: 24, color: colors.ink, flex: 1 }}>{r.theme}</T>
+        <T style={{ fontFamily: fonts.serifItalic, fontSize: 24, color: colors.ink, flex: 1 }}>{r.themes[slot]}</T>
         {date !== today ? <Pressable onPress={() => { setDate(today); setWeekStart(startOfWeek(today, profile.weekStartsOn)); }} accessibilityRole="button" style={{ minHeight: 44, justifyContent: 'center' }}><T v="label" style={{ color: colors.ink }}>Azi</T></Pressable> : null}
       </View>
       <T v="label" style={{ marginBottom: space.md }}>{date === today ? 'Azi' : weekdayName(date)}, {longDate(date)}{overridden ? ' · modificată doar pentru această zi' : ''}</T>
@@ -107,6 +108,10 @@ function RitualTab({ d, initialSlot }: { d: SkinData; initialSlot?: SkinSlot }) 
           );
         })}
       </View>
+
+      {slot === 'evening' ? <EveningPlanNote d={d} date={date} today={today} run={run} /> : null}
+      {sl.source === 'transition' ? <T v="label" style={{ marginVertical: space.sm }}>Perioada de acomodare: în seara asta fără exfoliant.</T> : null}
+      {sl.held.length ? <T v="label" style={{ marginVertical: space.sm }}>În așteptare: {sl.held.map((x) => pm.get(x.productId)?.name).filter(Boolean).join(', ')}.</T> : null}
 
       {sl.steps.length ? sl.steps.map((st, i) => {
         const state = log?.[slot]?.done.includes(st.id) ? 'done' : log?.[slot]?.skipped.includes(st.id) ? 'skipped' : 'none';
@@ -203,9 +208,9 @@ function ProductsTab({ d }: { d: SkinData }) {
   const profile = useProfile();
   const today = toLocalDate(new Date(), profile.timezone);
   const [filter, setFilter] = useState<'active' | 'finished'>('active');
-  const list = d.products.filter((p) => !p.deletedAt).filter((p) => (filter === 'active' ? p.status === 'in_use' || p.status === 'reserve' : p.status === 'finished' || p.status === 'expired'));
+  const list = d.products.filter((p) => !p.deletedAt).filter((p) => (filter === 'active' ? p.status !== 'finished' && p.status !== 'expired' : p.status === 'finished' || p.status === 'expired'));
   const groups: [string, SkinProduct[]][] = filter === 'active'
-    ? [['În utilizare', list.filter((p) => p.status === 'in_use')], ['În rezervă', list.filter((p) => p.status === 'reserve')]]
+    ? (['in_use', 'occasional', 'reserve', 'paused'] as const).map((st) => [STATUS_LABEL[st], list.filter((p) => p.status === st)])
     : [['Terminate și expirate', list]];
   return (
     <View>
@@ -248,7 +253,8 @@ function ScheduleTab({ d }: { d: SkinData }) {
   const today = toLocalDate(new Date(), profile.timezone);
   const sched = scheduleFor(d.schedules, today)!;
   const [edit, setEdit] = useState<{ wd: number; part: TemplatePart } | null>(null);
-  const [theme, setTheme] = useState<{ wd: number; value: string } | null>(null);
+  const [theme, setTheme] = useState<{ wd: number; value: string; evening: string | null } | null>(null);
+  const [importing, setImporting] = useState(false);
   const [copyFrom, setCopyFrom] = useState<number | null>(null);
   const [routine, setRoutine] = useState<SkinRoutine | 'new-morning' | 'new-evening' | null>(null);
   const [rename, setRename] = useState<SkinRoutine | null>(null);
@@ -258,12 +264,15 @@ function ScheduleTab({ d }: { d: SkinData }) {
   const exfoOn = inPeriods(d.settings?.exfoliation, today);
   const recOn = inPeriods(d.settings?.recovery, today);
   const rem = d.settings?.reminders ?? { morning: null, evening: null };
-  const partSteps = (wd: number, part: TemplatePart) => part === 'hydration' ? sched.hydrationEvening : (sched.days[wd][part] ?? []) as SkinStep[];
+  const partSteps = (wd: number, part: TemplatePart) => part === 'hydration' ? sched.hydrationEvening : part === 'alternate' ? sched.plan?.alternate?.steps ?? [] : (sched.days[wd][part] ?? []) as SkinStep[];
   const weekWarn = checkWeek(d, startOfWeek(today, profile.weekStartsOn));
 
   return (
     <View>
       <T v="label">Programul săptămânal. Modificările se aplică de azi înainte; zilele trecute își păstrează rutina.</T>
+      <View style={{ alignSelf: 'flex-start', marginTop: space.md }}><Button label="Importă o rutină" variant="ghost" onPress={() => setImporting(true)} /></View>
+      {msg ? <StatusNote>{msg}</StatusNote> : null}
+      <PlanCard d={d} today={today} run={run} />
       <Warnings items={weekWarn} />
       {order.map((wd) => {
         const day = sched.days[wd];
@@ -273,16 +282,16 @@ function ScheduleTab({ d }: { d: SkinData }) {
               <T v="meta">{DAY_LONG[wd]}</T>
               <Pressable onPress={() => setCopyFrom(wd)} accessibilityRole="button" hitSlop={8}><T v="label" style={{ fontSize: 12 }}>Copiază în…</T></Pressable>
             </View>
-            <Pressable onPress={() => setTheme({ wd, value: day.theme })} accessibilityRole="button" accessibilityHint="Schimbă tema zilei">
+            <Pressable onPress={() => setTheme({ wd, value: day.theme, evening: day.eveningTheme ?? null })} accessibilityRole="button" accessibilityHint="Schimbă tema zilei">
               <T style={{ fontFamily: fonts.serifItalic, fontSize: 21, color: colors.ink }}>{day.theme}</T>
             </Pressable>
-            {([['morning', 'Morning'], ['evening', 'Evening'], ...(day.eveningAlt?.length ? [['eveningAlt', 'Evening cu exfoliere']] : [])] as [TemplatePart, string][]).map(([part, label]) => {
+            {([['morning', 'Morning'], ['evening', 'Evening'], ...(day.eveningAlt?.length ? [['eveningAlt', 'Evening cu exfoliere']] : []), ...(sched.plan?.alternate?.weekday === wd ? [['alternate', `Evening · ${sched.plan.alternate.theme}`]] : [])] as [TemplatePart, string][]).map(([part, label]) => {
               const steps = partSteps(wd, part);
               const warn = checkRoutine(part === 'morning' ? 'morning' : 'evening', steps, d.products).filter((w) => w.level === 'safety');
               return (
                 <Pressable key={part} onPress={() => setEdit({ wd, part })} accessibilityRole="button" style={s.partRow}>
                   <View style={{ flex: 1 }}>
-                    <T v="body">{label}{warn.length ? '  ⚠︎' : ''}</T>
+                    <T v="body">{label}{part === 'evening' && day.eveningTheme ? ` · ${day.eveningTheme}` : ''}{warn.length ? '  ⚠︎' : ''}</T>
                     <T v="label" style={{ fontSize: 12 }} numberOfLines={2}>{steps.map((x) => d.products.find((p) => p.id === x.productId)?.name ?? '—').join(' → ')}</T>
                   </View>
                   <T v="label">›</T>
@@ -293,18 +302,18 @@ function ScheduleTab({ d }: { d: SkinData }) {
         );
       })}
       <View style={s.dayCard}>
-        <T v="meta">După exfoliere</T>
+        <T v="meta">{sched.plan ? 'Acomodare și piele sensibilă' : 'După exfoliere'}</T>
         <Pressable onPress={() => setEdit({ wd: 1, part: 'hydration' })} accessibilityRole="button" style={s.partRow}>
           <View style={{ flex: 1 }}>
-            <T v="body">Seara de hidratare</T>
-            <T v="label" style={{ fontSize: 12 }}>Înlocuiește seara cu retinoid din ziua de după exfoliere.</T>
+            <T v="body">{sched.hydrationTheme || 'Seara de hidratare'}</T>
+            <T v="label" style={{ fontSize: 12 }}>{sched.plan ? 'Înlocuiește exfoliantul în perioada de acomodare, masca amânată și retinoidul de după exfoliere.' : 'Înlocuiește seara cu retinoid din ziua de după exfoliere.'}</T>
           </View>
           <T v="label">›</T>
         </Pressable>
       </View>
 
       <T v="meta" style={{ marginTop: space.xxl, marginBottom: space.sm }}>Moduri</T>
-      <ToggleRow label="Exfoliere duminică seara" value={exfoOn} hint="Pornește manual, când pielea tolerează bine produsele. Lunea de după, retinolul e înlocuit cu hidratare." onChange={(v) => run(() => setExfoliation(store, v, today), v ? 'Exfolierea e activă de azi.' : 'Exfolierea e oprită de azi.')} />
+      {sched.days.some((x) => x.eveningAlt?.length) ? <ToggleRow label="Exfoliere duminică seara" value={exfoOn} hint="Pornește manual, când pielea tolerează bine produsele. Lunea de după, retinolul e înlocuit cu hidratare." onChange={(v) => run(() => setExfoliation(store, v, today), v ? 'Exfolierea e activă de azi.' : 'Exfolierea e oprită de azi.')} /> : null}
       <ToggleRow label="Recovery Mode" value={recOn} hint="Simplifică temporar rutina la curățare, hidratare și SPF, fără active potențial iritante." onChange={(v) => run(() => setRecovery(store, v, today), v ? 'Recovery Mode pornit.' : 'Recovery Mode oprit.')} />
 
       <T v="meta" style={{ marginTop: space.xxl, marginBottom: space.sm }}>Memento-uri (opționale)</T>
@@ -328,17 +337,19 @@ function ScheduleTab({ d }: { d: SkinData }) {
         <Button label="Rutină nouă · seară" variant="ghost" onPress={() => setRoutine('new-evening')} />
       </View>
       {msg ? <StatusNote>{msg}</StatusNote> : null}
+      {importing ? <SkinImportSheet d={d} today={today} onClose={() => setImporting(false)} onDone={setMsg} /> : null}
 
       {edit ? (
         <RoutineEditor
-          title={edit.part === 'hydration' ? 'Seara de hidratare (după exfoliere)' : `${DAY_LONG[edit.wd]} · ${edit.part === 'morning' ? 'Morning' : edit.part === 'evening' ? 'Evening' : 'Evening cu exfoliere'}`}
+          title={edit.part === 'hydration' ? sched.hydrationTheme || 'Seara de hidratare (după exfoliere)' : edit.part === 'alternate' ? sched.plan?.alternate?.theme ?? '' : `${DAY_LONG[edit.wd]} · ${edit.part === 'morning' ? 'Morning' : edit.part === 'evening' ? 'Evening' : 'Evening cu exfoliere'}`}
           slot={edit.part === 'morning' ? 'morning' : 'evening'} initial={partSteps(edit.wd, edit.part)} products={d.products}
           footerNote="Se aplică de azi înainte."
           onSave={(steps) => setTemplateSteps(store, d, today, edit.wd, edit.part, steps)} onClose={() => setEdit(null)} />
       ) : null}
       {theme ? (
-        <BottomSheet title={`Tema zilei de ${DAY_LONG[theme.wd]}`} onClose={() => setTheme(null)} footer={<Button label="Salvează" onPress={() => run(async () => { await setTemplateTheme(store, d, today, theme.wd, theme.value); setTheme(null); })} />}>
-          <Field label="Temă"><Input value={theme.value} onChangeText={(v) => setTheme({ ...theme, value: v })} autoFocus /></Field>
+        <BottomSheet title={`Tema zilei de ${DAY_LONG[theme.wd]}`} onClose={() => setTheme(null)} footer={<Button label="Salvează" onPress={() => run(async () => { await setTemplateTheme(store, d, today, theme.wd, theme.value, theme.evening); setTheme(null); })} />}>
+          <Field label={theme.evening != null ? 'Dimineața' : 'Temă'}><Input value={theme.value} onChangeText={(v) => setTheme({ ...theme, value: v })} autoFocus /></Field>
+          {theme.evening != null ? <Field label="Seara"><Input value={theme.evening} onChangeText={(v) => setTheme({ ...theme, evening: v })} /></Field> : null}
         </BottomSheet>
       ) : null}
       {copyFrom != null ? (

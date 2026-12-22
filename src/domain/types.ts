@@ -742,11 +742,11 @@ export interface ExternalMapping extends BaseEntity {
 /* ---------- Skin Ritual ---------- */
 
 export type SkinSlot = 'morning' | 'evening';
-export type SkinCategory = 'cleanser' | 'micellar' | 'toner' | 'essence' | 'ampoule' | 'serum' | 'eye' | 'moisturizer' | 'sleeping_pack' | 'spf' | 'makeup' | 'other';
+export type SkinCategory = 'cleanser' | 'micellar' | 'exfoliant' | 'mask' | 'toner' | 'essence' | 'ampoule' | 'serum' | 'eye' | 'moisturizer' | 'sleeping_pack' | 'spf' | 'makeup' | 'other';
 export type SkinActive =
   | 'retinoid' | 'exfoliant' | 'azelaic' | 'vitamin_c' | 'niacinamide' | 'tranexamic' | 'arbutin' | 'zinc' | 'ferulic' | 'vitamin_e'
   | 'hyaluronic' | 'peptides' | 'ceramides' | 'centella' | 'caffeine' | 'collagen';
-export type SkinProductStatus = 'in_use' | 'reserve' | 'finished' | 'expired';
+export type SkinProductStatus = 'in_use' | 'occasional' | 'reserve' | 'paused' | 'finished' | 'expired';
 
 export interface SkinProduct extends BaseEntity {
   name: string;
@@ -780,10 +780,40 @@ export interface SkinStep {
 
 export interface SkinDayTemplate {
   theme: string;
+  /** Titlul serii, când diferă de cel al dimineții. */
+  eveningTheme?: string | null;
   morning: SkinStep[];
   evening: SkinStep[];
   /** Varianta de seară cu exfoliere (se folosește doar când exfolierea e activată manual). */
   eveningAlt?: SkinStep[] | null;
+}
+
+/** O seară care alternează cu cea obișnuită (ex. masca, o dată la două săptămâni). */
+export interface SkinAlternate {
+  /** Ziua săptămânii (0 = duminică). */
+  weekday: number;
+  intervalWeeks: number;
+  /** Prima dată cu varianta alternativă (null = încă nealeasă). Amânarea nu o schimbă. */
+  anchor: LocalDate | null;
+  theme: string;
+  steps: SkinStep[];
+  /** Când se sare peste ea (text afișat). */
+  skipNote?: string | null;
+}
+
+/** Ce însoțește un program importat: acomodare, alternare, produse în așteptare, reguli. */
+export interface SkinPlan {
+  title: string;
+  startedOn: LocalDate;
+  /** Până la această dată (exclusiv), serile cu exfoliant devin seară de hidratare. */
+  transitionUntil?: LocalDate | null;
+  transitionNote?: string | null;
+  alternate?: SkinAlternate | null;
+  /** Produse din program care încă nu se folosesc (de reintrodus mai târziu). */
+  held: ID[];
+  rules: string[];
+  photoIntervalDays?: number | null;
+  reviewOn?: LocalDate | null;
 }
 
 /** Versiune a programului săptămânal; modificările se aplică de la `validFrom`, istoricul rămâne neatins. */
@@ -793,6 +823,8 @@ export interface SkinSchedule extends BaseEntity {
   days: SkinDayTemplate[];
   /** Seara de hidratare care înlocuiește retinoidul în ziua de după exfoliere. */
   hydrationEvening: SkinStep[];
+  hydrationTheme?: string | null;
+  plan?: SkinPlan | null;
 }
 
 /** Rutină alternativă salvată (ex. „Seară calmă”). */
@@ -820,10 +852,12 @@ export interface SkinPeriod { from: LocalDate; to: LocalDate | null }
 export interface SkinSettings extends BaseEntity {
   exfoliation: SkinPeriod[];
   recovery: SkinPeriod[];
+  /** Serile alternative amânate (piele sensibilă). */
+  postponed?: LocalDate[];
   reminders: { morning: LocalTime | null; evening: LocalTime | null };
 }
 
-export type SkinMetric = 'hydration' | 'sebum' | 'blemishes' | 'comedones' | 'redness' | 'sensitivity';
+export type SkinMetric = 'hydration' | 'sebum' | 'blemishes' | 'comedones' | 'redness' | 'sensitivity' | 'comfort' | 'texture';
 
 export interface SkinDiaryEntry extends BaseEntity {
   date: LocalDate;
