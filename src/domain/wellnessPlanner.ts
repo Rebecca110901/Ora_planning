@@ -7,6 +7,7 @@
  * Notificările rămân cele din Wellness (activitățile acestea nu au memento-uri proprii).
  */
 import type { Op, Store } from '@/data/store';
+import { ritualSources, syncRitualHabits } from './dailyRituals';
 import { doseData, doseText, dosesOn, toggleTaken } from './dose';
 import { effectiveDate } from './health';
 import { logActivity, movementData, plannedOn } from './movement';
@@ -107,4 +108,5 @@ export async function syncWellnessPlanner(store: Store, today: LocalDate, tz: st
   if (ops.length) await store.commit({ actor: 'system', kind: 'wellness.planner', description: 'Wellness în Planner', ops });
   await reconcileChecks(store, today);
   await syncHydrationHabit(store, today);
+  await syncRitualHabits(store, ritualSources((k) => store.all(k)), today);
 }

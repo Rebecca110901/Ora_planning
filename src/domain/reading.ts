@@ -372,7 +372,7 @@ export function deleteSession(store: Store, s: ReadingSession) {
 
 /* ---------- Setări, memento-uri, rezumat ---------- */
 
-export async function saveSettings(store: Store, d: ReadingData, changes: Partial<Pick<ReadingSettings, 'reminder' | 'showOnToday' | 'habitId'>>) {
+export async function saveSettings(store: Store, d: ReadingData, changes: Partial<Pick<ReadingSettings, 'reminder' | 'showOnToday' | 'habitId' | 'dailyGoal'>>) {
   if (d.settings) return store.commit({ actor: 'user', kind: 'reading.settings', description: 'Setări Reading Room', ops: [{ type: 'patch', collection: 'readingSettings', id: d.settings.id, changes }] });
   const rec: ReadingSettings = { ...store.base('manual'), reminder: { time: null, weekdays: [] }, showOnToday: true, habitId: null, ...changes };
   return store.commit({ actor: 'user', kind: 'reading.settings', description: 'Setări Reading Room', ops: [{ type: 'put', collection: 'readingSettings', record: rec }] });

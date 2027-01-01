@@ -2,8 +2,6 @@
  * Wellness · Today's Essentials, hidratare, somn și check-in-ul de duminică.
  * Calm, compact, fără presiune: nimic nu „se pierde”, nicio vină pentru o zi ratată.
  */
-import { router } from 'expo-router';
-import { ChevronRight, Droplet } from 'lucide-react-native';
 import { useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Switch, View } from 'react-native';
 import { useCollection, useProfile, useStore } from '@/data/StoreProvider';
@@ -18,7 +16,7 @@ import { Button, StatusNote, T } from './components';
 import { longDate } from './format';
 import { BottomSheet, Chip, Chips, Field, Input, kitStyles, ProgressBar } from './kit';
 import { TimeField } from './pickers';
-import { colors, fonts, hairline, lining, radius, space } from './theme';
+import { colors, fonts, hairline, lining, space } from './theme';
 import { DAY_SHORT, QuickNumber, useDoseData, useMovementData } from './wellnessUi';
 
 export const BLUE = '#A9C2D6';
@@ -46,40 +44,6 @@ export function useWellnessDay(date: LocalDate) {
       sleepMin: night ? sleepMinutes(night.bed, night.wake) : null, night,
     };
   }, [dd, md, water, sleep, st, date]);
-}
-
-/* ---------- Home: Today's wellness ---------- */
-
-export function TodayWellness() {
-  const profile = useProfile();
-  const store = useStore();
-  const today = toLocalDate(new Date(), profile.timezone);
-  const w = useWellnessDay(today);
-  const cells: { label: string; value: string; done: boolean }[] = [];
-  if (w.dose.total) cells.push({ label: 'Supplements', value: `${w.dose.taken}/${w.dose.total}`, done: w.dose.taken === w.dose.total });
-  cells.push({ label: 'Hydration', value: `${w.water}/${w.waterGoal} ml`, done: w.water >= w.waterGoal });
-  cells.push({ label: 'Movement', value: `${w.move.daily}/${w.moveGoal} min`, done: w.move.daily >= w.moveGoal });
-  if (w.sleepMin != null) cells.push({ label: 'Sleep', value: fmtHours(w.sleepMin), done: w.sleepMin >= 420 });
-  return (
-    <View style={s.today}>
-      <Pressable onPress={() => router.push('/wellness')} accessibilityRole="button" style={{ flexDirection: 'row', alignItems: 'center', minHeight: 32 }}>
-        <T v="meta" style={{ flex: 1 }}>Today’s wellness</T>
-        <ChevronRight size={16} color={colors.faint} strokeWidth={1.4} />
-      </Pressable>
-      <View style={s.cells}>
-        {cells.map((c) => (
-          <Pressable key={c.label} onPress={() => router.push(c.label === 'Movement' ? '/movement' : '/wellness')} style={{ flex: 1 }} accessibilityRole="button" accessibilityLabel={`${c.label}: ${c.value}`}>
-            <T style={[s.cellVal, c.done && { color: colors.sage }]} numberOfLines={1}>{c.value}</T>
-            <T v="label" style={{ fontSize: 11 }}>{c.label}</T>
-          </Pressable>
-        ))}
-        <Pressable onPress={() => addWater(store, today, 250)} style={s.waterBtn} accessibilityRole="button" accessibilityLabel="Adaugă un pahar de apă, 250 ml">
-          <Droplet size={16} color={BLUE_DEEP} strokeWidth={1.6} />
-          <T v="label" style={{ fontSize: 11, color: colors.ink }}>+250</T>
-        </Pressable>
-      </View>
-    </View>
-  );
 }
 
 /* ---------- Hidratare ---------- */
@@ -342,10 +306,6 @@ export function CheckinSheet({ date, onClose }: { date: LocalDate; onClose: () =
 }
 
 const s = StyleSheet.create({
-  today: { paddingVertical: space.md, borderTopWidth: hairline, borderTopColor: colors.divider },
-  cells: { flexDirection: 'row', alignItems: 'center', gap: space.sm, marginTop: 4 },
-  cellVal: { fontFamily: fonts.sansMedium, fontSize: 14, color: colors.ink, ...lining } as object,
-  waterBtn: { alignItems: 'center', justifyContent: 'center', minWidth: 44, minHeight: 44, borderRadius: radius.pill, borderWidth: hairline, borderColor: colors.divider },
   glasses: { flexDirection: 'row', flexWrap: 'wrap', gap: 2 },
   glassHit: { width: 40, height: 52, alignItems: 'center', justifyContent: 'center' },
   glass: { width: 24, height: 34, borderWidth: 1.2, borderColor: BLUE, borderTopWidth: 0, borderBottomLeftRadius: 6, borderBottomRightRadius: 6, overflow: 'hidden', justifyContent: 'flex-end' },

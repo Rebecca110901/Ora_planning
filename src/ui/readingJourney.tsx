@@ -7,6 +7,7 @@ import { ChevronLeft, ChevronRight } from 'lucide-react-native';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Switch, View } from 'react-native';
 import { useCollection, useProfile, useStore } from '@/data/StoreProvider';
+import { linkHabit, ritualOf } from '@/domain/dailyRituals';
 import {
   challengeProgress, dayDetail, deleteSession, firstActivity, monthPeriod, pagesByDay, saveSettings, saveYear, stats, updateSession, yearPeriod,
   type Period, type ReadingData,
@@ -356,6 +357,7 @@ function ChallengeSheet({ d, year, onClose, onSave }: { d: ReadingData; year: nu
 function Settings({ d }: { d: ReadingData }) {
   const store = useStore();
   const habits = useCollection('habits').filter((h) => !h.deletedAt && !h.archived);
+  const linkedHabit = habits.find((h) => ritualOf(h, d.settings) === 'reading');
   const [open, setOpen] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
   const r = d.settings?.reminder ?? { time: null, weekdays: [] };
@@ -381,8 +383,8 @@ function Settings({ d }: { d: ReadingData }) {
           <T v="meta" style={{ marginTop: space.lg }}>Obicei legat (opțional)</T>
           <T v="label" style={{ fontSize: 12 }}>Când notezi o sesiune, obiceiul ales se bifează (sau primește minutele/paginile).</T>
           <Chips>
-            <Chip small label="Niciunul" selected={!d.settings?.habitId} onPress={() => run({ habitId: null })} />
-            {habits.map((h) => <Chip key={h.id} small label={h.title} selected={d.settings?.habitId === h.id} onPress={() => run({ habitId: h.id }, `Lectura e legată de „${h.title}”.`)} />)}
+            <Chip small label="Niciunul" selected={!linkedHabit} onPress={() => { if (linkedHabit) void linkHabit(store, linkedHabit, null); }} />
+            {habits.map((h) => <Chip key={h.id} small label={h.title} selected={linkedHabit?.id === h.id} onPress={() => run({ habitId: h.id }, `Lectura e legată de „${h.title}”.`)} />)}
           </Chips>
           {!habits.length ? <T v="label" style={{ fontSize: 12, marginTop: 4 }}>Nu ai încă obiceiuri — le creezi din My habits.</T> : null}
           {msg ? <StatusNote>{msg}</StatusNote> : null}

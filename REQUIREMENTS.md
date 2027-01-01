@@ -379,3 +379,14 @@ slogan · disponibilitatea numelui · formulele scorurilor și predicțiilor · 
 | Buget opțional cu plăți pe cheltuială | ✅ | independent de Finance; înregistrările vechi se citesc prin `expenseView` |
 | Import/export JSON | ✅ | `docs/project-schema.md` |
 | Goals scos din interfața proiectului | ✅ | `goalLinks` păstrate |
+
+## Today: Daily rituals (ianuarie 2027)
+
+| Cerință | Stare | Note |
+|---|---|---|
+| Scoase: Priorități / Planificat / Timp liber, Today’s wellness, rândul de obiceiuri | ✅ | timpul liber rămâne în briefingul Milo; somnul în Evening Review și Wellness |
+| Daily rituals.: Hydration, Supplements, Reading, Skin ritual, Walk, obiceiurile active de azi | ✅ | `src/domain/dailyRituals.ts` citește din secțiuni; nu există tracker separat |
+| Ascundere și reordonare | ✅ | `profile.todayRituals`; la Reading, `readingSettings.showOnToday` |
+| Obiceiuri care înseamnă același lucru cu un ritual | ✅ | un singur cerc; `habit.linkedTo` (`none` = separat), ținute la zi de `syncRitualHabits` |
+| Obiectiv zilnic de lectură | ✅ | ținta obiceiului legat sau `readingSettings.dailyGoal`; fără obiectiv, orice lectură completează cercul |
+| Today’s movement: planificat, în desfășurare, finalizat, Rest day. | ✅ | `movementCard` |

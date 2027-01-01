@@ -1,9 +1,9 @@
 /**
- * Today — rezumatul zilei: antet, mesaj din date reale, trei indicatori, timeline proporțional.
+ * Today — rezumatul zilei: antet, Milo, Daily rituals. și timeline proporțional.
  */
 import { router, useLocalSearchParams } from 'expo-router';
 import { resolveTask } from '@/domain/milo/tools';
-import { ArrowRight, Bell, Clock, Coffee, Search, Settings2, Target } from 'lucide-react-native';
+import { ArrowRight, Bell, Search, Settings2 } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { miloClient } from '@/data/miloClient';
@@ -17,8 +17,8 @@ import { quoteOfDay } from '@/domain/quotes';
 import { dayIndicators, tasksForDay } from '@/domain/today';
 import { MiloAvatar } from '@/ui/brand';
 import { Divider, EditorialHeader, EmptyState, Screen, SectionTitle, T } from '@/ui/components';
-import { HabitsStrip } from '@/ui/habitsUi';
-import { EveningWellness, TodayWellness } from '@/ui/wellnessToday';
+import { DailyRituals } from '@/ui/dailyRituals';
+import { EveningWellness } from '@/ui/wellnessToday';
 import { DayView } from '@/ui/DayView';
 import { Fab } from '@/ui/Fab';
 import { longDate, weekdayName } from '@/ui/format';
@@ -114,16 +114,7 @@ export default function TodayScreen() {
           </View>
         </View>
 
-        <View style={styles.indicators}>
-          <Indicator icon={<Target size={17} color={colors.muted} strokeWidth={1.4} />} label="Priorități" value={`${ind.prioritiesDone}/${ind.prioritiesTotal}`}
-            sub={ind.prioritiesTotal ? undefined : 'niciuna marcată'} progress={ind.prioritiesTotal ? ind.prioritiesDone / ind.prioritiesTotal : 0} />
-          <View style={styles.vr} />
-          <Indicator icon={<Clock size={17} color={colors.muted} strokeWidth={1.4} />} label="Planificat" value={formatDuration(ind.plannedMinutes)} sub={`${ind.plannedCount} activități`} />
-          <View style={styles.vr} />
-          <Indicator icon={<Coffee size={17} color={colors.muted} strokeWidth={1.4} />} label="Timp liber" value={formatDuration(ind.freeMinutes)} sub="pentru tine" />
-        </View>
-        <TodayWellness />
-        <HabitsStrip today={today} onOpen={(h) => (h ? router.push({ pathname: "/habits/[id]", params: { id: h.id } }) : router.push("/habits"))} />
+        <DailyRituals today={today} />
         <Divider />
 
         <SectionTitle
@@ -155,19 +146,6 @@ function briefing(ind: ReturnType<typeof dayIndicators>, count: number, conflict
   return base;
 }
 
-function Indicator({ icon, label, value, sub, progress }: { icon: React.ReactNode; label: string; value: string; sub?: string; progress?: number }) {
-  return (
-    <View style={styles.indicator} accessible accessibilityLabel={`${label}: ${value}${sub ? `, ${sub}` : ''}`}>
-      <View style={styles.indHead}>{icon}<T v="label" style={{ color: colors.ink, fontSize: 13 }}>{label}</T></View>
-      <T v="title" style={{ marginTop: 0, fontSize: 24, lineHeight: 28 }}>{value}</T>
-      {progress !== undefined ? (
-        <View style={styles.track}><View style={[styles.fill, { width: `${Math.round(progress * 100)}%` }]} /></View>
-      ) : null}
-      {sub ? <T v="label" style={{ marginTop: 0, fontSize: 12 }}>{sub}</T> : null}
-    </View>
-  );
-}
-
 function IconButton({ children, label, onPress }: { children: React.ReactNode; label: string; onPress: () => void }) {
   return (
     <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label} hitSlop={8} style={styles.iconBtn}>
@@ -181,12 +159,6 @@ const styles = StyleSheet.create({
   miloHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 2 },
   quote: { fontFamily: fonts.serifItalic, fontSize: 18, lineHeight: 25, color: colors.muted, marginTop: space.xs, marginBottom: space.lg, paddingRight: space.lg },
   miloText: { ...lining, fontFamily: fonts.serifItalic, fontSize: 17, lineHeight: 22, color: colors.ink },
-  indicators: { flexDirection: 'row', paddingBottom: space.md },
-  indicator: { flex: 1, alignItems: 'center' },
-  indHead: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  vr: { width: 1, backgroundColor: colors.divider, marginVertical: space.sm },
-  track: { height: 3, width: '64%', backgroundColor: colors.divider, borderRadius: 2, marginTop: 5, overflow: 'hidden' },
-  fill: { height: 3, backgroundColor: colors.primary },
   iconBtn: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
   badge: { position: 'absolute', top: 9, right: 10, width: 9, height: 9, borderRadius: 5, backgroundColor: colors.warning, borderWidth: 1.5, borderColor: colors.surface },
   link: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44 },

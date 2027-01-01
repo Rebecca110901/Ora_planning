@@ -66,6 +66,8 @@ export interface UserProfile extends BaseEntity {
   categoriesVersion?: number;
   budgetSetByUser?: boolean;
   kitchen?: KitchenProfile;
+  /** „Daily rituals.” de pe Today: ordinea și ce e ascuns (`hydration`… sau `h:<id obicei>`) */
+  todayRituals?: { order: string[]; hidden: string[] };
 }
 
 /** Profilul alimentar (My kitchen). Alergiile sunt date sensibile — introduse doar de tine, nu deduse. */
@@ -553,8 +555,8 @@ export interface Habit extends BaseEntity {
   /** De când se urmărește (zilele de dinainte nu intră în statistici). */
   startDate?: LocalDate;
   order?: number;
-  /** Legat de o sursă din Wellness: valoarea vine din trackerul de hidratare (o singură sursă, fără dubluri). */
-  linkedTo?: 'hydration' | null;
+  /** Legat de o altă secțiune (o singură sursă, fără dubluri): apa din Wellness, suplimentele, lectura, Skin Ritual sau mersul. `none` = ținut separat de utilizatoare. */
+  linkedTo?: 'hydration' | 'supplements' | 'reading' | 'skin' | 'walk' | 'none' | null;
 }
 
 export interface HabitLog extends BaseEntity {
@@ -973,6 +975,8 @@ export interface ReadingSettings extends BaseEntity {
   reminder: { time: LocalTime | null; weekdays: number[] };
   showOnToday: boolean;
   habitId?: ID | null;
+  /** obiectivul zilnic de lectură, când obiceiul legat nu are deja o țintă */
+  dailyGoal?: { unit: 'pages' | 'minutes'; value: number } | null;
 }
 
 

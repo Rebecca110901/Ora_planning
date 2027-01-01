@@ -47,7 +47,7 @@ function WellnessPlannerSync() {
     };
     const schedule = () => { if (t) clearTimeout(t); t = setTimeout(run, 1500); };
     void run();
-    const unsub = store.subscribe((ch) => { if (['wellnessSettings', 'planOverrides', 'workoutRoutines', 'supplements', 'doseLogs', 'healthItems', 'tasks', 'workouts', 'habits', 'plannedSessions', 'trainingPrograms'].some((k) => ch.has(k as never))) schedule(); });
+    const unsub = store.subscribe((ch) => { if (['wellnessSettings', 'planOverrides', 'workoutRoutines', 'supplements', 'doseLogs', 'healthItems', 'tasks', 'workouts', 'habits', 'plannedSessions', 'trainingPrograms', 'skinDayLogs', 'skinSchedules'].some((k) => ch.has(k as never))) schedule(); });
     const daily = setInterval(run, 30 * 60 * 1000);
     return () => { unsub(); clearInterval(daily); if (t) clearTimeout(t); };
   }, [store]);

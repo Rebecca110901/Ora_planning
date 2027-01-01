@@ -1,15 +1,15 @@
 /**
- * Legătura opțională lectură → obicei: doar dacă ai ales un obicei în setările Reading Room.
+ * Legătura opțională lectură → obicei: obiceiul ales în setările Reading Room sau cel numit „Citit / Lectură / Reading”.
  * Bifare simplă/frecvență: se bifează ziua (o singură dată); durată: se adaugă minutele;
  * cantitate: se adaugă paginile. Nimic nu se dublează la a doua sesiune din aceeași zi pentru bifare.
  */
 import type { Store } from '@/data/store';
+import { ritualOf } from './dailyRituals';
 import { addToHabit, logFor, toggleHabit } from './habits';
 import type { LocalDate, ReadingSettings } from './types';
 
 export async function addHabitFromReading(store: Store, settings: ReadingSettings | null, date: LocalDate, pages: number, minutes: number | null) {
-  if (!settings?.habitId) return;
-  const h = store.get('habits', settings.habitId);
+  const h = store.all('habits').find((x) => ritualOf(x, settings) === 'reading');
   if (!h || h.archived) return;
   try {
     if (h.type === 'check' || h.type === 'frequency') {
