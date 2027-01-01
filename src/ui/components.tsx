@@ -54,7 +54,8 @@ export function Divider({ style }: { style?: StyleProp<ViewStyle> }) {
 }
 
 /** Rând editorial de listă: icon discret, titlu serif, rezumat, chevron. */
-export function ListRow({ icon, title, summary, onPress, accessibilityHint, trailing }: {
+export function ListRow({ icon, title, summary, onPress, accessibilityHint, trailing, compact }: {
+  compact?: boolean;
   icon?: ReactNode;
   title: string;
   summary?: string;
@@ -68,12 +69,12 @@ export function ListRow({ icon, title, summary, onPress, accessibilityHint, trai
       accessibilityRole={onPress ? 'button' : undefined}
       accessibilityLabel={summary ? `${title}. ${summary}` : title}
       accessibilityHint={accessibilityHint}
-      style={({ pressed }) => [styles.row, pressed && { opacity: 0.6 }]}
+      style={({ pressed }) => [styles.row, compact && { minHeight: 56, paddingVertical: 7 }, pressed && { opacity: 0.6 }]}
     >
       {icon ? <View style={styles.rowIcon}>{icon}</View> : null}
       <View style={{ flex: 1 }}>
         <T v="itemTitle">{title}</T>
-        {summary ? <T v="label" style={{ marginTop: 2 }} numberOfLines={2}>{summary}</T> : null}
+        {summary ? <T v="label" style={{ marginTop: compact ? 0 : 2 }} numberOfLines={2}>{summary}</T> : null}
       </View>
       {trailing ?? (onPress ? <ChevronRight size={18} color={colors.faint} strokeWidth={1.5} /> : null)}
     </Pressable>

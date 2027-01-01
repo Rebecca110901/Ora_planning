@@ -357,3 +357,10 @@ slogan · disponibilitatea numelui · formulele scorurilor și predicțiilor · 
 | Provocări calculate din activități unice; pauză, zile libere, fără penalizare | ✅ | |
 | Fotografii și măsurători | ✅ | Doar pe telefon; nu intră în backup și nu ajung la Milo |
 | Dark mode | – | Aplicația are doar temă luminoasă |
+
+## My Life · reorganizare (etapa 1) ✅
+
+| Cerință | Status | Note |
+|---|---|---|
+| Trei grupe în ordine fixă; Finance, Inbox și Goals scoase din meniu și din căutare | ✅ | `LIFE_MENU` în `src/domain/modules.ts`; datele, ecranele și legăturile lor rămân |
+| Spațiere mai compactă, rezumate dinamice și bară de jos păstrate | ✅ | |

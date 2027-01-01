@@ -1,11 +1,12 @@
 /**
- * Căutare globală: notițe, planner, proiecte, obiective, obiceiuri, Inbox, conversații, memorie.
+ * Căutare globală: notițe, planner, proiecte, obiceiuri, conversații, memorie.
  * Fiecare rezultat arată sursa și deschide înregistrarea. Datele sensibile nu apar.
  */
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { useProfile, useStore } from '@/data/StoreProvider';
+import { SEARCH_ACCESS } from '@/domain/modules';
 import { searchAll, SOURCE_LABEL, type SearchResult } from '@/domain/search';
 import { EditorialHeader, EmptyState, Screen, T } from '@/ui/components';
 import { longDate } from '@/ui/format';
@@ -16,7 +17,7 @@ export default function SearchScreen() {
   const store = useStore();
   const profile = useProfile();
   const [q, setQ] = useState('');
-  const results = q.trim().length >= 2 ? searchAll(store, q, { tz: profile.timezone }) : [];
+  const results = q.trim().length >= 2 ? searchAll(store, q, { tz: profile.timezone, access: SEARCH_ACCESS }) : [];
   const groups = new Map<string, SearchResult[]>();
   for (const r of results) groups.set(r.source, [...(groups.get(r.source) ?? []), r]);
 
