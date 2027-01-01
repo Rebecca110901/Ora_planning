@@ -75,7 +75,7 @@ function Detail({ h }: { h: Habit }) {
       <Screen bottomInset={64}>
         <BackButton fallback="/habits" />
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md, marginBottom: space.sm }}>
-          <HabitIcon h={h} size={22} />
+          <HabitIcon h={h} size={22} art={48} />
           <T v="meta">{HABIT_TYPE_LABEL[h.type]} · {freqLabel(h)}{h.archived ? ' · arhivat' : ''}</T>
         </View>
         <EditorialHeader title={h.title} compact small />

@@ -541,6 +541,8 @@ export interface Habit extends BaseEntity {
   type: HabitType;
   color: string;
   icon: string;
+  /** Cheia ilustrației (assets/habits/manifest.json); null = iconița clasică, absent = neconfigurat. */
+  illustration?: string | null;
   /** Ținta zilnică (cantitate/durată), maximul (limitare) sau — la frecvență — de câte ori pe săptămână. */
   target?: number | null;
   unit?: string | null;

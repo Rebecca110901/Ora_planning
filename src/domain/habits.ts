@@ -7,6 +7,7 @@
  *  - la limitare/renunțare, succesul trebuie confirmat;
  *  - finalizarea unei rutine actualizează obiceiurile legate o singură dată (fără dublare).
  */
+import { habitIllustration } from './habitArt';
 import { newId } from '@/data/ids';
 import { ritualOf } from './dailyRituals';
 import { logActivity } from './movement';
@@ -219,6 +220,7 @@ export interface HabitDraft {
   type: HabitType;
   color: string;
   icon: string;
+  illustration?: string | null;
   target?: number | null;
   unit?: string | null;
   quickAdd?: number | null;
@@ -245,7 +247,7 @@ export async function createHabit(store: Store, d: HabitDraft, today: LocalDate,
   if (err) throw new Error(err);
   const h: Habit = {
     ...store.base(actor === 'milo' ? 'milo' : 'manual'),
-    title: d.title.trim(), description: d.description?.trim() || undefined, type: d.type, color: d.color, icon: d.icon,
+    title: d.title.trim(), description: d.description?.trim() || undefined, type: d.type, color: d.color, icon: d.icon, illustration: d.illustration ?? null,
     target: d.target ?? null, unit: d.unit ?? null, quickAdd: d.quickAdd ?? null,
     frequency: d.type === 'frequency' && d.frequency.kind !== 'per_week' ? { kind: 'per_week', times: 3 } : d.frequency,
     reminderTimes: [...new Set(d.reminderTimes ?? [])].sort(), goalId: d.goalId ?? null, routineId: d.routineId ?? null,
@@ -259,6 +261,8 @@ export async function updateHabit(store: Store, h: Habit, changes: Partial<Habit
   const merged = { ...h, ...changes } as Habit;
   const err = validateHabit({ ...merged, title: merged.title });
   if (err) throw new Error(err);
+  // la redenumire, ilustrația implicită rămâne a obiceiului
+  if (merged.title !== h.title && merged.illustration === undefined) changes = { ...changes, illustration: habitIllustration(h) };
   return store.commit({ actor, kind: 'habit.update', description, ops: [{ type: 'patch', collection: 'habits', id: h.id, changes, expectedVersion: h.version }] });
 }
 

@@ -1,0 +1,190 @@
+{
+  "version": 2,
+  "collection": "Ora My Habits",
+  "illustrations": [
+    {
+      "key": "hydration",
+      "label": "Hidratare",
+      "image": "illustrations/hydration.png",
+      "aliases": [
+        "hidratare",
+        "apă",
+        "water",
+        "hydration"
+      ]
+    },
+    {
+      "key": "apple",
+      "label": "Măr",
+      "image": "illustrations/apple.png",
+      "aliases": [
+        "no sugar"
+      ]
+    },
+    {
+      "key": "supplements",
+      "label": "Suplimente",
+      "image": "illustrations/supplements.png",
+      "aliases": [
+        "suplimente",
+        "supplements"
+      ]
+    },
+    {
+      "key": "reading",
+      "label": "Lectură",
+      "image": "illustrations/reading.png",
+      "aliases": [
+        "read",
+        "reading",
+        "lectură",
+        "citit"
+      ]
+    },
+    {
+      "key": "walking",
+      "label": "Plimbare",
+      "image": "illustrations/walking.png",
+      "aliases": [
+        "plimbare",
+        "walking",
+        "mers"
+      ]
+    },
+    {
+      "key": "sleep",
+      "label": "Somn",
+      "image": "illustrations/sleep.png",
+      "aliases": [
+        "sleep",
+        "somn"
+      ]
+    },
+    {
+      "key": "journal",
+      "label": "Jurnal",
+      "image": "illustrations/journal.png",
+      "aliases": [
+        "jurnal",
+        "journal",
+        "notițe",
+        "studiu"
+      ]
+    },
+    {
+      "key": "skincare",
+      "label": "Îngrijire",
+      "image": "illustrations/skincare.png",
+      "aliases": [
+        "skincare",
+        "îngrijire"
+      ]
+    },
+    {
+      "key": "exercise",
+      "label": "Antrenament",
+      "image": "illustrations/exercise.png",
+      "aliases": [
+        "sală",
+        "sport",
+        "exercise",
+        "antrenament"
+      ]
+    },
+    {
+      "key": "mindfulness",
+      "label": "Relaxare",
+      "image": "illustrations/mindfulness.png",
+      "aliases": [
+        "relaxare",
+        "meditație",
+        "mindfulness"
+      ]
+    },
+    {
+      "key": "plants",
+      "label": "Plante",
+      "image": "illustrations/plants.png",
+      "aliases": [
+        "plante",
+        "grădinărit",
+        "plants"
+      ]
+    },
+    {
+      "key": "learning",
+      "label": "Language learning",
+      "image": "illustrations/learning.png",
+      "aliases": [
+        "learning",
+        "english practice",
+        "engleză",
+        "limbă străină",
+        "vocabular"
+      ]
+    },
+    {
+      "key": "morning_routine",
+      "label": "Rutina de dimineață",
+      "image": "illustrations/morning_routine.png",
+      "aliases": [
+        "morning routine",
+        "dimineață",
+        "ceai",
+        "cafea"
+      ]
+    },
+    {
+      "key": "stretching",
+      "label": "Stretching",
+      "image": "illustrations/stretching.png",
+      "aliases": [
+        "stretching",
+        "yoga",
+        "mobilitate"
+      ]
+    },
+    {
+      "key": "cooking",
+      "label": "Gătit",
+      "image": "illustrations/cooking.png",
+      "aliases": [
+        "cooking",
+        "gătit",
+        "meal prep"
+      ]
+    },
+    {
+      "key": "cleaning",
+      "label": "Ordine și curățenie",
+      "image": "illustrations/cleaning.png",
+      "aliases": [
+        "cleaning",
+        "curățenie",
+        "ordine",
+        "tidying"
+      ]
+    },
+    {
+      "key": "digital_detox",
+      "label": "Pauză de ecrane",
+      "image": "illustrations/digital_detox.png",
+      "aliases": [
+        "digital detox",
+        "screen break",
+        "no phone",
+        "pauză de ecrane"
+      ]
+    },
+    {
+      "key": "haircare",
+      "label": "Îngrijirea părului",
+      "image": "illustrations/haircare.png",
+      "aliases": [
+        "haircare",
+        "hair care",
+        "îngrijirea părului"
+      ]
+    }
+  ]
+}

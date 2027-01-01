@@ -418,3 +418,10 @@ slogan · disponibilitatea numelui · formulele scorurilor și predicțiilor · 
 - `avgPagesPerDay` = paginile din sesiuni / zilele distincte cu sesiuni, altfel „—”. Totalul „Pagini citite” include și cărțile terminate fără sesiuni, o singură dată.
 - „Cartea favorită” cere marcajul Favorită sau un rating; pe an are prioritate cartea aleasă în retrospectivă.
 - „A thought to keep” alege dintre citate; fără citate, dintre celelalte însemnări.
+
+## My Habits: ilustrații (ianuarie 2027)
+
+- Registru: `assets/habits/manifest.json`, fișiere în `assets/habits/illustrations`. Ilustrație nouă = PNG + o intrare în manifest, fără alt cod.
+- `Habit.illustration`: cheie aleasă, `null` = iconița clasică, absent = obicei neconfigurat (primește implicit ilustrația doar la cele cinci nume exacte). Se reține la redenumire.
+- Etichetele și aliasurile servesc doar căutării din selector. Nu se creează obiceiuri și nu se schimbă istoricul, obiectivele sau frecvențele.
+- Today rămâne cu iconițele lui: bulina de acolo e prea mică pentru ilustrații.

@@ -3,11 +3,11 @@
  * tracker lunar, formulare obicei/rutină și lista de pași a rutinei.
  */
 import {
-  Apple, Ban, Bed, Bike, BookOpen, Brain, Check, Coffee, Droplet, Dumbbell, Flame, Footprints, Heart, Languages, Leaf,
+  Apple, Ban, Bed, Bike, BookOpen, Brain, Check, ChevronRight, Coffee, Droplet, Dumbbell, Flame, Footprints, Heart, Languages, Leaf,
   ListChecks, Moon, Music, PenLine, Pill, Salad, Smartphone, Sparkles, Sprout, Sun, Trash2,
 } from 'lucide-react-native';
 import { useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
 import { useCollection, useProfile, useStore } from '@/data/StoreProvider';
 import type { ActionLogEntry } from '@/data/store';
@@ -16,10 +16,12 @@ import {
   routineLog, routineMinutes, todayValue, toggleHabit, toggleRoutineStep, updateHabit, updateRoutine, validateHabit, validateRoutine,
   type DayState, type HabitDraft, type RoutineDraft,
 } from '@/domain/habits';
+import { HABIT_ART, habitIllustration } from '@/domain/habitArt';
 import { daysInMonth, toLocalDate, weekday } from '@/domain/time';
 import type { Habit, HabitLog, HabitType, LocalDate, Routine } from '@/domain/types';
 import { newId } from '@/data/ids';
 import { Button, T } from './components';
+import { HabitArtPicker, HabitPicture } from './habitArt';
 import { BottomSheet, Chip, Chips, Field, Input, kitStyles, ProgressBar, Stepper } from './kit';
 import { TimeField } from './pickers';
 import { useTaskSheet } from './TaskSheet';
@@ -34,7 +36,12 @@ export const HABIT_ICONS: Record<string, React.ComponentType<{ size: number; col
 };
 export const HABIT_COLORS = ['sea', 'sage', 'softBlue', 'lavender', 'dustyRose', 'warmGold', 'moss', 'clay', 'primary'];
 
-export function HabitIcon({ h, size = 20 }: { h: Pick<Habit, 'icon' | 'color'>; size?: number }) {
+/** Ilustrația aleasă, fără fundal; altfel iconița clasică. */
+export function HabitIcon({ h, size = 20, art = 44 }: { h: Pick<Habit, 'icon' | 'color' | 'title' | 'illustration'>; size?: number; art?: number }) {
+  return <HabitPicture art={habitIllustration(h)} size={art} fallback={<IconBubble h={h} size={size} />} />;
+}
+
+function IconBubble({ h, size = 20 }: { h: Pick<Habit, 'icon' | 'color'>; size?: number }) {
   const I = HABIT_ICONS[h.icon] ?? Sprout;
   return (
     <View style={[styles.iconBubble, { width: size + 18, height: size + 18, borderRadius: (size + 18) / 2, backgroundColor: tint(categoryColor(h.color)) }]}>
@@ -91,6 +98,7 @@ export { useRun as useHabitRun };
 export function HabitRow({ h, date, today, logs, onOpen, onRoutine }: { h: Habit; date: LocalDate; today: LocalDate; logs: HabitLog[]; onOpen: () => void; onRoutine: (r: Routine) => void }) {
   const store = useStore();
   const run = useRun();
+  const narrow = useWindowDimensions().width < 350;
   const st = dayState(h, date, logs, today);
   const tv = todayValue(h, logs, date);
   const color = categoryColor(h.color);
@@ -126,7 +134,7 @@ export function HabitRow({ h, date, today, logs, onOpen, onRoutine }: { h: Habit
         <Pressable onPress={() => run(() => confirmSuccess(store, h, date), 'Zi fără — bravo.')} accessibilityRole="button" accessibilityLabel={`Confirm o zi fără: ${h.title}`} style={[styles.pill, { borderColor: color }]}>
           <T v="label" style={{ color: colors.ink, fontFamily: fonts.sansSemi }}>Zi fără</T>
         </Pressable>
-        <Pressable onPress={() => run(() => markMissed(store, h, date), 'Notat. Mâine e o zi nouă.')} accessibilityRole="button" accessibilityLabel={`Am alunecat: ${h.title}`} style={styles.pillGhost}>
+        <Pressable onPress={() => run(() => markMissed(store, h, date), 'Notat. Mâine e o zi nouă.')} accessibilityRole="button" accessibilityLabel={`Am alunecat: ${h.title}`} style={[styles.pillGhost, narrow && { paddingHorizontal: 0 }]}>
           <T v="label">Am alunecat</T>
         </Pressable>
       </View>
@@ -154,7 +162,7 @@ export function HabitRow({ h, date, today, logs, onOpen, onRoutine }: { h: Habit
   return (
     <View style={[kitStyles.row, st === 'paused' && { opacity: 0.55 }]}>
       <Pressable onPress={onOpen} style={{ flexDirection: 'row', alignItems: 'center', gap: space.md, flex: 1 }} accessibilityRole="button" accessibilityLabel={`${h.title}, ${DAY_STATE_LABEL[st]}${meta.length ? '. ' + meta.join(', ') : ''}`} accessibilityHint="Deschide istoricul și statisticile">
-        <HabitIcon h={h} />
+        <View style={{ width: 44, marginVertical: -3, alignItems: 'center' }}><HabitIcon h={h} /></View>
         <View style={{ flex: 1 }}>
           <T v="body" style={done ? { color: colors.muted } : undefined}>{h.title}</T>
           {meta.length ? <T v="label" style={{ fontSize: 13 }}>{meta.join(' · ')}</T> : null}
@@ -281,14 +289,16 @@ export function HabitForm({ habit, onClose, initialTitle, initialDescription, on
   const goals = useCollection('goals').filter((g) => !g.deletedAt && (g.status === 'active' || g.id === habit?.goalId));
   const routines = useCollection('routines').filter((r) => !r.deletedAt);
   const [d, setD] = useState<HabitDraft>(() => habit
-    ? { title: habit.title, description: habit.description, type: habit.type, color: habit.color, icon: habit.icon, target: habit.target, unit: habit.unit, quickAdd: habit.quickAdd, frequency: habit.frequency, reminderTimes: habit.reminderTimes ?? (habit.reminderTime ? [habit.reminderTime] : []), goalId: habit.goalId, routineId: habit.routineId }
-    : { title: initialTitle ?? '', description: initialDescription, type: 'check', color: 'sea', icon: 'sparkles', target: null, unit: null, quickAdd: null, frequency: { kind: 'daily' }, reminderTimes: [] });
+    ? { title: habit.title, description: habit.description, type: habit.type, color: habit.color, icon: habit.icon, illustration: habitIllustration(habit), target: habit.target, unit: habit.unit, quickAdd: habit.quickAdd, frequency: habit.frequency, reminderTimes: habit.reminderTimes ?? (habit.reminderTime ? [habit.reminderTime] : []), goalId: habit.goalId, routineId: habit.routineId }
+    : { title: initialTitle ?? '', description: initialDescription, type: 'check', color: 'sea', icon: 'sparkles', illustration: null, target: null, unit: null, quickAdd: null, frequency: { kind: 'daily' }, reminderTimes: [] });
   const [targetText, setTargetText] = useState(habit?.target != null ? String(habit.target) : '');
   const [quickText, setQuickText] = useState(habit?.quickAdd != null ? String(habit.quickAdd) : '');
   const [newTime, setNewTime] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [gallery, setGallery] = useState(false);
   const set = (p: Partial<HabitDraft>) => setD((x) => ({ ...x, ...p }));
   const num = (s: string) => (s.trim() ? Number(s.replace(',', '.')) : null);
+  const art = HABIT_ART.find((x) => x.key === d.illustration);
 
   const setType = (type: HabitType) => {
     const presets: Partial<Record<HabitType, Partial<HabitDraft>>> = {
@@ -319,6 +329,17 @@ export function HabitForm({ habit, onClose, initialTitle, initialDescription, on
       <Field label="Nume" error={error}>
         <Input value={d.title} onChangeText={(title) => set({ title })} placeholder="ex. Hidratare" maxLength={80} autoFocus={!habit} accessibilityLabel="Numele obiceiului" />
       </Field>
+      <Field label="Ilustrație">
+        <Pressable onPress={() => setGallery(true)} accessibilityRole="button" accessibilityLabel={art ? `Schimbă ilustrația: ${art.label}` : 'Alege o ilustrație'} style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 56 }, pressed && { opacity: 0.6 }]}>
+          <View style={{ width: 52, alignItems: 'center' }}><HabitPicture art={d.illustration ?? null} size={52} fallback={<IconBubble h={d} />} /></View>
+          <View style={{ flex: 1 }}>
+            <T v="body">{art?.label ?? 'Iconiță'}</T>
+            <T v="label" style={{ fontSize: 13 }}>{art ? 'Schimbă' : 'Alege o ilustrație'}</T>
+          </View>
+          <ChevronRight size={18} color={colors.faint} strokeWidth={1.5} />
+        </Pressable>
+      </Field>
+      {gallery ? <HabitArtPicker value={d.illustration ?? null} icon={<IconBubble h={d} />} onClose={() => setGallery(false)} onPick={(illustration) => { set({ illustration }); setGallery(false); }} /> : null}
       <Field label="Tip" hint={HABIT_TYPE_HINT[d.type]}>
         <Chips>{(Object.keys(HABIT_TYPE_LABEL) as HabitType[]).map((t) => <Chip key={t} small label={HABIT_TYPE_LABEL[t]} selected={d.type === t} onPress={() => setType(t)} />)}</Chips>
       </Field>
@@ -369,16 +390,15 @@ export function HabitForm({ habit, onClose, initialTitle, initialDescription, on
         )}
       </Field>
 
-      <Field label="Culoare și simbol">
+      <Field label={art ? 'Culoare' : 'Culoare și simbol'}>
         <Chips>{HABIT_COLORS.map((c) => (
           <Pressable key={c} onPress={() => set({ color: c })} accessibilityRole="radio" accessibilityState={{ checked: d.color === c }} accessibilityLabel={`Culoarea ${c}`} style={[styles.swatch, { backgroundColor: categoryColor(c) }, d.color === c && styles.swatchOn]} />
         ))}</Chips>
-        <View style={{ height: space.sm }} />
-        <Chips>{Object.entries(HABIT_ICONS).map(([k, I]) => (
+        {!art ? <View style={{ marginTop: space.sm }}><Chips>{Object.entries(HABIT_ICONS).map(([k, I]) => (
           <Pressable key={k} onPress={() => set({ icon: k })} accessibilityRole="radio" accessibilityState={{ checked: d.icon === k }} accessibilityLabel={`Simbolul ${k}`} style={[styles.iconPick, d.icon === k && { borderColor: colors.ink, backgroundColor: tint(categoryColor(d.color)) }]}>
             <I size={18} color={d.icon === k ? categoryColor(d.color) : colors.muted} strokeWidth={1.6} />
           </Pressable>
-        ))}</Chips>
+        ))}</Chips></View> : null}
       </Field>
 
       <Field label="Remindere" hint="Nu vin dacă obiceiul e deja realizat sau pe pauză. Pentru hidratare poți pune mai multe ore.">
