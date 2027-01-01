@@ -28,7 +28,7 @@ describe('unelte proiecte', () => {
   it('planul cere confirmare, raportează încadrarea și apoi creează totul', async () => {
     const r = await runTool('create_project_plan', plan, env());
     expect(r.status).toBe('needs_confirmation');
-    expect((r as { summary: string }).summary).toMatch(/2 etape.*3 sarcini/);
+    expect((r as { summary: string }).summary).toMatch(/2 grupuri.*3 sarcini/);
     expect((r as { summary: string }).summary).toMatch(/timp liber până la termen/);
     expect(store.all('projects')).toHaveLength(0);
     const ok = await runTool('create_project_plan', plan, env(), true);

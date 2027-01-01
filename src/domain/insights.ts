@@ -7,7 +7,7 @@
  */
 import { habitStats, isPaused, isScheduled, dayState, habitStart } from './habits';
 import { goalProgress } from './goals';
-import { computeProgress } from './projects';
+import { computeProgress, quietProjectIds } from './projects';
 import { addMonths, monthRange, savedAmount } from './finance';
 import { addDays, clip, dayRange, toLocalDate, totalMinutes, unionIntervals, weekday, type Interval } from './time';
 import { dayIndicators } from './today';
@@ -157,7 +157,8 @@ export function postponeInsights(d: InsightData, r: Range, now: Date) {
   const tz = d.profile.timezone;
   const ts = live(d.tasks).filter((t) => !t.virtual && t.kind === 'task');
   const postponed = ts.filter((t) => t.postponeCount > 0 && (inRange(taskDate(t, tz), r) || inRange(t.updatedAt.slice(0, 10), r)));
-  const overdue = ts.filter((t) => !['done', 'cancelled', 'skipped'].includes(t.status) && ((t.end && Date.parse(t.end) < now.getTime()) || (t.deadline && Date.parse(t.deadline) < now.getTime())));
+  const quiet = quietProjectIds(d.projects);
+  const overdue = ts.filter((t) => !(t.projectId && quiet.has(t.projectId)) && !['done', 'cancelled', 'skipped'].includes(t.status) && ((t.end && Date.parse(t.end) < now.getTime()) || (t.deadline && Date.parse(t.deadline) < now.getTime())));
   return {
     postponedTasks: postponed.length,
     totalPostpones: postponed.reduce((s, t) => s + t.postponeCount, 0),

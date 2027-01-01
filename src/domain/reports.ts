@@ -5,6 +5,7 @@
  */
 import { upcomingObligations } from './finance';
 import { habitInsights, moneyInsights, periodRange, planInsights, postponeInsights, previousRange, timeInsights, type InsightData, type PeriodKind, type Range } from './insights';
+import { quietProjectIds } from './projects';
 import { addDays, toLocalDate } from './time';
 import { dayIndicators } from './today';
 import type { InboxItem, LocalDate, Obligation, Ritual } from './types';
@@ -47,7 +48,8 @@ export function reportSections(d: InsightData, r: Range, prev: Range, now: Date)
 
 /** Ce urmează: termene, plăți, Inbox, timp liber — doar fapte, fără planificare automată. */
 export function lookAhead(d: InsightData, ahead: Range, obligations: Obligation[], inbox: InboxItem[], today: LocalDate) {
-  const deadlines = d.tasks.filter((t) => !t.deletedAt && !t.virtual && t.deadline && !['done', 'cancelled', 'skipped'].includes(t.status))
+  const quiet = quietProjectIds(d.projects);
+  const deadlines = d.tasks.filter((t) => !t.deletedAt && !(t.projectId && quiet.has(t.projectId)) && !t.virtual && t.deadline && !['done', 'cancelled', 'skipped'].includes(t.status))
     .filter((t) => { const dl = t.deadline!.slice(0, 10); return dl >= today && dl <= ahead.to; })
     .sort((a, b) => a.deadline!.localeCompare(b.deadline!));
   const days = Math.round((Date.parse(ahead.to) - Date.parse(today)) / 86400000);

@@ -2,6 +2,7 @@
  * Bottom sheet pentru creare/editare activitate + mesaj de confirmare cu „Anulează” (undo).
  * Oferă alternative prin butoane pentru toate gesturile (finalizare, amânare, ștergere).
  */
+import { router } from 'expo-router';
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Switch, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -87,7 +88,13 @@ export function TaskSheetProvider({ children }: { children: ReactNode }) {
     }
   };
   const api: SheetApi = {
-    open: setArgs,
+    open: (a) => {
+      // O sarcină de proiect fără zi se editează în proiect: foaia asta cere o zi și ar pune-o singură în calendar.
+      const t = 'task' in a ? a.task : null;
+      if (t && t.projectId && t.kind === 'task' && !t.start && !t.allDayDate && !t.recurrenceId && store.get('projects', t.projectId)) {
+        router.push({ pathname: '/projects/[id]', params: { id: t.projectId, task: t.id } });
+      } else setArgs(a);
+    },
     openMove: setMoving,
     notify,
     complete: (t) => quick(() => setDone(store, t, t.status !== 'done'), t.status === 'done' ? 'Redeschis.' : 'Finalizat.'),

@@ -175,7 +175,12 @@ export interface Task extends BaseEntity {
   recurrenceId?: ID | null;
   occurrenceKey?: string | null; // pentru excepții la recurențe
   projectId?: ID | null;
+  /** grupul de sarcini din proiect (colecția `milestones`) */
   milestoneId?: ID | null;
+  /** ordinea aleasă de utilizatoare în grupul din proiect; fără valoare = după data adăugării */
+  projectOrder?: number | null;
+  /** id-ul din fișierul JSON importat, ca reimportul să nu dubleze */
+  importKey?: string | null;
   goalIds?: ID[];
   dependsOn?: ID[];
   checklist?: ChecklistItem[];
@@ -264,15 +269,41 @@ export interface Project extends BaseEntity {
   budgetEnabled: boolean;
   budgetMinor?: Minor;
   currency?: CurrencyCode;
-  /** Cheltuieli/rezervări introduse manual (până la legătura cu Finance, etapa 4). */
-  expenses?: { id: ID; title: string; amountMinor: Minor; date: LocalDate; kind: 'spent' | 'reserved' }[];
+  /** Bugetul proiectului, introdus manual; independent de Finance. */
+  expenses?: ProjectExpense[];
   /** Resurse introduse explicit: notițe, linkuri. */
-  resources?: { id: ID; kind: 'link' | 'note'; title: string; url?: string | null; text?: string | null; createdAt: Instant }[];
+  resources?: { id: ID; kind: 'link' | 'note'; title: string; url?: string | null; text?: string | null; createdAt: Instant; importKey?: string | null }[];
+  importKey?: string | null;
   /** Riscuri notate de utilizatoare (pe lângă cele calculate). */
   risks?: string;
   archivedAt?: Instant | null;
 }
 
+/**
+ * O cheltuială din bugetul proiectului. `amountMinor`/`date`/`kind` sunt câmpurile vechi, păstrate;
+ * `payments` absent = înregistrare veche (se citește prin `expenseView`).
+ */
+export interface ProjectExpense {
+  id: ID;
+  title: string;
+  amountMinor: Minor;
+  date: LocalDate;
+  kind: 'spent' | 'reserved';
+  estimateMinor?: Minor | null;
+  /** avansuri și plăți finale, toate pentru aceeași cheltuială */
+  payments?: { id: ID; amountMinor: Minor; date: LocalDate }[];
+  category?: string | null;
+  dueDate?: LocalDate | null;
+  notes?: string | null;
+  importKey?: string | null;
+}
+
+/** Fotografie sau document atașat unui proiect; rămâne pe dispozitiv. */
+export interface ProjectFile extends Attachment, BaseEntity {
+  projectId: ID;
+}
+
+/** Grup de sarcini (fostele „etape”). `weight`, `dueDate`, `dependsOn`, `done` se păstrează din datele vechi. */
 export interface Milestone extends BaseEntity {
   projectId: ID;
   title: string;
@@ -281,6 +312,7 @@ export interface Milestone extends BaseEntity {
   dependsOn: ID[];
   done: boolean;
   order: number;
+  importKey?: string | null;
 }
 
 export type GoalMeasure = 'percent' | 'savings' | 'milestones' | 'frequency' | 'qualitative';
@@ -1332,6 +1364,7 @@ export interface Collections {
   overlapLinks: OverlapLink;
   projects: Project;
   milestones: Milestone;
+  projectFiles: ProjectFile;
   goals: Goal;
   goalLinks: GoalLink;
   accounts: Account;

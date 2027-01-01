@@ -4,7 +4,7 @@ import { Store } from '@/data/store';
 import { createGoal, deleteGoal, goalProgress, linkToGoal, setGoalCurrent, toggleCheckpoint, addCheckpoint, unlinkFromGoal, setLinkWeight, toggleTaskGoal, periodRange } from './goals';
 import {
   addMilestone, addProjectTask, blockersFor, computeProgress, createProject, createProjectPlan, dependencyViolation,
-  deleteProject, nextStep, projectHealth, setTaskDependencies, updateMilestone,
+  deleteProject, nextStep, projectHealth, setTaskDependencies,
 } from './projects';
 import { createTask, moveTask, setDone } from './tasks';
 import { localToInstant } from './time';
@@ -26,26 +26,19 @@ describe('progres proiect', () => {
     expect(computeProgress(p, [], []).fraction).toBeNull();
   });
 
-  it('se bazează pe efort, nu pe numărul de bife', async () => {
-    const p = await createProject(store, { title: 'Concurs' });
-    const a = await addProjectTask(store, p, { title: 'Recapitulare', estimatedMinutes: 180 });
-    await addProjectTask(store, p, { title: 'Formular', estimatedMinutes: 20 });
+  it('numără sarcinile: durata, ponderile, evenimentele și subtaskurile nu contează', async () => {
+    const p = await createProject(store, { title: 'Nuntă' });
+    const m = await addMilestone(store, p, { title: 'Locație', weight: 9 });
+    const a = await addProjectTask(store, p, { title: 'Vizită', milestoneId: m.id, estimatedMinutes: 180 });
+    const b = await addProjectTask(store, p, { title: 'Contract', milestoneId: m.id, estimatedMinutes: 15 });
+    await addProjectTask(store, p, { title: 'Invitați' });
+    await addProjectTask(store, p, { title: 'Tort' });
+    await createTask(store, { kind: 'event', title: 'Întâlnire', isPriority: false, fixed: true, date: '2026-12-02', startTime: '10:00', durationMinutes: 30, projectId: p.id }, TZ);
+    await store.commit({ actor: 'user', kind: 'x', description: 'x', ops: [{ type: 'patch', collection: 'tasks', id: b.id, changes: { checklist: [{ id: '1', text: 's', done: true }, { id: '2', text: 's2', done: true }] } }] });
     await setDone(store, T(a.id), true);
     const pr = computeProgress(P(p.id), store.all('milestones'), store.all('tasks'));
-    expect(pr.fraction).toBeCloseTo(180 / 200);
-    expect(pr.tasksDone).toBe(1);
-  });
-
-  it('schimbarea ponderilor recalculează progresul', async () => {
-    const p = await createProject(store, { title: 'Nuntă' });
-    const m1 = await addMilestone(store, p, { title: 'Locație', weight: 1 });
-    const m2 = await addMilestone(store, p, { title: 'Invitații', weight: 1 });
-    const t = await addProjectTask(store, p, { title: 'Semnat contract', milestoneId: m1.id, estimatedMinutes: 60 });
-    await addProjectTask(store, p, { title: 'Design', milestoneId: m2.id, estimatedMinutes: 60 });
-    await setDone(store, T(t.id), true);
-    expect(computeProgress(P(p.id), store.all('milestones'), store.all('tasks')).fraction).toBeCloseTo(0.5);
-    await updateMilestone(store, store.get('milestones', m1.id)!, { weight: 3 });
-    expect(computeProgress(P(p.id), store.all('milestones'), store.all('tasks')).fraction).toBeCloseTo(0.75);
+    expect([pr.fraction, pr.tasksDone, pr.tasksTotal]).toEqual([0.25, 1, 4]);
+    expect(pr.stages[0]).toMatchObject({ title: 'Locație', fraction: 0.5, tasksTotal: 2 });
   });
 
   it('finalizarea unei sarcini din Today se propagă la proiect și la obiectiv', async () => {

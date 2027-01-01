@@ -133,12 +133,14 @@ export async function updateTask(store: Store, t: Task, d: TaskDraft, tz: string
   if (Object.keys(errors).length) throw new ValidationError(errors);
   const fields = draftToFields(d, tz);
   // Mutată în alt proiect → nu mai aparține etapei vechi.
-  if (fields.projectId !== undefined && fields.projectId !== (t.projectId ?? null)) fields.milestoneId = null;
+  if (fields.projectId !== undefined && fields.projectId !== (t.projectId ?? null)) Object.assign(fields, { milestoneId: null, projectOrder: null });
   // Statusul „planificat/neprogramat” urmează existența orei; restul statusurilor se păstrează.
   const status: Task['status'] =
     t.status === 'planned' || t.status === 'unscheduled' || t.status === 'postponed'
       ? (fields.start ? 'planned' : 'unscheduled')
       : t.status;
+  // Foaia din Today știe doar „prioritate” da/nu; nu pierde o prioritate medie sau mică aleasă în proiect.
+  if (!d.isPriority && (t.priority === 'low' || t.priority === 'medium')) fields.priority = t.priority;
   return patchTask(store, t, { ...fields, status }, 'task.update', `Modificat: ${fields.title}`, actor);
 }
 

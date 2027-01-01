@@ -1,101 +1,119 @@
-/**
- * My projects. — rezumat (active, termene apropiate, finalizate) + listă cu status,
- * termen, progres (cu reperul planificat), următorul pas și semnal de risc.
- */
+/** My projects.: următoarele acțiuni, proiectele active, apoi, restrânse, cele în pauză și cele încheiate. */
 import { router } from 'expo-router';
-import { AlertCircle } from 'lucide-react-native';
+import { Plus } from 'lucide-react-native';
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useCollection, useProfile } from '@/data/StoreProvider';
-import { useFreeMinutes } from '@/data/useCapacity';
-import { daysBetween, nextStep, projectHealth, projectStatusLabel } from '@/domain/projects';
+import { computeProgress, nextActions, nextStep, projectStatusLabel, sortActive } from '@/domain/projects';
 import { toLocalDate } from '@/domain/time';
-import type { Project } from '@/domain/types';
-import { Button, EditorialHeader, EmptyState, Screen, T } from '@/ui/components';
+import type { Project, Task } from '@/domain/types';
+import { Button, EditorialHeader, EmptyState, Screen, SectionTitle, T } from '@/ui/components';
 import { longDate } from '@/ui/format';
-import { BackButton, ProgressBar, Stat } from '@/ui/kit';
+import { BackButton, Chip, kitStyles, ProgressBar } from '@/ui/kit';
 import { ProjectForm } from '@/ui/ProjectForm';
-import { colors, hairline, space } from '@/ui/theme';
+import { ImportSheet } from '@/ui/projectImport';
+import { CheckButton, count, Fold, taskMeta } from '@/ui/projectKit';
+import { PlanSheet } from '@/ui/projectSheets';
+import { useTaskSheet } from '@/ui/TaskSheet';
+import { colors, hairline, lining, space } from '@/ui/theme';
+
+const openProject = (p: Project) => router.push({ pathname: '/projects/[id]', params: { id: p.id } });
 
 export default function ProjectsScreen() {
-  const profile = useProfile();
-  const tz = profile.timezone;
+  const tz = useProfile().timezone;
+  const today = toLocalDate(new Date(), tz);
   const projects = useCollection('projects').filter((p) => !p.deletedAt);
   const milestones = useCollection('milestones');
   const tasks = useCollection('tasks');
-  const freeOn = useFreeMinutes();
-  const [creating, setCreating] = useState(false);
-  const [showClosed, setShowClosed] = useState(false);
-  const now = new Date();
-  const today = toLocalDate(now, tz);
+  const sheet = useTaskSheet();
+  const [modal, setModal] = useState<'new' | 'import' | null>(null);
+  const [planning, setPlanning] = useState<Task | null>(null);
+  const [fold, setFold] = useState<{ paused?: boolean; closed?: boolean }>({});
 
-  const open = projects.filter((p) => p.status === 'active' || p.status === 'paused')
-    .sort((a, b) => (a.status === b.status ? (a.deadline ?? '9999').localeCompare(b.deadline ?? '9999') : a.status === 'active' ? -1 : 1));
-  const closed = projects.filter((p) => !open.includes(p)).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
-  const soon = open.filter((p) => p.deadline && daysBetween(today, p.deadline) >= 0 && daysBetween(today, p.deadline) <= 14).length;
+  const active = sortActive(projects);
+  const paused = projects.filter((p) => p.status === 'paused').sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+  const closed = projects.filter((p) => p.status !== 'active' && p.status !== 'paused').sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+  const next = nextActions(active, milestones, tasks, { today, tz });
 
   return (
     <View style={{ flex: 1 }}>
-      <Screen bottomInset={48}>
+      <Screen bottomInset={64}>
         <BackButton />
-        <EditorialHeader title="My projects." />
-        <View style={styles.stats}>
-          <Stat value={open.filter((p) => p.status === 'active').length} label="Active" />
-          <Stat value={soon} label="Termen apropiat" />
-          <Stat value={projects.filter((p) => p.status === 'done' || (p.status === 'archived')).length} label="Finalizate" />
-        </View>
+        <EditorialHeader title="My projects." right={projects.length ? (
+          <Pressable onPress={() => setModal('new')} accessibilityRole="button" accessibilityLabel="Proiect nou" style={kitStyles.iconBtn}><Plus size={26} color={colors.ink} strokeWidth={1.4} /></Pressable>
+        ) : undefined} />
 
-        {open.length === 0 ? (
-          <EmptyState title="Niciun proiect încă." body="Un proiect adună etape, sarcini, resurse și, opțional, un buget. Milo te poate ajuta să-l spargi în pași." action={<Button label="Proiect nou" onPress={() => setCreating(true)} />} />
-        ) : (
-          <>
-            {open.map((p) => <ProjectRow key={p.id} p={p} health={projectHealth(p, milestones, tasks, now, tz, freeOn)} next={nextStep(p, milestones, tasks)?.title ?? null} />)}
-            <View style={{ alignSelf: 'flex-start', marginTop: space.xl }}>
-              <Button label="Proiect nou" onPress={() => setCreating(true)} />
-            </View>
-          </>
-        )}
-
-        {closed.length ? (
-          <View style={{ marginTop: space.xxl }}>
-            <Pressable onPress={() => setShowClosed(!showClosed)} accessibilityRole="button" accessibilityState={{ expanded: showClosed }} style={{ minHeight: 44, justifyContent: 'center' }}>
-              <T v="meta">{showClosed ? 'Ascunde' : 'Arată'} finalizate și arhivate ({closed.length})</T>
-            </Pressable>
-            {showClosed ? closed.map((p) => <ProjectRow key={p.id} p={p} health={projectHealth(p, milestones, tasks, now, tz)} next={null} />) : null}
+        {next.length ? (
+          <View style={{ marginBottom: space.xxl }}>
+            <SectionTitle title="Next actions" small />
+            {next.map(({ task: t, project }) => {
+              const m = taskMeta({ ...t, estimatedMinutes: null }, tz, today);
+              return (
+                <View key={t.id} style={styles.action}>
+                  <CheckButton done={false} label={t.title} onPress={() => sheet.complete(t)} />
+                  <Pressable style={{ flex: 1, paddingVertical: 6 }} onPress={() => openProject(project)} accessibilityRole="button" accessibilityLabel={`${t.title}, ${project.title}`}>
+                    <T v="body" numberOfLines={2}>{t.title}</T>
+                    <T v="label" style={[lining, { fontSize: 13 }, m.late && { color: colors.warning }]} numberOfLines={1}>{[...m.bits.slice(0, 1), project.title].join(' · ')}</T>
+                  </Pressable>
+                  {m.plan ? null : <Chip small label="Planifică" selected={false} onPress={() => setPlanning(t)} />}
+                </View>
+              );
+            })}
           </View>
         ) : null}
+
+        {active.length ? (
+          <View style={{ marginBottom: space.xl }}>
+            <SectionTitle title="Active projects" small />
+            {active.map((p, i) => <ActiveRow key={p.id} p={p} last={i === active.length - 1} next={nextStep(p, milestones, tasks, { today, tz })} progress={computeProgress(p, milestones, tasks)} />)}
+          </View>
+        ) : (
+          <EmptyState title={projects.length ? 'Niciun proiect activ.' : 'Niciun proiect încă.'} body="Ai nevoie doar de un nume. Sarcinile și restul se adaugă pe parcurs." action={<Button label="Proiect nou" onPress={() => setModal('new')} />} />
+        )}
+
+        {paused.length ? (
+          <Fold title="Paused projects" summary={String(paused.length)} open={!!fold.paused} onToggle={() => setFold({ ...fold, paused: !fold.paused })}>
+            {paused.map((p) => <QuietRow key={p.id} p={p} note={p.deadline ? `termen ${longDate(p.deadline)}` : 'fără termen'} />)}
+          </Fold>
+        ) : null}
+        {closed.length ? (
+          <Fold title="Completed & archived" summary={String(closed.length)} open={!!fold.closed} onToggle={() => setFold({ ...fold, closed: !fold.closed })}>
+            {closed.map((p) => <QuietRow key={p.id} p={p} note={projectStatusLabel(p.status).toLowerCase()} />)}
+          </Fold>
+        ) : null}
       </Screen>
-      {creating ? <ProjectForm onClose={() => setCreating(false)} /> : null}
+      {modal === 'new' ? <ProjectForm onClose={() => setModal(null)} onImport={() => setModal('import')} /> : null}
+      {modal === 'import' ? <ImportSheet onClose={() => setModal(null)} /> : null}
+      {planning ? <PlanSheet t={planning} onClose={() => setPlanning(null)} /> : null}
     </View>
   );
 }
 
-function ProjectRow({ p, health, next }: { p: Project; health: ReturnType<typeof projectHealth>; next: string | null }) {
-  const risky = health.status === 'behind' || health.status === 'impossible' || health.status === 'overdue' || health.risks.length > 0;
-  const meta = [projectStatusLabel(p.status), p.deadline ? `termen ${longDate(p.deadline)}` : 'fără termen'];
-  if (health.actual != null) meta.push(`${Math.round(health.actual * 100)}%`);
+function ActiveRow({ p, last, next, progress }: { p: Project; last: boolean; next: Task | null; progress: ReturnType<typeof computeProgress> }) {
+  const sum = progress.tasksTotal ? `${progress.tasksDone} din ${count(progress.tasksTotal, 'sarcină', 'sarcini')}` : 'nicio sarcină încă';
   return (
-    <Pressable
-      onPress={() => router.push({ pathname: '/projects/[id]', params: { id: p.id } })}
-      accessibilityRole="button"
-      accessibilityLabel={`${p.title}. ${meta.join(', ')}. ${next ? `Următorul pas: ${next}.` : ''} ${risky ? health.risks[0] ?? health.label : ''}`}
-      style={({ pressed }) => [styles.row, pressed && { opacity: 0.6 }]}
-    >
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
-        <T v="itemTitle" style={{ flex: 1 }} numberOfLines={2}>{p.title}</T>
-        {risky ? <AlertCircle size={18} color={colors.warning} strokeWidth={1.6} /> : null}
+    <Pressable onPress={() => openProject(p)} accessibilityRole="button" accessibilityLabel={`${p.title}. ${p.deadline ? `Termen ${longDate(p.deadline)}. ` : ''}${sum}.${next ? ` Urmează: ${next.title}.` : ''}`} style={({ pressed }) => [styles.row, last && { borderBottomWidth: 0 }, pressed && { opacity: 0.6 }]}>
+      <T v="itemTitle" style={{ fontSize: 23, lineHeight: 28 }} numberOfLines={2}>{p.title}</T>
+      {p.deadline ? <T v="label" style={[lining, { marginTop: 2 }]}>până pe {longDate(p.deadline)}</T> : null}
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md, marginTop: space.sm }}>
+        <View style={{ flex: 1 }}><ProgressBar value={progress.tasksTotal ? progress.tasksDone / progress.tasksTotal : 0} height={4} label={`Progres ${p.title}`} /></View>
+        <T v="label" style={[lining, { fontSize: 13 }]}>{sum}</T>
       </View>
-      <T v="label" style={{ marginTop: 2 }}>{meta.join(' · ')}</T>
-      <View style={{ marginTop: space.sm }}>
-        <ProgressBar value={health.actual} planned={health.planned} label={`Progres ${p.title}`} />
-      </View>
-      {next ? <T v="label" style={{ marginTop: space.sm, color: colors.ink }} numberOfLines={1}>Următorul pas: {next}</T> : null}
-      {risky ? <T v="label" style={{ marginTop: 2, color: colors.warning }} numberOfLines={2}>{health.risks[0] ?? health.label}</T> : null}
+      {next ? <T v="label" style={{ marginTop: space.sm, color: colors.ink }} numberOfLines={1}><T v="label">Urmează: </T>{next.title}</T> : null}
+    </Pressable>
+  );
+}
+
+function QuietRow({ p, note }: { p: Project; note: string }) {
+  return (
+    <Pressable onPress={() => openProject(p)} accessibilityRole="button" style={[kitStyles.row, { minHeight: 52 }]}>
+      <T v="itemTitle" style={{ flex: 1, fontSize: 19, lineHeight: 24 }} numberOfLines={1}>{p.title}</T>
+      <T v="label" style={[lining, { fontSize: 13 }]}>{note}</T>
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  stats: { flexDirection: 'row', gap: space.lg, marginBottom: space.xl, paddingBottom: space.lg, borderBottomWidth: hairline, borderBottomColor: colors.divider },
+  action: { flexDirection: 'row', alignItems: 'center', borderBottomWidth: hairline, borderBottomColor: colors.divider, minHeight: 60 },
   row: { paddingVertical: space.lg, borderBottomWidth: hairline, borderBottomColor: colors.divider },
 });

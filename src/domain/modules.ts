@@ -10,7 +10,7 @@ export interface ModuleInfo {
 }
 
 export const MODULES: ModuleInfo[] = [
-  { id: 'projects', title: 'Projects', icon: 'folder', stage: 3, description: 'Proiecte cu etape, sarcini, resurse și buget opțional.' },
+  { id: 'projects', title: 'Projects', icon: 'folder', stage: 3, description: 'Proiecte personale: pași, sarcini grupate, notițe și buget opțional.' },
   { id: 'goals', title: 'Goals', icon: 'target', stage: 3, description: 'Obiective anuale, trimestriale și lunare, legate de proiecte și obiceiuri.' },
   { id: 'finance', title: 'Finance', icon: 'wallet', stage: 4, description: 'Conturi, tranzacții, bugete, obligații și economii — evidență manuală.' },
   { id: 'kitchen', title: 'My kitchen', icon: 'utensils', stage: 4, description: 'Meniu săptămânal, rețete și inventar opțional.' },

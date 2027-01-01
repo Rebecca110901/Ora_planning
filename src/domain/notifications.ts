@@ -45,6 +45,8 @@ export function planNotifications(opts: {
   /** Remindere suplimentare (obiceiuri, rutine, facturi), deja filtrate (nu includ ce e realizat/plătit/pe pauză). */
   /** relațiile Parallel Activities: suprapunerile confirmate nu declanșează Midday check-in */
   overlapLinks?: OverlapLink[];
+  /** proiecte în pauză sau încheiate: sarcinile lor nu trimit notificări */
+  quietProjects?: Set<string>;
   extraReminders?: { key: string; date: LocalDate; time: LocalTime; fireAt?: string; title: string; body: string; url: string; ignoreQuiet?: boolean }[];
 }): PlannedNotification[] {
   const { tasks, categories, rituals, permissions, profile, now } = opts;
@@ -58,11 +60,13 @@ export function planNotifications(opts: {
     if (respectQuiet && inQuietHours(toLocalTime(n.fireAt, tz), quiet)) return;
     out.push(n);
   };
+  const quietTask = (t: Task) => !!t.projectId && !!opts.quietProjects?.has(t.projectId);
   const cat = (id?: string) => categories.find((c) => c.id === id)?.name;
 
   /* ----- Activități ----- */
   for (const t of tasks) {
     if (t.deletedAt || INACTIVE.includes(t.status) || !t.start || !t.end) continue;
+    if (quietTask(t)) continue;
     if (t.workoutKey || t.wellnessKey || t.movementSessionId) continue; // memento-ul vine din Wellness (fără dubluri)
     const s = Date.parse(t.start);
     const e = Date.parse(t.end);
@@ -143,7 +147,7 @@ export function planNotifications(opts: {
     const nextMorning = (d: LocalDate) => localToInstant(d, '09:00', tz).toISOString();
     const morningFire = Date.parse(nextMorning(today)) > now.getTime() ? nextMorning(today) : nextMorning(addDays(today, 1));
     for (const t of tasks) {
-      if (t.deletedAt || INACTIVE.includes(t.status) || t.kind !== 'task' || t.virtual) continue;
+      if (t.deletedAt || INACTIVE.includes(t.status) || t.kind !== 'task' || t.virtual || quietTask(t)) continue;
       if (t.postponeCount >= 3) {
         proactive.push({ key: `pro:postponed:${t.id}:${t.postponeCount}`, fireAt: morningFire, title: `„${t.title}” a fost amânat de ${t.postponeCount} ori`, body: 'Îl împărțim în sesiuni mai mici sau îi găsim un moment mai potrivit?', url: miloDraft(`„${t.title}” a fost amânat de ${t.postponeCount} ori. Ce propui?`), kind: 'proactive', taskId: t.id });
       }

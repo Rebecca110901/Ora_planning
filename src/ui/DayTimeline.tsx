@@ -11,6 +11,8 @@ import { useEffect, useRef } from 'react';
 import { Blend, Bookmark, Check, Repeat, Timer, TriangleAlert } from 'lucide-react-native';
 import { Animated, Platform, Pressable, StyleSheet, View } from 'react-native';
 import { overlapPairs } from '@/domain/parallel';
+import { useCollection } from '@/data/StoreProvider';
+import { quietProjectIds } from '@/domain/projects';
 import { isOverdue } from '@/domain/tasks';
 import { formatDuration, toLocalDate } from '@/domain/time';
 import { layoutDay, type BlockGroup } from '@/domain/timeline';
@@ -50,6 +52,7 @@ export function DayTimeline({ tasks, categories, date, tz, dayStart, dayEnd, now
   /** deschide „A little overlap.” pentru o pereche */
   onResolveOverlap?: (a: Task, b: Task) => void;
 }) {
+  const quiet = quietProjectIds(useCollection('projects'));
   const PPM = pxPerMinute;
   const L = layoutDay(tasks, date, tz, { pxPerMinute: PPM, dayStart, dayEnd, links, titleStrip: 46 });
   const isToday = toLocalDate(now, tz) === date;
@@ -90,7 +93,7 @@ export function DayTimeline({ tasks, categories, date, tz, dayStart, dayEnd, now
           const c = cat(t.categoryId);
           const color = categoryColor(c?.color);
           const done = t.status === 'done';
-          const overdue = isOverdue(t, now);
+          const overdue = isOverdue(t, now) && !(t.projectId && quiet.has(t.projectId));
           const conflict = !!b.conflict;
           const inGroup = !!b.group && !b.overlay;
           const minutes = Math.round((b.endMs - b.startMs) / 60000);

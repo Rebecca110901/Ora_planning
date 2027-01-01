@@ -1,37 +1,40 @@
-/**
- * Detaliul proiectului: Overview · Roadmap · Tasks · Resources · Budget (opțional).
- */
+/** Pagina unui proiect: antet, următorul pas, sarcini (cu grupuri opționale), notițe și buget la cerere. */
 import { router, useLocalSearchParams } from 'expo-router';
-import { ArrowDown, ArrowUp, Check, Circle, ExternalLink, Lock, MoreHorizontal, Trash2 } from 'lucide-react-native';
+import { ArrowDown, ArrowUp, ChevronDown, ChevronUp, ExternalLink, FileText, MoreHorizontal } from 'lucide-react-native';
 import { useState } from 'react';
-import { Linking, Pressable, StyleSheet, View } from 'react-native';
+import { Image, Linking, Pressable, StyleSheet, View } from 'react-native';
 import { useCollection, useProfile, useStore } from '@/data/StoreProvider';
-import type { ActionLogEntry } from '@/data/store';
-import { useFreeMinutes } from '@/data/useCapacity';
-import { goalsForProject, linkToGoal, linksOf, unlinkFromGoal } from '@/domain/goals';
+import { noteTitle } from '@/domain/notes';
+import { exportProject, fileSlug } from '@/domain/projectFile';
 import {
-  addExpense, addMilestone, addProjectTask, addResource, blockersFor, budgetSummary, computeProgress, deleteMilestone, deleteProject,
-  milestoneComplete, moveMilestone, nextStep, projectHealth, projectMilestones, projectStatusLabel, projectTasks, removeExpense,
-  removeResource, setProjectStatus, setTaskDependencies, taskEffort, updateMilestone,
+  addProjectFile, addProjectTask, budgetSummary, computeProgress, countable, deleteProject, isWebUrl, moveMilestone, nextStep, plannedDate, projectSections, projectStatusLabel,
+  removeProjectFile, setProjectStatus, shiftTask, updateProject, type TaskSection,
 } from '@/domain/projects';
-import { addDays, formatDuration, toLocalDate } from '@/domain/time';
+import { toLocalDate } from '@/domain/time';
 import type { Milestone, Project, Task } from '@/domain/types';
-import { Button, EditorialHeader, EmptyState, Screen, StatusNote, T } from '@/ui/components';
-import { hhmm, longDate } from '@/ui/format';
-import { BackButton, BottomSheet, Chip, Chips, DateField, Field, Input, kitStyles, ProgressBar, Stepper, Tabs } from '@/ui/kit';
+import { openDataUrl } from '@/ui/AudioPlayer';
+import { attachmentsSupported, downloadText, pickFile } from '@/ui/attachments';
+import { Button, EmptyState, Screen, T } from '@/ui/components';
+import { longDate } from '@/ui/format';
+import { BackButton, BottomSheet, Chip, Chips, kitStyles, ProgressBar } from '@/ui/kit';
+import { MenuRow } from '@/ui/movementToday';
 import { ProjectForm } from '@/ui/ProjectForm';
+import { ImportSheet } from '@/ui/projectImport';
+import { count, countdown, Fold, lei, QuickAdd, TaskRow, taskMeta, useRun } from '@/ui/projectKit';
+import { BudgetTotalSheet, ExpenseSheet, GroupSheet, PlanSheet, ProjectTaskSheet, ResourceSheet } from '@/ui/projectSheets';
 import { useTaskSheet } from '@/ui/TaskSheet';
-import { colors, fonts, hairline, radius, space } from '@/ui/theme';
+import { colors, hairline, lining, radius, space } from '@/ui/theme';
 
-type Tab = 'overview' | 'roadmap' | 'tasks' | 'resources' | 'budget';
+type Modal =
+  | { k: 'menu' | 'edit' | 'delete' | 'complete' | 'import' | 'newGroup' | 'newExpense' | 'total' | 'note' | 'link' }
+  | { k: 'task' | 'plan' | 'group' | 'resource' | 'expense'; id: string };
+
+/** Ce ai restrâns rămâne restrâns cât e aplicația deschisă (fără să scrie în date). */
+const remembered = new Map<string, Record<string, boolean>>();
 
 export default function ProjectScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>();
-  const projects = useCollection('projects');
-  const p = projects.find((x) => x.id === id && !x.deletedAt);
-  const [tab, setTab] = useState<Tab>('overview');
-  const [editing, setEditing] = useState(false);
-
+  const { id, task } = useLocalSearchParams<{ id: string; task?: string }>();
+  const p = useCollection('projects').find((x) => x.id === id && !x.deletedAt);
   if (!p) {
     return (
       <Screen bottomInset={48}>
@@ -40,536 +43,349 @@ export default function ProjectScreen() {
       </Screen>
     );
   }
-  const tabs: { value: Tab; label: string }[] = [
-    { value: 'overview', label: 'Overview' }, { value: 'roadmap', label: 'Roadmap' }, { value: 'tasks', label: 'Tasks' }, { value: 'resources', label: 'Resources' },
-    ...(p.budgetEnabled ? [{ value: 'budget' as Tab, label: 'Budget' }] : []),
-  ];
+  return <ProjectPage key={p.id} p={p} startTask={task} />;
+}
+
+function ProjectPage({ p, startTask }: { p: Project; startTask?: string }) {
+  const store = useStore();
+  const tz = useProfile().timezone;
+  const today = toLocalDate(new Date(), tz);
+  const milestones = useCollection('milestones');
+  const tasks = useCollection('tasks');
+  const sheet = useTaskSheet();
+  const run = useRun();
+  const [modal, setModal] = useState<Modal | null>(startTask ? { k: 'task', id: startTask } : null);
+  const [sorting, setSorting] = useState(false);
+  const [folds, setFolds] = useState<Record<string, boolean>>(() => remembered.get(p.id) ?? {});
+  const close = () => setModal(null);
+  const cur = () => store.get('projects', p.id)!;
+
+  const active = p.status === 'active';
+  const prog = computeProgress(p, milestones, tasks);
+  const sections = projectSections(p.id, milestones, tasks);
+  const groups = sections.slice(1);
+  const loose = sections[0];
+  const next = active ? nextStep(p, milestones, tasks, { today, tz }) : null;
+  /** proiect abia creat: cardul „Next step” ține loc de listă */
+  const blank = active && !groups.length && !loose.tasks.length;
+  const shown = modal && 'id' in modal ? modal.id : null;
+  const modalTask = shown && (modal!.k === 'task' || modal!.k === 'plan') ? tasks.find((t) => t.id === shown && !t.deletedAt) : undefined;
+
+  const isOpen = (key: string, def: boolean) => folds[key] ?? def;
+  const setFold = (key: string, open: boolean) => { const next = { ...folds, [key]: open }; remembered.set(p.id, next); setFolds(next); };
+  const toggle = (key: string, def: boolean) => setFold(key, !isOpen(key, def));
+  const openTask = (t: Task) => (t.kind === 'event' || t.recurrenceId ? sheet.open({ task: t }) : setModal({ k: 'task', id: t.id }));
+  const add = (group: Milestone | null) => (title: string) => run(() => addProjectTask(store, cur(), { title, milestoneId: group?.id ?? null }));
+  const status = async (s: Project['status'], msg: string) => { if (await run(() => setProjectStatus(store, cur(), s), msg)) close(); };
+  const save = () => {
+    close();
+    const ok = downloadText(`ora-${fileSlug(p.title)}-${today}.json`, JSON.stringify(exportProject(store, cur(), tz), null, 2), 'application/json');
+    sheet.notify(ok ? 'Fișierul e gata de descărcat.' : 'Exportul merge din aplicația web.');
+  };
+
+  const list = (sec: TaskSection, si: number) => {
+    const open = sec.tasks.filter((t) => t.status !== 'done');
+    const done = sec.tasks.filter((t) => t.status === 'done');
+    const key = `done:${sec.group?.id ?? '-'}`;
+    const row = (t: Task, trailing?: React.ReactNode) => <TaskRow key={t.id} t={t} all={tasks} milestones={milestones} tz={tz} today={today} quiet={!active} onOpen={() => openTask(t)} onPlan={() => setModal({ k: 'plan', id: t.id })} trailing={trailing} />;
+    return (
+      <>
+        {open.map((t, i) => row(t, sorting ? <Arrows label={t.title} up={i > 0 || si > 0} down={i < open.length - 1 || si < sections.length - 1} onMove={(d) => run(() => shiftTask(store, store.get('tasks', t.id)!, d))} /> : undefined))}
+        {done.length && !sorting ? (
+          <>
+            <Pressable onPress={() => toggle(key, false)} accessibilityRole="button" accessibilityState={{ expanded: isOpen(key, false) }} style={styles.doneToggle}>
+              <T v="label" style={[lining, { fontSize: 13 }]}>{count(done.length, 'finalizată', 'finalizate')}</T>
+              {isOpen(key, false) ? <ChevronUp size={14} color={colors.muted} /> : <ChevronDown size={14} color={colors.muted} />}
+            </Pressable>
+            {isOpen(key, false) ? done.map((t) => row(t)) : null}
+          </>
+        ) : null}
+      </>
+    );
+  };
 
   return (
     <View style={{ flex: 1 }}>
-      <Screen bottomInset={64}>
-        <BackButton fallback="/projects" />
-        <EditorialHeader overline={projectStatusLabel(p.status)} title={p.title} compact small />
-        {p.purpose ? <T v="label" style={{ marginTop: -space.sm, marginBottom: space.lg }}>{p.purpose}</T> : null}
-        <Tabs value={tab} options={tabs} onChange={(v) => setTab(v as Tab)} />
-        {tab === 'overview' ? <Overview p={p} onEdit={() => setEditing(true)} /> : null}
-        {tab === 'roadmap' ? <Roadmap p={p} /> : null}
-        {tab === 'tasks' ? <Tasks p={p} /> : null}
-        {tab === 'resources' ? <Resources p={p} /> : null}
-        {tab === 'budget' && p.budgetEnabled ? <Budget p={p} /> : null}
-      </Screen>
-      {editing ? <ProjectForm project={p} onClose={() => setEditing(false)} /> : null}
-    </View>
-  );
-}
-
-/** Rulează o operație și arată mesajul cu „Anulează”. */
-function useRun() {
-  const { notify } = useTaskSheet();
-  return async (fn: () => Promise<ActionLogEntry | unknown>, msg: string) => {
-    try {
-      const r = await fn();
-      notify(msg, r && typeof r === 'object' && 'changes' in r ? (r as ActionLogEntry).id : undefined);
-      return true;
-    } catch (e) {
-      notify((e as Error).message);
-      return false;
-    }
-  };
-}
-
-/* ---------- Overview ---------- */
-
-function Overview({ p, onEdit }: { p: Project; onEdit: () => void }) {
-  const store = useStore();
-  const profile = useProfile();
-  const tz = profile.timezone;
-  const milestones = useCollection('milestones');
-  const tasks = useCollection('tasks');
-  const goals = useCollection('goals');
-  const links = useCollection('goalLinks');
-  const freeOn = useFreeMinutes();
-  const sheet = useTaskSheet();
-  const run = useRun();
-  const [confirm, setConfirm] = useState<null | 'delete' | 'abandon'>(null);
-  const [linking, setLinking] = useState(false);
-  const [showFormula, setShowFormula] = useState(false);
-
-  const h = projectHealth(p, milestones, tasks, new Date(), tz, p.status === 'active' ? freeOn : undefined);
-  const prog = computeProgress(p, milestones, tasks);
-  const next = nextStep(p, milestones, tasks);
-  const linkedGoals = goalsForProject(p.id, goals, links);
-  const tone = h.status === 'behind' || h.status === 'impossible' || h.status === 'overdue' ? colors.warning : colors.ink;
-
-  return (
-    <View>
-      <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: space.sm }}>
-        <T v="title">{h.actual != null ? `${Math.round(h.actual * 100)}%` : '—'}</T>
-        <T v="label">{prog.tasksDone} din {prog.tasksTotal} sarcini · {formatDuration(prog.effortDone)} din {formatDuration(prog.effortTotal)}</T>
-      </View>
-      <View style={{ marginTop: space.sm }}>
-        <ProgressBar value={h.actual} planned={h.planned} height={8} label="Progres efectiv" />
-      </View>
-      {h.planned != null ? <T v="label" style={{ fontSize: 13, marginTop: 6 }}>Linia verticală arată unde ar trebui să fii azi după plan ({Math.round(h.planned * 100)}%).</T> : null}
-      <T v="body" style={{ marginTop: space.md, color: tone }}>{h.label}</T>
-
-      {p.deadline && h.daysLeft != null && h.daysLeft >= 0 && p.status === 'active' ? (
-        <T v="label" style={{ marginTop: 4 }}>
-          Termen {longDate(p.deadline)} · {h.daysLeft === 0 ? 'azi' : `${h.daysLeft} zile`}
-          {h.minutesPerDay ? ` · ritm necesar ~${formatDuration(h.minutesPerDay)}/zi` : ''}
-          {h.capacityMinutes != null ? ` · ai ~${Math.round(h.capacityMinutes / 60)}h libere până atunci` : ''}
-        </T>
-      ) : null}
-
-      {h.risks.length ? (
-        <View style={[kitStyles.box, { backgroundColor: '#F3E6E1' }]}>
-          <T v="meta" style={{ color: colors.warning, marginBottom: 4 }}>Riscuri</T>
-          {h.risks.map((r) => <T key={r} v="label" style={{ color: colors.ink }}>• {r}</T>)}
-          {h.status === 'impossible' ? (
-            <T v="label" style={{ marginTop: space.sm }}>Opțiuni: reduce scopul, mută termenul (doar dacă tu decizi), sau eliberează timp din alte activități. Milo te poate ajuta să alegi.</T>
-          ) : null}
+      <Screen bottomInset={80}>
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+          <BackButton fallback="/projects" />
+          <Pressable onPress={() => setModal({ k: 'menu' })} accessibilityRole="button" accessibilityLabel="Meniul proiectului" style={kitStyles.iconBtn}><MoreHorizontal size={24} color={colors.ink} strokeWidth={1.4} /></Pressable>
         </View>
-      ) : null}
-      {p.risks ? <StatusNote>Notițele tale despre riscuri: {p.risks}</StatusNote> : null}
 
-      <T v="meta" style={{ marginTop: space.xl, marginBottom: space.sm }}>Ce urmează</T>
-      {next ? (
-        <Pressable onPress={() => sheet.open({ task: next })} accessibilityRole="button" accessibilityHint="Deschide sarcina ca s-o programezi" style={kitStyles.row}>
-          <View style={{ flex: 1 }}>
-            <T v="itemTitle" style={{ fontSize: 19 }}>{next.title}</T>
-            <T v="label">{next.start ? `Programată ${longDate(toLocalDate(next.start, tz))}, ${hhmm(next.start, tz)}` : `Neprogramată · ~${formatDuration(taskEffort(next))}`}</T>
+        {!active ? <T v="overline" style={{ marginBottom: space.xs, color: colors.muted }}>{projectStatusLabel(p.status)}</T> : null}
+        <T v="display" accessibilityRole="header" style={{ fontSize: 40, lineHeight: 45 }}>{p.title}</T>
+        {p.deadline ? (
+          <T v="label" style={[lining, { marginTop: space.xs }]}>până pe {longDate(p.deadline)}{active ? ` · ${countdown(p.deadline, today)}` : ''}</T>
+        ) : null}
+        <View style={{ marginTop: space.lg }}><ProgressBar value={prog.tasksTotal ? prog.tasksDone / prog.tasksTotal : 0} label="Progresul proiectului" /></View>
+        <T v="label" style={[lining, { marginTop: space.sm }]}>{prog.tasksTotal ? `${prog.tasksDone} din ${count(prog.tasksTotal, 'sarcină finalizată', 'sarcini finalizate')}` : 'Nicio sarcină încă'}</T>
+        {[p.purpose, p.description, p.risks].filter(Boolean).map((d, i) => <Clamp key={i} text={d!} />)}
+
+        {p.status === 'paused' ? (
+          <View style={[kitStyles.box, { flexDirection: 'row', alignItems: 'center', gap: space.md, marginTop: space.xl }]}>
+            <T v="label" style={{ flex: 1, color: colors.ink }}>Fără avertismente și notificări cât e în pauză. Datele și termenele rămân.</T>
+            <Chip label="Reia" selected={false} onPress={() => status('active', 'Proiect reluat.')} />
           </View>
-        </Pressable>
-      ) : (
-        <T v="label">{prog.tasksTotal ? 'Nimic disponibil acum — fie totul e gata, fie pașii rămași sunt blocați.' : 'Adaugă sarcini în „Tasks”.'}</T>
-      )}
+        ) : null}
 
-      {p.description ? (
-        <>
-          <T v="meta" style={{ marginTop: space.xl, marginBottom: space.sm }}>Descriere</T>
-          <T v="body">{p.description}</T>
-        </>
-      ) : null}
+        {active ? (
+          <View style={styles.next}>
+            <T v="meta" style={{ marginBottom: space.xs }}>Next step</T>
+            {next ? <NextStep t={next} tz={tz} today={today} onOpen={() => openTask(next)} onPlan={() => setModal({ k: 'plan', id: next.id })} />
+              : prog.tasksTotal ? (
+                <>
+                  <T v="itemTitle">Toate sarcinile sunt gata.</T>
+                  <View style={{ alignSelf: 'flex-start', marginTop: space.md }}><Button label="Finalizează proiectul" onPress={() => status('done', 'Proiect finalizat.')} /></View>
+                </>
+              ) : (
+                <>
+                  <T v="itemTitle">Care e primul pas?</T>
+                  <QuickAdd label="Adaugă prima sarcină" placeholder="ex. Sună la locație" onAdd={add(null)} />
+                </>
+              )}
+          </View>
+        ) : null}
 
-      <T v="meta" style={{ marginTop: space.xl, marginBottom: space.sm }}>Contribuie la obiectivele</T>
-      {linkedGoals.length ? (
-        linkedGoals.map((g) => {
-          const l = linksOf(g, links).find((x) => x.targetType === 'project' && x.targetId === p.id)!;
+        {blank ? null : <View style={styles.tasksHead}>
+          <T v="heading" accessibilityRole="header">Tasks</T>
+          {sections.reduce((n, x) => n + x.tasks.filter((t) => t.status !== 'done').length, 0) > 1 || groups.length > 1 || sorting ? (
+            <Pressable onPress={() => setSorting(!sorting)} accessibilityRole="button" accessibilityState={{ selected: sorting }} style={{ minHeight: 44, justifyContent: 'center', paddingLeft: space.lg }}>
+              <T v="label" style={{ color: colors.primary }}>{sorting ? 'Gata' : 'Ordonează'}</T>
+            </Pressable>
+          ) : null}
+        </View>}
+        {list(loose, 0)}
+        {sorting || blank ? null : <QuickAdd label="Adaugă o sarcină" placeholder="Sarcină nouă" onAdd={add(null)} />}
+
+        {groups.map((g, i) => {
+          const m = g.group!;
+          const own = g.tasks.filter(countable);
+          const done = own.filter((t) => t.status === 'done').length;
+          const def = !(own.length > 0 && done === own.length);
+          const open = sorting || isOpen(m.id, def);
           return (
-            <View key={g.id} style={kitStyles.row}>
-              <Pressable style={{ flex: 1 }} onPress={() => router.push({ pathname: '/goals/[id]', params: { id: g.id } })} accessibilityRole="button">
-                <T v="body">{g.title}</T>
-                <T v="label">pondere {l.weight}</T>
-              </Pressable>
-              <Button label="Dezleagă" variant="ghost" onPress={() => run(() => unlinkFromGoal(store, l), 'Legătura a fost ștearsă. Proiectul rămâne.')} />
+            <View key={m.id} style={{ marginTop: space.xl }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+                <Pressable onPress={() => toggle(m.id, def)} disabled={sorting} accessibilityRole="button" accessibilityState={{ expanded: open }} accessibilityLabel={`Grupul ${m.title}, ${done} din ${own.length}`} style={styles.groupHead}>
+                  <T v="itemTitle" style={{ flexShrink: 1 }}>{m.title}</T>
+                  {sorting ? null : open ? <ChevronUp size={16} color={colors.muted} strokeWidth={1.5} /> : <ChevronDown size={16} color={colors.muted} strokeWidth={1.5} />}
+                  <View style={{ flex: 1 }} />
+                  <T v="label" style={[lining, { fontSize: 13 }]}>{own.length ? `${done} din ${own.length}` : m.done ? 'finalizat' : 'gol'}</T>
+                </Pressable>
+                {sorting
+                  ? <Arrows label={`grupul ${m.title}`} up={i > 0} down={i < groups.length - 1} onMove={(d) => run(() => moveMilestone(store, store.get('milestones', m.id)!, d))} />
+                  : <Pressable onPress={() => setModal({ k: 'group', id: m.id })} accessibilityRole="button" accessibilityLabel={`Editează grupul ${m.title}`} style={[kitStyles.iconBtn, { marginRight: -10 }]}><MoreHorizontal size={18} color={colors.muted} strokeWidth={1.5} /></Pressable>}
+              </View>
+              <ProgressBar value={own.length ? done / own.length : m.done ? 1 : 0} height={2} label={`Progres ${m.title}`} />
+              {m.dueDate ? <T v="label" style={[lining, { marginTop: 6, fontSize: 13 }]}>până pe {longDate(m.dueDate)}</T> : null}
+              {open ? <View style={{ marginTop: 4 }}>{list(g, i + 1)}{sorting ? null : <QuickAdd label="Adaugă" placeholder={`Sarcină în „${m.title}”`} onAdd={add(m)} />}</View> : null}
             </View>
           );
-        })
-      ) : (
-        <T v="label">Niciunul încă.</T>
-      )}
-      <View style={{ alignSelf: 'flex-start', marginTop: space.sm }}>
-        <Button label="Leagă de un obiectiv" variant="ghost" onPress={() => setLinking(true)} />
-      </View>
+        })}
+        {sorting ? null : <View style={{ alignSelf: 'flex-start', marginTop: space.lg, marginBottom: space.xxl }}><Chip small label="+ Grup de sarcini" selected={false} onPress={() => setModal({ k: 'newGroup' })} /></View>}
 
-      <Pressable onPress={() => setShowFormula(!showFormula)} accessibilityRole="button" accessibilityState={{ expanded: showFormula }} style={{ minHeight: 44, justifyContent: 'center', marginTop: space.lg }}>
-        <T v="meta">{showFormula ? 'Ascunde' : 'Cum se calculează'}</T>
-      </Pressable>
-      {showFormula ? (
-        <View style={kitStyles.box}>
-          <T v="label" style={{ color: colors.ink }}>{prog.formula}</T>
-          {h.assumptions.map((a) => <T key={a} v="label" style={{ marginTop: 4 }}>• {a}</T>)}
-        </View>
-      ) : null}
+        <Resources p={p} open={isOpen('notes', false)} onToggle={() => toggle('notes', false)} setModal={setModal} />
+        {p.budgetEnabled ? <Budget p={p} open={isOpen('budget', false)} onToggle={() => toggle('budget', false)} setModal={setModal} quiet={!active} today={today} /> : null}
+      </Screen>
 
-      <View style={kitStyles.actions}>
-        <Button label="Editează" variant="ghost" onPress={onEdit} />
-        <Button label="Discută cu Milo" variant="ghost" onPress={() => router.push({ pathname: '/milo', params: { draft: `Despre proiectul „${p.title}”: ` } })} />
-        {p.status === 'active' ? <Button label="Pune pe pauză" variant="ghost" onPress={() => run(() => setProjectStatus(store, p, 'paused'), 'Proiect pus pe pauză.')} /> : null}
-        {p.status !== 'active' ? <Button label="Reactivează" variant="ghost" onPress={() => run(() => setProjectStatus(store, p, 'active'), 'Proiect reactivat.')} /> : null}
-        {p.status !== 'done' ? <Button label="Finalizează" variant="ghost" onPress={() => run(() => setProjectStatus(store, p, 'done'), 'Felicitări! Proiect finalizat.')} /> : null}
-        {p.status !== 'archived' ? <Button label="Arhivează" variant="ghost" onPress={() => run(() => setProjectStatus(store, p, 'archived'), 'Arhivat. Îl găsești la „finalizate și arhivate”.')} /> : null}
-        {p.status !== 'abandoned' ? (
-          confirm === 'abandon'
-            ? <Button label="Confirm: renunț asumat" variant="danger" onPress={() => run(() => setProjectStatus(store, p, 'abandoned'), 'Proiect abandonat. Istoricul rămâne.')} />
-            : <Button label="Renunț la proiect" variant="ghost" onPress={() => setConfirm('abandon')} />
-        ) : null}
-        {confirm === 'delete'
-          ? <Button label="Confirm ștergerea" variant="danger" onPress={async () => { if (await run(() => deleteProject(store, p), 'Proiect șters. Sarcinile au rămas în Planner.')) router.replace('/projects'); }} />
-          : <Button label="Șterge" variant="danger" onPress={() => setConfirm('delete')} />}
-      </View>
-      {confirm === 'delete' ? <T v="label" style={{ marginTop: space.sm }}>Se șterg proiectul și etapele. Sarcinile rămân (fără proiect), iar legăturile cu obiective dispar.</T> : null}
-
-      {linking ? (
-        <BottomSheet title="Leagă de un obiectiv" onClose={() => setLinking(false)}>
-          {goals.filter((g) => !g.deletedAt && g.status === 'active' && !linkedGoals.includes(g)).map((g) => (
-            <Pressable key={g.id} style={kitStyles.row} accessibilityRole="button" onPress={async () => { if (await run(() => linkToGoal(store, g, 'project', p.id, 1), `Legat de „${g.title}”.`)) setLinking(false); }}>
-              <T v="body" style={{ flex: 1 }}>{g.title}</T>
-              <T v="label">{g.category}</T>
-            </Pressable>
-          ))}
-          {!goals.some((g) => !g.deletedAt && g.status === 'active' && !linkedGoals.includes(g)) ? (
-            <EmptyState title="Nu ai obiective active de legat." action={<Button label="Mergi la My goals" variant="ghost" onPress={() => { setLinking(false); router.push('/goals'); }} />} />
-          ) : null}
+      {modal?.k === 'menu' ? (
+        <BottomSheet title={p.title} onClose={close}>
+          <MenuRow label="Editează proiectul" onPress={() => setModal({ k: 'edit' })} />
+          <MenuRow label={p.budgetEnabled ? 'Dezactivează bugetul' : 'Activează bugetul'} onPress={async () => {
+            if (await run(() => updateProject(store, cur(), { budgetEnabled: !p.budgetEnabled }), p.budgetEnabled ? 'Buget ascuns. Sumele rămân salvate.' : 'Buget activat.')) { if (!p.budgetEnabled) setFold('budget', true); close(); }
+          }} />
+          <MenuRow label="Discută cu Milo" onPress={() => { close(); router.push({ pathname: '/milo', params: { draft: `Despre proiectul „${p.title}”: ` } }); }} />
+          <MenuRow label="Completează din fișier JSON" onPress={() => setModal({ k: 'import' })} />
+          <MenuRow label="Exportă ca JSON" onPress={save} />
+          {active ? <MenuRow label="Pune pe pauză" onPress={() => status('paused', 'Proiect pus pe pauză.')} /> : <MenuRow label={p.status === 'paused' ? 'Reia proiectul' : 'Reactivează proiectul'} onPress={() => status('active', 'Proiect reluat.')} />}
+          {p.status !== 'done' ? <MenuRow label="Finalizează proiectul" onPress={() => (prog.tasksTotal > prog.tasksDone ? setModal({ k: 'complete' }) : status('done', 'Proiect finalizat.'))} /> : null}
+          {p.status !== 'archived' ? <MenuRow label="Arhivează" onPress={() => status('archived', 'Arhivat. Îl găsești la „Completed & archived”.')} /> : null}
+          <Pressable onPress={() => setModal({ k: 'delete' })} accessibilityRole="button" style={{ minHeight: 52, justifyContent: 'center' }}><T v="body" style={{ color: colors.warning }}>Șterge proiectul</T></Pressable>
         </BottomSheet>
       ) : null}
+      {modal?.k === 'complete' ? (
+        <BottomSheet title="Finalizezi proiectul?" onClose={close} footer={<Button label="Finalizează" onPress={() => status('done', 'Proiect finalizat.')} />}>
+          <T v="body">{count(prog.tasksTotal - prog.tasksDone, 'sarcină e încă deschisă', 'sarcini sunt încă deschise')}. Rămân așa cum sunt, iar proiectul se mută la „Completed & archived”.</T>
+        </BottomSheet>
+      ) : null}
+      {modal?.k === 'delete' ? <DeleteSheet p={p} tasks={tasks} tz={tz} onClose={close} /> : null}
+      {modal?.k === 'edit' ? <ProjectForm project={p} onClose={close} /> : null}
+      {modal?.k === 'import' ? <ImportSheet into={p} onClose={close} /> : null}
+      {modal?.k === 'newGroup' ? <GroupSheet p={p} g={null} tasksIn={0} onClose={close} /> : null}
+      {modal?.k === 'group' ? <GroupSheet p={p} g={milestones.find((m) => m.id === shown) ?? null} tasksIn={tasks.filter((t) => t.milestoneId === shown && !t.deletedAt).length} onClose={close} /> : null}
+      {modal?.k === 'task' && modalTask ? <ProjectTaskSheet t={modalTask} p={p} onClose={close} /> : null}
+      {modal?.k === 'plan' && modalTask ? <PlanSheet t={modalTask} onClose={close} /> : null}
+      {modal?.k === 'note' || modal?.k === 'link' ? <ResourceSheet p={p} kind={modal.k} onClose={close} /> : null}
+      {modal?.k === 'resource' ? (() => { const r = p.resources?.find((x) => x.id === shown); return r ? <ResourceSheet p={p} kind={r.kind} item={r} onClose={close} /> : null; })() : null}
+      {modal?.k === 'newExpense' ? <ExpenseSheet p={p} onClose={close} /> : null}
+      {modal?.k === 'expense' ? <ExpenseSheet p={p} id={modal.id} onClose={close} /> : null}
+      {modal?.k === 'total' ? <BudgetTotalSheet p={p} onClose={close} /> : null}
     </View>
   );
 }
 
-/* ---------- Roadmap ---------- */
+function Clamp({ text }: { text: string }) {
+  const [open, setOpen] = useState(false);
+  return <Pressable onPress={() => setOpen(!open)} accessibilityRole="button" accessibilityState={{ expanded: open }} style={{ marginTop: space.md }}><T v="body" style={{ fontSize: 15, lineHeight: 22 }} numberOfLines={open ? undefined : 3}>{text}</T></Pressable>;
+}
 
-function Roadmap({ p }: { p: Project }) {
-  const store = useStore();
-  const profile = useProfile();
-  const today = toLocalDate(new Date(), profile.timezone);
-  const all = useCollection('milestones');
-  const tasks = useCollection('tasks');
-  const ms = projectMilestones(all, p.id);
-  const prog = computeProgress(p, all, tasks);
-  const run = useRun();
-  const [editing, setEditing] = useState<Milestone | 'new' | null>(null);
-
+function NextStep({ t, tz, today, onOpen, onPlan }: { t: Task; tz: string; today: string; onOpen: () => void; onPlan: () => void }) {
+  const m = taskMeta(t, tz, today);
+  const planned = !!plannedDate(t, tz);
   return (
-    <View>
-      <T v="label" style={{ marginBottom: space.md }}>Etapele, în ordine. Ponderea spune cât contează fiecare în progresul proiectului.</T>
-      {ms.length === 0 ? <EmptyState title="Nicio etapă încă." body="Fără etape, progresul se calculează direct din efortul sarcinilor." /> : null}
-      {ms.map((m, i) => {
-        const st = prog.stages.find((s) => s.milestoneId === m.id);
-        const complete = milestoneComplete(m, tasks);
-        const deps = m.dependsOn.map((d) => all.find((x) => x.id === d)?.title).filter(Boolean);
-        const late = m.dueDate && m.dueDate < today && !complete;
-        return (
-          <View key={m.id} style={styles.msRow}>
-            <View style={styles.timelineCol}>
-              <Pressable onPress={() => run(() => updateMilestone(store, m, { done: !m.done }), m.done ? 'Etapă redeschisă.' : 'Etapă bifată.')} accessibilityRole="checkbox" accessibilityState={{ checked: complete }} accessibilityLabel={`Etapa ${m.title}`} style={kitStyles.iconBtn}>
-                {complete ? <View style={styles.checked}><Check size={14} color={colors.onPrimary} strokeWidth={2.4} /></View> : <Circle size={22} color={colors.faint} strokeWidth={1.5} />}
-              </Pressable>
-              {i < ms.length - 1 ? <View style={styles.vline} /> : null}
-            </View>
-            <Pressable style={{ flex: 1, paddingBottom: space.lg }} onPress={() => setEditing(m)} accessibilityRole="button" accessibilityHint="Editează etapa">
-              <T v="itemTitle" style={{ fontSize: 19 }}>{m.title}</T>
-              <T v="label" style={late ? { color: colors.warning } : undefined}>
-                {m.dueDate ? `până pe ${longDate(m.dueDate)}` : 'fără dată'} · pondere {m.weight}
-                {st ? ` · ${st.tasksDone}/${st.tasksTotal} sarcini` : ''}
-              </T>
-              {deps.length ? <T v="label" style={{ fontSize: 13 }}>După: {deps.join(', ')}</T> : null}
-              <View style={{ marginTop: 6 }}><ProgressBar value={st?.fraction ?? null} height={4} label={`Progres ${m.title}`} /></View>
-            </Pressable>
-            <View>
-              <Pressable onPress={() => moveMilestone(store, m, -1)} disabled={i === 0} accessibilityRole="button" accessibilityLabel={`Mută ${m.title} mai sus`} style={[kitStyles.iconBtn, i === 0 && { opacity: 0.25 }]}>
-                <ArrowUp size={16} color={colors.ink} strokeWidth={1.5} />
-              </Pressable>
-              <Pressable onPress={() => moveMilestone(store, m, 1)} disabled={i === ms.length - 1} accessibilityRole="button" accessibilityLabel={`Mută ${m.title} mai jos`} style={[kitStyles.iconBtn, i === ms.length - 1 && { opacity: 0.25 }]}>
-                <ArrowDown size={16} color={colors.ink} strokeWidth={1.5} />
-              </Pressable>
-            </View>
-          </View>
-        );
-      })}
-      <View style={{ alignSelf: 'flex-start', marginTop: space.md }}>
-        <Button label="Adaugă etapă" variant="ghost" onPress={() => setEditing('new')} />
-      </View>
-      {editing ? <MilestoneSheet p={p} m={editing === 'new' ? null : editing} others={ms.filter((x) => editing === 'new' || x.id !== editing.id)} today={today} onClose={() => setEditing(null)} /> : null}
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
+      <Pressable style={{ flex: 1 }} onPress={onOpen} accessibilityRole="button" accessibilityHint="Deschide sarcina">
+        <T v="itemTitle" numberOfLines={3}>{t.title}</T>
+        {m.bits.length ? <T v="label" style={[lining, { marginTop: 2 }, m.late && { color: colors.warning }]}>{m.bits.join(' · ')}</T> : null}
+      </Pressable>
+      <Chip label={planned ? 'Mută' : 'Planifică'} selected={!planned} onPress={onPlan} />
     </View>
   );
 }
 
-function MilestoneSheet({ p, m, others, today, onClose }: { p: Project; m: Milestone | null; others: Milestone[]; today: string; onClose: () => void }) {
+function Arrows({ label, up, down, onMove }: { label: string; up: boolean; down: boolean; onMove: (d: -1 | 1) => void }) {
+  return (
+    <View style={{ flexDirection: 'row' }}>
+      <Pressable onPress={() => onMove(-1)} disabled={!up} accessibilityRole="button" accessibilityLabel={`Mută ${label} mai sus`} style={[kitStyles.iconBtn, !up && { opacity: 0.2 }]}><ArrowUp size={18} color={colors.ink} strokeWidth={1.5} /></Pressable>
+      <Pressable onPress={() => onMove(1)} disabled={!down} accessibilityRole="button" accessibilityLabel={`Mută ${label} mai jos`} style={[kitStyles.iconBtn, !down && { opacity: 0.2 }]}><ArrowDown size={18} color={colors.ink} strokeWidth={1.5} /></Pressable>
+    </View>
+  );
+}
+
+function DeleteSheet({ p, tasks, tz, onClose }: { p: Project; tasks: Task[]; tz: string; onClose: () => void }) {
   const store = useStore();
   const run = useRun();
-  const [title, setTitle] = useState(m?.title ?? '');
-  const [dueDate, setDue] = useState<string | null>(m?.dueDate ?? null);
-  const [weight, setWeight] = useState(m?.weight ?? 1);
-  const [deps, setDeps] = useState<string[]>(m?.dependsOn ?? []);
-  const [confirmDel, setConfirmDel] = useState(false);
-  const save = async () => {
-    const ok = m
-      ? await run(() => updateMilestone(store, m, { title: title.trim(), dueDate, weight, dependsOn: deps }), 'Etapă salvată.')
-      : await run(() => addMilestone(store, p, { title, dueDate, weight, dependsOn: deps }), 'Etapă adăugată.');
-    if (ok) onClose();
+  const open = tasks.filter((t) => t.projectId === p.id && !t.deletedAt && !['done', 'cancelled', 'skipped'].includes(t.status));
+  const planned = open.filter((t) => plannedDate(t, tz)).length;
+  const undated = open.length - planned;
+  const del = async (mode: 'planned' | 'none') => {
+    onClose();
+    if (await run(() => deleteProject(store, store.get('projects', p.id)!, 'user', mode), 'Proiect șters.')) router.replace('/projects');
   };
   return (
-    <BottomSheet title={m ? 'Etapă' : 'Etapă nouă'} onClose={onClose} footer={<Button label="Salvează" onPress={save} disabled={!title.trim()} />}>
-      <Field label="Nume">
-        <Input value={title} onChangeText={setTitle} placeholder="ex. Legislație" maxLength={120} autoFocus={!m} accessibilityLabel="Numele etapei" />
-      </Field>
-      <Field label="Data">
-        <DateField value={dueDate} onChange={setDue} label="Data etapei" defaultDate={p.deadline ?? addDays(today, 14)} />
-      </Field>
-      <Field label="Pondere" hint="Cât contează etapa în progresul proiectului, față de celelalte (ex. 1, 2, 3).">
-        <Stepper value={weight} onChange={setWeight} min={0} max={20} label="ponderea" />
-      </Field>
-      {others.length ? (
-        <Field label="Începe după" hint="Sarcinile etapei rămân blocate până se termină etapele alese.">
-          <Chips>
-            {others.map((o) => <Chip key={o.id} label={o.title} selected={deps.includes(o.id)} onPress={() => setDeps(deps.includes(o.id) ? deps.filter((x) => x !== o.id) : [...deps, o.id])} />)}
-          </Chips>
-        </Field>
-      ) : null}
-      {m ? (
-        <View style={kitStyles.actions}>
-          {confirmDel
-            ? <Button label="Confirm ștergerea etapei" variant="danger" onPress={async () => { if (await run(() => deleteMilestone(store, m), 'Etapă ștearsă. Sarcinile ei au rămas în proiect.')) onClose(); }} />
-            : <Button label="Șterge etapa" variant="danger" onPress={() => setConfirmDel(true)} />}
-        </View>
-      ) : null}
+    <BottomSheet title="Ștergi proiectul?" onClose={onClose} footer={(
+      <View style={{ gap: space.sm }}>
+        <Button label={planned ? 'Șterge, păstrează ce e în Planner' : 'Șterge proiectul'} variant="danger" onPress={() => del('planned')} />
+        {planned ? <Button label="Șterge și sarcinile din Planner" variant="danger" onPress={() => del('none')} /> : null}
+        <Button label="Renunț" variant="ghost" onPress={onClose} />
+      </View>
+    )}>
+      <T v="body" style={{ marginTop: space.sm }}>Se șterg „{p.title}”, grupurile, notițele, fișierele și bugetul lui{undated ? `, plus ${count(undated, 'sarcină neplanificată', 'sarcini neplanificate')}` : ''}.</T>
+      {planned ? <T v="body" style={{ marginTop: space.sm }}>{count(planned, 'sarcină e planificată', 'sarcini sunt planificate')} în calendar. Alegi mai jos dacă rămân.</T> : null}
+      <T v="label" style={{ marginTop: space.md }}>Ce ai finalizat rămâne în istoric. Poți anula imediat după ștergere sau din Setări › Istoric.</T>
     </BottomSheet>
   );
 }
 
-/* ---------- Tasks ---------- */
+/* ---------- Notes & Links ---------- */
 
-const ESTIMATES = [15, 30, 60, 90, 120, 180];
-
-function Tasks({ p }: { p: Project }) {
-  const store = useStore();
-  const profile = useProfile();
-  const tz = profile.timezone;
-  const all = useCollection('tasks');
-  const milestones = useCollection('milestones');
-  const ms = projectMilestones(milestones, p.id);
-  const tks = projectTasks(all, p.id);
-  const sheet = useTaskSheet();
-  const run = useRun();
-  const [title, setTitle] = useState('');
-  const [stage, setStage] = useState<string | null>(ms[0]?.id ?? null);
-  const [est, setEst] = useState<number | null>(60);
-  const [opts, setOpts] = useState<Task | null>(null);
-
-  const groups = [...ms.map((m) => ({ id: m.id as string | null, title: m.title })), { id: null, title: ms.length ? 'Fără etapă' : 'Sarcini' }];
-  const add = async () => {
-    if (!title.trim()) return;
-    if (await run(() => addProjectTask(store, p, { title, milestoneId: stage, estimatedMinutes: est }), 'Sarcină adăugată. O programezi atingând-o.')) setTitle('');
-  };
-
-  return (
-    <View>
-      <View style={styles.addBox}>
-        <Input value={title} onChangeText={setTitle} placeholder="Sarcină nouă…" maxLength={200} onSubmitEditing={add} returnKeyType="done" accessibilityLabel="Titlul sarcinii noi" />
-        {title.trim() && ms.length ? (
-          <View style={{ marginTop: space.sm }}>
-            <Chips>
-              {ms.map((m) => <Chip key={m.id} small label={m.title} selected={stage === m.id} onPress={() => setStage(m.id)} />)}
-              <Chip small label="Fără etapă" selected={stage === null} onPress={() => setStage(null)} />
-            </Chips>
-          </View>
-        ) : null}
-        {title.trim() ? (
-          <>
-            <View style={{ marginTop: space.sm }}>
-              <Chips>
-                {ESTIMATES.map((m) => <Chip key={m} small label={`~${formatDuration(m)}`} selected={est === m} onPress={() => setEst(est === m ? null : m)} />)}
-              </Chips>
-            </View>
-            <View style={{ alignSelf: 'flex-start', marginTop: space.sm }}>
-              <Button label="Adaugă" onPress={add} />
-            </View>
-          </>
-        ) : null}
-      </View>
-
-      {tks.length === 0 ? <EmptyState title="Nicio sarcină încă." body="Adaugă-le aici; apar în Planner abia când le dai o zi sau o oră." /> : null}
-      {groups.map((g) => {
-        const list = tks.filter((t) => (g.id ? t.milestoneId === g.id : !t.milestoneId || !ms.some((m) => m.id === t.milestoneId)));
-        if (!list.length) return null;
-        list.sort((a, b) => Number(a.status === 'done') - Number(b.status === 'done') || (a.start ?? '~').localeCompare(b.start ?? '~') || a.createdAt.localeCompare(b.createdAt));
-        return (
-          <View key={g.id ?? 'none'} style={{ marginTop: space.lg }}>
-            <T v="meta" style={{ marginBottom: space.xs }}>{g.title}</T>
-            {list.map((t) => {
-              const blockers = t.status !== 'done' ? blockersFor(t, all, milestones) : [];
-              const done = t.status === 'done';
-              const when = t.start ? `${longDate(toLocalDate(t.start, tz))}, ${hhmm(t.start, tz)}` : t.allDayDate ? longDate(t.allDayDate) : 'neprogramată';
-              return (
-                <View key={t.id} style={kitStyles.row}>
-                  <Pressable onPress={() => sheet.complete(t)} disabled={!!blockers.length && !done} accessibilityRole="checkbox" accessibilityState={{ checked: done, disabled: !!blockers.length && !done }} accessibilityLabel={t.title} style={kitStyles.iconBtn}>
-                    {done ? <View style={styles.checked}><Check size={14} color={colors.onPrimary} strokeWidth={2.4} /></View>
-                      : blockers.length ? <Lock size={18} color={colors.faint} strokeWidth={1.5} />
-                        : <Circle size={22} color={colors.faint} strokeWidth={1.5} />}
-                  </Pressable>
-                  <Pressable style={{ flex: 1 }} onPress={() => sheet.open({ task: t })} accessibilityRole="button" accessibilityHint="Deschide sarcina: programare, durată, termen">
-                    <T v="body" style={done ? { color: colors.muted, textDecorationLine: 'line-through' } : undefined}>{t.title}</T>
-                    <T v="label" style={{ fontSize: 13 }}>
-                      {when} · ~{formatDuration(taskEffort(t))}{t.actualMinutes != null ? ` · efectiv ${formatDuration(t.actualMinutes)}` : ''}{t.isPriority ? ' · prioritate' : ''}
-                    </T>
-                    {blockers.length ? <T v="label" style={{ fontSize: 13, color: colors.warning }}>Blocată de: {blockers.map((b) => b.title).join(', ')}</T> : null}
-                  </Pressable>
-                  <Pressable onPress={() => setOpts(t)} accessibilityRole="button" accessibilityLabel={`Opțiuni pentru ${t.title}`} style={kitStyles.iconBtn}>
-                    <MoreHorizontal size={18} color={colors.muted} strokeWidth={1.5} />
-                  </Pressable>
-                </View>
-              );
-            })}
-          </View>
-        );
-      })}
-      <StatusNote>Progresul ține cont de durata estimată a fiecărei sarcini, nu doar de numărul de bife.</StatusNote>
-      {opts ? <TaskOptions t={opts} p={p} onClose={() => setOpts(null)} /> : null}
-    </View>
-  );
-}
-
-function TaskOptions({ t, p, onClose }: { t: Task; p: Project; onClose: () => void }) {
+function Resources({ p, open, onToggle, setModal }: { p: Project; open: boolean; onToggle: () => void; setModal: (m: Modal) => void }) {
   const store = useStore();
   const run = useRun();
-  const ms = projectMilestones(useCollection('milestones'), p.id);
-  const others = projectTasks(useCollection('tasks'), p.id).filter((x) => x.id !== t.id);
-  const [deps, setDeps] = useState<string[]>(t.dependsOn ?? []);
-  const [stage, setStage] = useState<string | null>(t.milestoneId ?? null);
-  const [est, setEst] = useState<number | null>(t.estimatedMinutes ?? null);
-  const save = async () => {
-    const cur = store.get('tasks', t.id)!;
-    const ok = await run(async () => {
-      if (stage !== (cur.milestoneId ?? null) || est !== (cur.estimatedMinutes ?? null)) {
-        await store.commit({ actor: 'user', kind: 'task.update', description: `Modificat: ${t.title}`, ops: [{ type: 'patch', collection: 'tasks', id: t.id, changes: { milestoneId: stage, estimatedMinutes: est } }] });
-      }
-      return setTaskDependencies(store, store.get('tasks', t.id)!, deps);
-    }, 'Salvat.');
-    if (ok) onClose();
+  const files = useCollection('projectFiles').filter((f) => f.projectId === p.id && !f.deletedAt);
+  const linked = useCollection('notes').filter((n) => n.projectId === p.id && !n.deletedAt && !n.archived);
+  const items = [...(p.resources ?? [])].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  const n = items.length + files.length + linked.length;
+  const attach = async (accept: string) => {
+    let f: Awaited<ReturnType<typeof pickFile>> = null;
+    if (!(await run(async () => { f = await pickFile(accept); }))) return;
+    if (f) await run(() => addProjectFile(store, p, f!), 'Atașat.');
   };
   return (
-    <BottomSheet title={t.title} onClose={onClose} footer={<Button label="Salvează" onPress={save} />}>
-      {ms.length ? (
-        <Field label="Etapa">
-          <Chips>
-            {ms.map((m) => <Chip key={m.id} label={m.title} selected={stage === m.id} onPress={() => setStage(m.id)} />)}
-            <Chip label="Fără etapă" selected={stage === null} onPress={() => setStage(null)} />
-          </Chips>
-        </Field>
-      ) : null}
-      <Field label="Efort estimat" hint="Folosit pentru progres și pentru a vedea dacă proiectul încape până la termen.">
-        <Chips>
-          {ESTIMATES.map((m) => <Chip key={m} label={formatDuration(m)} selected={est === m} onPress={() => setEst(m)} />)}
-        </Chips>
-      </Field>
-      {others.length ? (
-        <Field label="Depinde de" hint="Nu poate fi bifată sau programată înaintea acestora.">
-          <Chips>
-            {others.map((o) => <Chip key={o.id} label={o.title} selected={deps.includes(o.id)} onPress={() => setDeps(deps.includes(o.id) ? deps.filter((x) => x !== o.id) : [...deps, o.id])} />)}
-          </Chips>
-        </Field>
-      ) : null}
-    </BottomSheet>
-  );
-}
-
-/* ---------- Resources ---------- */
-
-function Resources({ p }: { p: Project }) {
-  const store = useStore();
-  const run = useRun();
-  const [kind, setKind] = useState<'link' | 'note'>('link');
-  const [title, setTitle] = useState('');
-  const [value, setValue] = useState('');
-  const add = async () => {
-    const ok = await run(() => addResource(store, p, kind === 'link' ? { kind, title, url: value } : { kind, title, text: value }), 'Resursă adăugată.');
-    if (ok) { setTitle(''); setValue(''); }
-  };
-  const list = [...(p.resources ?? [])].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
-  return (
-    <View>
-      {list.length === 0 ? <EmptyState title="Nicio resursă încă." body="Păstrează aici linkuri și notițe utile pentru proiect." /> : null}
-      {list.map((r) => (
+    <Fold title="Notes & Links" summary={n ? String(n) : undefined} open={open} onToggle={onToggle}>
+      {items.map((r) => (
         <View key={r.id} style={kitStyles.row}>
-          <Pressable style={{ flex: 1 }} disabled={r.kind !== 'link' || !r.url} onPress={() => r.url && Linking.openURL(r.url)} accessibilityRole={r.kind === 'link' ? 'link' : undefined}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-              <T v="body" style={{ flex: 1 }}>{r.title}</T>
-              {r.kind === 'link' ? <ExternalLink size={14} color={colors.muted} strokeWidth={1.5} /> : null}
-            </View>
-            {r.kind === 'link' && r.url ? <T v="label" style={{ fontSize: 13 }} numberOfLines={1}>{r.url}</T> : null}
-            {r.text ? <T v="label" style={{ color: colors.ink, marginTop: 2 }}>{r.text}</T> : null}
+          <Pressable style={{ flex: 1 }} onPress={() => setModal({ k: 'resource', id: r.id })} accessibilityRole="button" accessibilityHint="Editează">
+            <T v="body">{r.title}</T>
+            {r.kind === 'link' && r.url && r.url !== r.title ? <T v="label" style={{ fontSize: 13 }} numberOfLines={1}>{r.url}</T> : null}
+            {r.text && r.text !== r.title ? <T v="label" numberOfLines={3}>{r.text}</T> : null}
           </Pressable>
-          <Pressable onPress={() => run(() => removeResource(store, p, r.id), 'Resursă ștearsă.')} accessibilityRole="button" accessibilityLabel={`Șterge ${r.title}`} style={kitStyles.iconBtn}>
-            <Trash2 size={16} color={colors.muted} strokeWidth={1.5} />
-          </Pressable>
+          {r.kind === 'link' && r.url && isWebUrl(r.url) ? <Pressable onPress={() => Linking.openURL(r.url!)} accessibilityRole="link" accessibilityLabel={`Deschide ${r.title}`} style={kitStyles.iconBtn}><ExternalLink size={17} color={colors.ink} strokeWidth={1.5} /></Pressable> : null}
         </View>
       ))}
-      <View style={styles.addBox}>
-        <Chips>
-          <Chip small label="Link" selected={kind === 'link'} onPress={() => setKind('link')} />
-          <Chip small label="Notiță" selected={kind === 'note'} onPress={() => setKind('note')} />
-        </Chips>
-        <View style={{ height: space.sm }} />
-        <Input value={title} onChangeText={setTitle} placeholder="Titlu" maxLength={120} accessibilityLabel="Titlul resursei" />
-        <View style={{ height: space.sm }} />
-        <Input value={value} onChangeText={setValue} placeholder={kind === 'link' ? 'https://…' : 'Text'} autoCapitalize={kind === 'link' ? 'none' : 'sentences'} keyboardType={kind === 'link' ? 'url' : 'default'} multiline={kind === 'note'} accessibilityLabel={kind === 'link' ? 'Adresa linkului' : 'Textul notiței'} />
-        <View style={{ alignSelf: 'flex-start', marginTop: space.sm }}>
-          <Button label="Adaugă" onPress={add} disabled={!title.trim() && !value.trim()} />
+      {linked.map((x) => (
+        <Pressable key={x.id} style={kitStyles.row} onPress={() => router.push({ pathname: '/notes/[id]', params: { id: x.id } })} accessibilityRole="button">
+          <T v="body" style={{ flex: 1 }} numberOfLines={1}>{noteTitle(x)}</T>
+          <T v="label" style={{ fontSize: 13 }}>My notes</T>
+        </Pressable>
+      ))}
+      {files.map((f) => (
+        <View key={f.id} style={kitStyles.row}>
+          <Pressable style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: space.md }} onPress={() => openDataUrl(f.dataUrl, f.name)} accessibilityRole="button" accessibilityHint="Descarcă">
+            {f.kind === 'image' ? <Image source={{ uri: f.dataUrl }} style={styles.thumb} resizeMode="cover" accessibilityLabel={f.name} /> : <View style={[styles.thumb, { alignItems: 'center', justifyContent: 'center' }]}><FileText size={20} color={colors.muted} strokeWidth={1.4} /></View>}
+            <T v="label" style={{ flex: 1, color: colors.ink }} numberOfLines={2}>{f.name}</T>
+          </Pressable>
+          <Pressable onPress={() => run(() => removeProjectFile(store, f), 'Șters.')} accessibilityRole="button" accessibilityLabel={`Șterge ${f.name}`} style={{ minHeight: 44, justifyContent: 'center' }}><T v="label">Șterge</T></Pressable>
         </View>
+      ))}
+      <View style={{ marginTop: space.md }}>
+        <Chips>
+          <Chip small label="+ Notiță" selected={false} onPress={() => setModal({ k: 'note' })} />
+          <Chip small label="+ Link" selected={false} onPress={() => setModal({ k: 'link' })} />
+          {attachmentsSupported ? <Chip small label="+ Fotografie" selected={false} onPress={() => attach('image/*')} /> : null}
+          {attachmentsSupported ? <Chip small label="+ Document" selected={false} onPress={() => attach('.pdf,.doc,.docx,.xls,.xlsx,.txt,.csv,.ppt,.pptx,application/pdf')} /> : null}
+        </Chips>
       </View>
-      <T v="label" style={{ marginTop: space.md, fontSize: 13 }}>Fotografiile și documentele vin odată cu atașamentele din My notes.</T>
-    </View>
+    </Fold>
   );
 }
 
-/* ---------- Budget ---------- */
+/* ---------- Buget ---------- */
 
-const lei = (minor: number) => `${new Intl.NumberFormat('ro-RO', { maximumFractionDigits: 2 }).format(minor / 100)} lei`;
-
-function Budget({ p }: { p: Project }) {
-  const store = useStore();
-  const profile = useProfile();
-  const run = useRun();
-  const today = toLocalDate(new Date(), profile.timezone);
-  const s = budgetSummary(p);
-  const [title, setTitle] = useState('');
-  const [amount, setAmount] = useState('');
-  const [kind, setKind] = useState<'spent' | 'reserved'>('spent');
-  const add = async () => {
-    const minor = Math.round(Number(amount.replace(',', '.')) * 100);
-    if (await run(() => addExpense(store, p, { title, amountMinor: minor, date: today, kind }), 'Adăugat.')) { setTitle(''); setAmount(''); }
-  };
+function Budget({ p, open, onToggle, setModal, quiet, today }: { p: Project; open: boolean; onToggle: () => void; setModal: (m: Modal) => void; quiet: boolean; today: string }) {
+  const b = budgetSummary(p);
+  const over = b.left !== null && b.left < 0;
   return (
-    <View>
-      <View style={{ flexDirection: 'row', gap: space.lg }}>
-        <View style={{ flex: 1 }}><T v="heading">{s.budget != null ? lei(s.budget) : '—'}</T><T v="meta">Buget</T></View>
-        <View style={{ flex: 1 }}><T v="heading">{lei(s.spent)}</T><T v="meta">Cheltuit</T></View>
-        <View style={{ flex: 1 }}><T v="heading">{lei(s.reserved)}</T><T v="meta">Rezervat</T></View>
-      </View>
-      {s.budget != null ? (
-        <>
-          <View style={{ marginTop: space.md }}><ProgressBar value={s.budget > 0 ? (s.spent + s.reserved) / s.budget : null} color={s.left! < 0 ? colors.warning : colors.primary} label="Buget folosit" /></View>
-          <T v="label" style={{ marginTop: 6, color: s.left! < 0 ? colors.warning : colors.muted }}>{s.left! < 0 ? `Depășit cu ${lei(-s.left!)}` : `Rămas: ${lei(s.left!)}`}</T>
-        </>
-      ) : <T v="label" style={{ marginTop: space.sm }}>Setează un buget total din „Editează”.</T>}
-
-      <T v="meta" style={{ marginTop: space.xl, marginBottom: space.sm }}>Cheltuieli și rezervări</T>
-      {(p.expenses ?? []).length === 0 ? <T v="label">Nimic încă.</T> : null}
-      {[...(p.expenses ?? [])].sort((a, b) => b.date.localeCompare(a.date)).map((e) => (
-        <View key={e.id} style={kitStyles.row}>
-          <View style={{ flex: 1 }}>
-            <T v="body">{e.title}</T>
-            <T v="label" style={{ fontSize: 13 }}>{longDate(e.date)} · {e.kind === 'spent' ? 'cheltuit' : 'rezervat'}</T>
-          </View>
-          <T v="body" style={{ fontFamily: fonts.sansMedium }}>{lei(e.amountMinor)}</T>
-          <Pressable onPress={() => run(() => removeExpense(store, p, e.id), 'Șters.')} accessibilityRole="button" accessibilityLabel={`Șterge ${e.title}`} style={kitStyles.iconBtn}>
-            <Trash2 size={16} color={colors.muted} strokeWidth={1.5} />
-          </Pressable>
+    <Fold title="Budget" summary={b.items.length || b.budget !== null ? `${lei(b.cost)}${b.budget !== null ? ` din ${lei(b.budget)}` : ''}` : undefined} open={open} onToggle={onToggle}>
+      <Pressable onPress={() => setModal({ k: 'total' })} accessibilityRole="button" accessibilityHint="Modifică" style={styles.sum}>
+        <T v="body" style={{ flex: 1 }}>Buget total</T>
+        <T v="body" style={b.budget === null ? { color: colors.primary } : lining}>{b.budget === null ? 'Stabilește' : lei(b.budget)}</T>
+      </Pressable>
+      <Sum label="Cheltuieli estimate" value={lei(b.cost)} />
+      <Sum label="Achitat" value={lei(b.paid)} />
+      <Sum label="Rest de plată" value={lei(b.remaining)} />
+      {b.left !== null ? <Sum label={over ? 'Peste buget' : 'Rămâne din buget'} value={lei(Math.abs(b.left))} warn={over} /> : null}
+      {b.categories.map((c) => (
+        <View key={c.name ?? '-'} style={{ marginTop: space.lg }}>
+          {c.name || b.categories.length > 1 ? (
+            <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: space.md }}>
+              <T v="itemTitle" style={{ flex: 1, fontSize: 19 }}>{c.name ?? 'Altele'}</T>
+              <T v="label" style={[lining, { fontSize: 13 }]}>{lei(c.cost)}</T>
+            </View>
+          ) : null}
+          {c.items.map((e) => {
+            const state = [
+              e.paidMinor ? (e.remainingMinor ? `achitat ${lei(e.paidMinor)}, rest ${lei(e.remainingMinor)}` : 'achitat integral') : 'neachitat',
+              e.dueDate && e.remainingMinor ? `până pe ${longDate(e.dueDate)}` : '',
+            ].filter(Boolean).join(' · ');
+            const late = !quiet && !!e.dueDate && e.dueDate < today && e.remainingMinor > 0;
+            return (
+              <Pressable key={e.id} onPress={() => setModal({ k: 'expense', id: e.id })} accessibilityRole="button" accessibilityLabel={`${e.title}, ${lei(e.costMinor)}, ${state}`} style={[kitStyles.row, { alignItems: 'flex-start' }]}>
+                <View style={{ flex: 1 }}>
+                  <T v="body">{e.title}</T>
+                  <T v="label" style={[lining, { fontSize: 13 }, late && { color: colors.warning }]}>{state}</T>
+                  {e.notes ? <T v="label" style={{ fontSize: 13 }} numberOfLines={2}>{e.notes}</T> : null}
+                </View>
+                <T v="body" style={lining}>{lei(e.costMinor)}</T>
+              </Pressable>
+            );
+          })}
         </View>
       ))}
-      <View style={styles.addBox}>
-        <Chips>
-          <Chip small label="Cheltuit" selected={kind === 'spent'} onPress={() => setKind('spent')} />
-          <Chip small label="Rezervat" selected={kind === 'reserved'} onPress={() => setKind('reserved')} />
-        </Chips>
-        <View style={{ height: space.sm }} />
-        <Input value={title} onChangeText={setTitle} placeholder="Pe ce" maxLength={120} accessibilityLabel="Descrierea cheltuielii" />
-        <View style={{ height: space.sm }} />
-        <Input value={amount} onChangeText={setAmount} placeholder="Suma în lei" keyboardType="decimal-pad" accessibilityLabel="Suma în lei" />
-        <View style={{ alignSelf: 'flex-start', marginTop: space.sm }}>
-          <Button label="Adaugă" onPress={add} disabled={!title.trim() || !amount.trim()} />
-        </View>
-      </View>
-      <T v="label" style={{ marginTop: space.md, fontSize: 13 }}>Evidență manuală. Legătura cu tranzacțiile din Finance vine în etapa 4.</T>
-    </View>
+      <View style={{ alignSelf: 'flex-start', marginTop: space.md }}><Chip small label="+ Cheltuială" selected={false} onPress={() => setModal({ k: 'newExpense' })} /></View>
+    </Fold>
   );
+}
+
+function Sum({ label, value, warn }: { label: string; value: string; warn?: boolean }) {
+  return <View style={styles.sum}><T v="label" style={{ flex: 1 }}>{label}</T><T v="label" style={[lining, { color: warn ? colors.warning : colors.ink }]}>{value}</T></View>;
 }
 
 const styles = StyleSheet.create({
-  checked: { width: 22, height: 22, borderRadius: 11, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' },
-  msRow: { flexDirection: 'row', gap: space.sm },
-  timelineCol: { alignItems: 'center', width: 44 },
-  vline: { flex: 1, width: hairline, backgroundColor: colors.divider, marginTop: -6 },
-  addBox: { borderWidth: hairline, borderColor: colors.divider, borderRadius: radius.md, padding: space.md, marginTop: space.lg, backgroundColor: colors.surfaceRaised },
+  next: { backgroundColor: colors.surfaceMilo, borderRadius: radius.md, padding: space.lg, marginTop: space.xl },
+  tasksHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: space.xxl, minHeight: 44 },
+  groupHead: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: 44 },
+  doneToggle: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44 },
+  sum: { flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 32 },
+  thumb: { width: 52, height: 52, borderRadius: radius.sm, backgroundColor: colors.surfaceRaised, borderWidth: hairline, borderColor: colors.divider },
 });

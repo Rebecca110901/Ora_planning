@@ -205,12 +205,12 @@ export const TOOL_DEFS = [
   },
   {
     name: 'get_project',
-    description: 'Detaliile unui proiect: etape (cu ponderi, date, dependențe), sarcini (id, efort estimat, status, programare, ce le blochează), progres, sănătate (planificat vs efectiv, capacitate până la termen), riscuri și următorul pas.',
+    description: 'Detaliile unui proiect: grupuri de sarcini, sarcini (id, durată estimată, status, programare, ce le blochează), progres (sarcini finalizate din total), sănătate (planificat vs efectiv, capacitate până la termen), riscuri și următorul pas.',
     input_schema: { type: 'object', properties: { project_id: { type: 'string' } }, required: ['project_id'] },
   },
   {
     name: 'create_project_plan',
-    description: 'Creează un proiect complet: etape (cu pondere și dată) și sarcini cu efort estimat. Folosește-l când utilizatoarea vrea să spargi un obiectiv/proiect în pași. Sarcinile se creează neprogramate; apoi le poți programa cu move_task, verificând ziua. Cere întotdeauna confirmare și raportează dacă efortul total încape până la termen.',
+    description: 'Creează un proiect complet: grupuri de sarcini (milestones) și sarcini cu durată estimată. Folosește-l când utilizatoarea vrea să spargi un obiectiv/proiect în pași. Sarcinile se creează neprogramate; apoi le poți programa cu move_task, verificând ziua. Cere întotdeauna confirmare și raportează dacă efortul total încape până la termen.',
     input_schema: {
       type: 'object',
       properties: {
@@ -227,8 +227,7 @@ export const TOOL_DEFS = [
             properties: {
               title: { type: 'string' },
               due_date: { type: 'string', description: 'YYYY-MM-DD' },
-              weight: { type: 'number', description: 'Importanța relativă (implicit 1)' },
-              depends_on_previous: { type: 'boolean', description: 'Începe doar după etapa anterioară' },
+              depends_on_previous: { type: 'boolean', description: 'Începe doar după grupul anterior' },
               tasks: {
                 type: 'array',
                 items: {
@@ -236,7 +235,7 @@ export const TOOL_DEFS = [
                   properties: {
                     title: { type: 'string' },
                     estimated_minutes: { type: 'integer', minimum: 5, maximum: 1440 },
-                    sequential: { type: 'boolean', description: 'Depinde de sarcina anterioară din aceeași etapă' },
+                    sequential: { type: 'boolean', description: 'Depinde de sarcina anterioară din același grup' },
                   },
                   required: ['title'],
                 },
@@ -251,7 +250,7 @@ export const TOOL_DEFS = [
   },
   {
     name: 'add_project_task',
-    description: 'Adaugă o sarcină neprogramată într-un proiect existent (opțional într-o etapă și cu dependențe). Pentru a o programa, folosește apoi move_task.',
+    description: 'Adaugă o sarcină neprogramată într-un proiect existent (opțional într-un grup și cu dependențe). Pentru a o programa, folosește apoi move_task.',
     input_schema: {
       type: 'object',
       properties: {
@@ -811,7 +810,7 @@ export async function runTool(name: string, input: Record<string, unknown>, env:
         const title = str(input.title);
         if (!title) throw new Error('Titlul lipsește.');
         const rawMs = Array.isArray(input.milestones) ? input.milestones as Record<string, unknown>[] : [];
-        if (!rawMs.length) throw new Error('Un plan are nevoie de cel puțin o etapă.');
+        if (!rawMs.length) throw new Error('Un plan are nevoie de cel puțin un grup de sarcini.');
         const plan: ProjectPlan = {
           title, purpose: str(input.purpose),
           startDate: input.start_date ? checkDate(input.start_date, 'start_date') : toLocalDate(now, tz),
@@ -820,7 +819,6 @@ export async function runTool(name: string, input: Record<string, unknown>, env:
           milestones: rawMs.map((m) => ({
             title: str(m.title) ?? '',
             dueDate: m.due_date ? checkDate(m.due_date, 'due_date') : null,
-            weight: m.weight != null ? Number(m.weight) : 1,
             dependsOnPrevious: !!m.depends_on_previous,
             tasks: (Array.isArray(m.tasks) ? m.tasks as Record<string, unknown>[] : []).map((t) => ({
               title: str(t.title) ?? '', estimatedMinutes: t.estimated_minutes != null ? Number(t.estimated_minutes) : null, sequential: !!t.sequential,
@@ -841,7 +839,7 @@ export async function runTool(name: string, input: Record<string, unknown>, env:
             ? ` ATENȚIE: efortul estimat (${formatDuration(effort)}) depășește timpul liber până la termen (~${Math.round(cap / 60)}h).`
             : ` Efort estimat ${formatDuration(effort)}; timp liber până la termen ~${Math.round(cap / 60)}h.`;
         }
-        const summary = `Creez proiectul „${title}”${plan.deadline ? ` (termen ${plan.deadline})` : ''}: ${plan.milestones.length} etape (${plan.milestones.map((m) => m.title).join(', ')}), ${nTasks} sarcini neprogramate${goal ? `, legat de obiectivul „${goal.title}”` : ''}.${fit}`;
+        const summary = `Creez proiectul „${title}”${plan.deadline ? ` (termen ${plan.deadline})` : ''}: ${plan.milestones.length} grupuri (${plan.milestones.map((m) => m.title).join(', ')}), ${nTasks} sarcini neprogramate${goal ? `, legat de obiectivul „${goal.title}”` : ''}.${fit}`;
         if (!confirmed) return { status: 'needs_confirmation', summary, reason: 'plan' };
         const p = await createProjectPlan(store, plan, 'milo');
         if (goal) await linkToGoal(store, goal, 'project', p.id, 1, 'milo');
@@ -854,7 +852,7 @@ export async function runTool(name: string, input: Record<string, unknown>, env:
         const title = str(input.title);
         if (!title) throw new Error('Titlul lipsește.');
         const milestoneId = str(input.milestone_id) ?? null;
-        if (milestoneId && store.get('milestones', milestoneId)?.projectId !== p.id) throw new Error('Etapa nu aparține proiectului.');
+        if (milestoneId && store.get('milestones', milestoneId)?.projectId !== p.id) throw new Error('Grupul nu aparține proiectului.');
         const deps = Array.isArray(input.depends_on) ? input.depends_on.map(String) : [];
         for (const d of deps) if (!store.get('tasks', d)) throw new Error(`Sarcina ${d} nu există.`);
         const summary = `Adaug în „${p.title}”: „${title}”${input.estimated_minutes ? ` (~${formatDuration(Number(input.estimated_minutes))})` : ''}.`;
@@ -1207,17 +1205,17 @@ export function describeProject(store: Store, id: ID, profile: UserProfile, now:
   const tks = projectTasks(all, id);
   const prog = computeProgress(p, store.all('milestones'), all);
   const h = projectHealth(p, store.all('milestones'), all, now, tz, p.status === 'active' ? freeFn(store, profile, now) : undefined);
-  const next = nextStep(p, store.all('milestones'), all);
+  const next = p.status === 'active' ? nextStep(p, store.all('milestones'), all, { today: toLocalDate(now, tz), tz }) : null;
   const lines = [
     `PROIECT [${p.id}] „${p.title}” · status=${p.status}${p.deadline ? ` · termen ${p.deadline}` : ' · fără termen'}${p.purpose ? ` · scop: ${p.purpose}` : ''}`,
-    `Progres ${pct(prog.fraction)} (${prog.tasksDone}/${prog.tasksTotal} sarcini, efort ${formatDuration(prog.effortDone)} din ${formatDuration(prog.effortTotal)}). ${h.label}`,
+    `Progres ${pct(prog.fraction)} (${prog.tasksDone}/${prog.tasksTotal} sarcini finalizate). ${h.label}`,
     h.capacityMinutes != null ? `Efort rămas ${formatDuration(h.remainingMinutes)}; timp liber până la termen ~${Math.round(h.capacityMinutes / 60)}h; ritm necesar ~${formatDuration(h.minutesPerDay ?? 0)}/zi.` : '',
     h.risks.length ? `Riscuri: ${h.risks.join(' ')}` : '',
     next ? `Următorul pas: [${next.id}] „${next.title}”` : '',
     ...ms.map((m) => {
       const st = prog.stages.find((x) => x.milestoneId === m.id);
       const deps = m.dependsOn.map((d) => ms.find((x) => x.id === d)?.title).filter(Boolean);
-      return `ETAPĂ [${m.id}] „${m.title}” · pondere ${m.weight}${m.dueDate ? ` · până pe ${m.dueDate}` : ''} · ${pct(st?.fraction ?? null)}${deps.length ? ` · după: ${deps.join(', ')}` : ''}`;
+      return `GRUP [${m.id}] „${m.title}”${m.dueDate ? ` · până pe ${m.dueDate}` : ''} · ${pct(st?.fraction ?? null)}${deps.length ? ` · după: ${deps.join(', ')}` : ''}`;
     }),
     ...tks.map((t) => {
       const b = t.status !== 'done' ? blockersFor(t, all, store.all('milestones')) : [];

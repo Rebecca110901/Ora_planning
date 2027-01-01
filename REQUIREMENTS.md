@@ -364,3 +364,18 @@ slogan · disponibilitatea numelui · formulele scorurilor și predicțiilor · 
 |---|---|---|
 | Trei grupe în ordine fixă; Finance, Inbox și Goals scoase din meniu și din căutare | ✅ | `LIFE_MENU` în `src/domain/modules.ts`; datele, ecranele și legăturile lor rămân |
 | Spațiere mai compactă, rezumate dinamice și bară de jos păstrate | ✅ | |
+
+## Projects: reconstruire (ianuarie 2027)
+
+| Cerință | Stare | Note |
+|---|---|---|
+| Next actions, Active, Paused (restrâns), Completed & archived | ✅ | |
+| Creare cu nume, termen, descriere | ✅ | doar numele e obligatoriu |
+| O singură pagină: antet, Next step, Tasks, grupuri, Notes & Links, Budget | ✅ | fără taburi |
+| Progres = sarcini finalizate ÷ total | ✅ | înlocuiește ponderile și efortul de mai sus; subtaskurile și evenimentele nu se numără |
+| Etapele vechi → grupuri de sarcini | ✅ | aceeași colecție `milestones`, aceleași id-uri; `weight`, `dueDate`, `dependsOn` rămân în date |
+| Aceeași sarcină în proiect, Today și Planner | ✅ | o sarcină nedatată se editează în proiect, ca foaia din Today să n-o programeze singură |
+| Pauză fără restanțe, notificări și recomandări | ✅ | `quietProjectIds`; și pentru proiectele încheiate |
+| Buget opțional cu plăți pe cheltuială | ✅ | independent de Finance; înregistrările vechi se citesc prin `expenseView` |
+| Import/export JSON | ✅ | `docs/project-schema.md` |
+| Goals scos din interfața proiectului | ✅ | `goalLinks` păstrate |
