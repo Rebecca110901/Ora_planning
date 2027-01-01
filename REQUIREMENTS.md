@@ -410,3 +410,11 @@ slogan · disponibilitatea numelui · formulele scorurilor și predicțiilor · 
 - `illustration`: absent = automat, `null` = fără ilustrație, altfel cheia din colecție. Se schimbă din „Editează” → „Imagine”.
 - Colecție nouă: PNG-urile și `manifest.json` în `assets/cookbook/<colecție>/`, apoi `python3 scripts/cookbook_art.py`.
 - Colecții: Breakfast 33, Traditional 41, Italian 21, restul 45 (Bowls & Salads, Modern & Oven, Snacks; potrivire după titlu în orice categorie) = 140. `sourceIds` din manifest = ID-uri vechi ale aceleiași rețete („Ardei umpluți cu carne și orez”, „Broccoli gratinat cu pui și brânză”); dacă există ambele rețete, ilustrația nu se pune automat.
+
+## Reading Room: Little Literary Journal (ianuarie 2027)
+
+- Doar aspect: nicio colecție și niciun câmp nou. Cotoarele și cartea cu semn sunt SVG-uri din `src/ui/readingArt.tsx`; culoarea, modelul și înălțimea vin din ID-ul cărții, grosimea din pagini (`src/domain/readingShelf.ts`).
+- Raftul arată cărțile terminate în perioada aleasă; anul obiectivului și „A year of reading” urmează perioada din Journey.
+- `avgPagesPerDay` = paginile din sesiuni / zilele distincte cu sesiuni, altfel „—”. Totalul „Pagini citite” include și cărțile terminate fără sesiuni, o singură dată.
+- „Cartea favorită” cere marcajul Favorită sau un rating; pe an are prioritate cartea aleasă în retrospectivă.
+- „A thought to keep” alege dintre citate; fără citate, dintre celelalte însemnări.

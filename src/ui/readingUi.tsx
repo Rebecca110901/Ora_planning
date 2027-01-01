@@ -1,7 +1,7 @@
 /**
  * Piese pentru Reading Room: înregistrarea progresului, însemnări, formularul cărții,
  * inelul challenge-ului, stele, mini-grafice și rândul discret de pe Today.
- * Fără coperți sau imagini — doar tipografie, linii fine și bare subțiri.
+ * Fără coperți sau imagini — tipografie, linii fine și ilustrațiile din readingArt.
  */
 import { router } from 'expo-router';
 import { BookOpen, Star } from 'lucide-react-native';
@@ -22,7 +22,8 @@ import { ImageCropper, type CropBox } from './ImageCropper';
 import { cropImage, ocrAvailable, recognizeText } from './ocr';
 import { longDate } from './format';
 import { BottomSheet, Chip, Chips, DateField, Field, Input, kitStyles, ProgressBar } from './kit';
-import { colors, fonts, hairline, lining, space } from './theme';
+import { paper, QuoteMark } from './readingArt';
+import { colors, fonts, hairline, lining, radius, space } from './theme';
 
 export const READ_ACCENT = colors.warmGold;
 
@@ -113,35 +114,46 @@ export function MiniBars({ data, height = 72, format = (n: number) => String(n),
 
 /* ---------- Rânduri ---------- */
 
-export function BookTitle({ b, size = 22 }: { b: Pick<Book, 'title' | 'author'>; size?: number }) {
+export function BookTitle({ b, size = 22, italic }: { b: Pick<Book, 'title' | 'author'>; size?: number; italic?: boolean }) {
   return (
     <View>
-      <T style={{ fontFamily: fonts.serif, ...lining, fontSize: size, lineHeight: size * 1.18, color: colors.ink }}>{b.title}</T>
+      <T style={{ fontFamily: italic ? fonts.serifItalic : fonts.serif, ...lining, fontSize: size, lineHeight: size * 1.18, color: colors.ink }}>{b.title}</T>
       {b.author ? <T v="label" style={{ marginTop: 2 }}>{b.author}</T> : null}
     </View>
   );
 }
 
-export function ThoughtItem({ t, d, onPress, onFavorite }: { t: Thought; d: ReadingData; onPress?: () => void; onFavorite?: () => void }) {
+const PAPER: Record<ThoughtType, string> = { quote: paper.cream, idea: '#F3F4EB', reflection: '#FAF1ED', takeaway: '#F8F2E4' };
+
+/** O însemnare ca o pagină de jurnal. `keep` = cartonașul bej „A thought to keep”. */
+export function ThoughtItem({ t, d, keep, onPress, onFavorite }: { t: Thought; d: ReadingData; keep?: boolean; onPress?: () => void; onFavorite?: () => void }) {
   const book = t.bookId ? d.books.find((b) => b.id === t.bookId) : null;
-  const meta = [book?.title, t.author && t.author !== book?.title ? t.author : null, t.page ? `p. ${t.page}` : null].filter(Boolean).join(' · ');
-  return (
-    <Pressable onPress={onPress} accessibilityRole="button" style={s.thought}>
-      <View style={{ flexDirection: 'row', gap: space.md }}>
-        <View style={{ flex: 1 }}>
-          <T v="meta" style={{ fontSize: 10, color: READ_ACCENT, marginBottom: 4 }}>{THOUGHT_LABEL[t.type]}</T>
-          <T style={{ fontFamily: t.type === 'quote' ? fonts.serifItalic : fonts.serif, fontSize: 20, lineHeight: 27, color: colors.ink }}>{t.type === 'quote' ? `„${t.text}”` : t.text}</T>
-          {meta ? <T v="label" style={{ marginTop: space.sm }}>{meta}</T> : null}
-          <T v="label" style={{ fontSize: 12, marginTop: 2 }}>{longDate(t.date)}{t.tags.length ? ` · ${t.tags.map((x) => `#${x}`).join(' ')}` : ''}</T>
-        </View>
+  const author = t.author && t.author !== book?.title ? t.author : null;
+  const meta = [author, t.page ? `p. ${t.page}` : null].filter(Boolean).join(' · ');
+  const size = t.text.length > 320 ? 19 : keep ? 23 : 21;
+  const body = (
+    <>
+      <View style={{ flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', minHeight: 26, marginBottom: space.sm }}>
+        {t.type === 'quote' ? <QuoteMark size={keep ? 36 : 30} /> : <T v="meta" style={{ fontSize: 10, paddingTop: 4 }}>{THOUGHT_LABEL[t.type]}</T>}
         {onFavorite ? (
-          <Pressable onPress={onFavorite} accessibilityRole="button" accessibilityLabel={t.favorite ? 'Scoate de la favorite' : 'Favorită'} hitSlop={10} style={{ paddingTop: 2 }}>
+          <Pressable onPress={onFavorite} accessibilityRole="button" accessibilityLabel={t.favorite ? 'Scoate de la favorite' : 'Favorită'} style={{ width: 44, height: 44, margin: -12, alignItems: 'center', justifyContent: 'center' }}>
             <Star size={18} color={t.favorite ? READ_ACCENT : colors.faint} fill={t.favorite ? READ_ACCENT : 'transparent'} strokeWidth={1.4} />
           </Pressable>
         ) : null}
       </View>
-    </Pressable>
+      <T style={{ fontFamily: fonts.serifItalic, ...lining, fontSize: size, lineHeight: size * 1.36, color: colors.ink }}>{t.text}</T>
+      {book || meta ? (
+        <View style={{ marginTop: space.lg }}>
+          <View style={{ width: 26, height: 1, backgroundColor: READ_ACCENT, opacity: 0.7, marginBottom: space.sm }} />
+          {book ? <T style={{ fontFamily: fonts.serif, ...lining, fontSize: 17, lineHeight: 21, color: colors.ink }}>{book.title}</T> : null}
+          {meta ? <T v="label" style={{ marginTop: 2 }}>{meta}</T> : null}
+        </View>
+      ) : null}
+      {!keep ? <T v="label" style={{ fontSize: 12, marginTop: book || meta ? 4 : space.md }}>{longDate(t.date)}{t.tags.length ? ` · ${t.tags.map((x) => `#${x}`).join(' ')}` : ''}</T> : null}
+    </>
   );
+  const box = [s.thought, { backgroundColor: keep ? paper.beige : PAPER[t.type], borderColor: keep ? paper.beige : paper.edge }];
+  return onPress ? <Pressable onPress={onPress} accessibilityRole="button" style={({ pressed }) => [box, pressed && { opacity: 0.75 }]}>{body}</Pressable> : <View style={box}>{body}</View>;
 }
 
 /* ---------- Log progress ---------- */
@@ -513,6 +525,6 @@ const s = StyleSheet.create({
   sourceBtn: { minHeight: 40, justifyContent: 'center', paddingHorizontal: 2 },
   sourceText: { fontFamily: fonts.serifItalic, fontSize: 17, color: colors.ink, textDecorationLine: 'underline', textDecorationColor: colors.divider },
   dot: { marginHorizontal: 10, color: colors.faint },
-  thought: { paddingVertical: space.lg, borderBottomWidth: hairline, borderBottomColor: colors.divider },
+  thought: { padding: space.lg + 2, borderRadius: radius.md, borderWidth: hairline, marginTop: space.md },
   today: { flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingVertical: space.md, borderTopWidth: hairline, borderTopColor: colors.divider },
 });

@@ -8,6 +8,7 @@ import {
   readingData, readingReminderItems, rediscover, saveBook, saveCollection, saveSettings, saveThought, saveYear, setStatus, stats,
   thoughtOfTheDay, toggleFlag, updateSession, upNext, yearInBooks, yearPeriod, type BookDraft,
 } from './reading';
+import { packShelf, spineLook } from './readingShelf';
 
 let store: Store;
 const d = () => readingData((k) => store.all(k));
@@ -162,6 +163,9 @@ describe('Journey și challenge', () => {
     expect(s).toMatchObject({ finishedCount: 1, pages: 525, minutes: 20, activeDays: 1, thoughts: 1, avgRating: 4, finishedWithoutSessions: 1 });
     expect(s.genres).toEqual([{ genre: 'Roman', count: 1 }]);
     expect(s.longest?.title).toBe('Retro');
+    // media: doar paginile din sesiuni (25), nu și cele 500 ale cărții adăugate retroactiv
+    expect(s).toMatchObject({ loggedPages: 25, avgPagesPerDay: 25 });
+    expect(stats(d(), monthPeriod('2026-02'))).toMatchObject({ pages: 500, loggedPages: 0, avgPagesPerDay: null });
     const day = dayDetail(d(), '2026-12-02');
     expect(day).toMatchObject({ pages: 25, minutes: 20 });
     expect(day.books[0].book?.title).toBe('Acum');
@@ -220,5 +224,30 @@ describe('import JSON', () => {
     expect(previewImport(d(), sample, '2026-12-03').add).toHaveLength(0);
     await expect(saveBook(store, draft({ title: 'X', rating: 4.3 }))).rejects.toThrow(/jumătate/);
     expect(() => previewImport(d(), { foo: 1 }, '2026-12-03')).toThrow(/listă/);
+  });
+});
+
+describe('calcule și raft', () => {
+  it('media pe zi: zile distincte cu sesiuni; totalul nu numără de două ori', async () => {
+    await saveBook(store, draft({ title: 'Importată', pages: 600, status: 'finished', finishedOn: '2026-03-02' }));
+    const id = await saveBook(store, draft({ title: 'Cu sesiuni', pages: 100, status: 'reading', startedOn: '2026-03-01' }));
+    await logSession(store, d(), book(id), { mode: 'page', value: 20, date: '2026-03-01' });
+    await logSession(store, d(), book(id), { mode: 'page', value: 40, date: '2026-03-01' });
+    await logSession(store, d(), book(id), { mode: 'page', value: 100, date: '2026-03-05' });
+    await setStatus(store, book(id), 'finished', '2026-03-05');
+    expect(stats(d(), yearPeriod(2026))).toMatchObject({ pages: 700, loggedPages: 100, activeDays: 2, avgPagesPerDay: 50, favorite: null });
+  });
+
+  it('cotorul rămâne la fel după editare; rândurile păstrează toate cărțile, în ordine', async () => {
+    const id = await saveBook(store, draft({ title: 'A', pages: 300 }));
+    const look = spineLook(book(id));
+    await saveBook(store, { ...draft({ title: 'Alt titlu', pages: 300, rating: 4 }) }, id);
+    expect(spineLook(book(id))).toEqual(look);
+    const items = Array.from({ length: 57 }, (_, i) => ({ id: `b${i}`, ...spineLook({ id: `b${i}`, pages: i % 3 ? 100 + i * 20 : null }) }));
+    const rows = packShelf(items, 290, 3);
+    expect(rows.flat()).toEqual(items);
+    for (const r of rows) expect(r.reduce((n, x) => n + x.width + 3, -3)).toBeLessThanOrEqual(290);
+    expect(new Set(items.map((x) => x.tone)).size).toBe(8);
+    expect(packShelf([], 290, 3)).toEqual([]);
   });
 });

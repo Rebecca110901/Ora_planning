@@ -81,9 +81,11 @@ export function stats(d: ReadingData, p: Period) {
   // Cărțile terminate fără nicio sesiune (adăugate retroactiv/importate): paginile lor se socotesc
   // la data finalizării. Nu se inventează zile active sau timp de lectură.
   const noSessions = finished.filter((b) => b.pages && !d.sessions.some((s) => s.bookId === b.id));
-  const pages = sessions.reduce((n, s) => n + sessionPages(s), 0) + noSessions.reduce((n, b) => n + b.pages!, 0);
+  const loggedPages = sessions.reduce((n, s) => n + sessionPages(s), 0);
+  const pages = loggedPages + noSessions.reduce((n, b) => n + b.pages!, 0);
   const minutes = sessions.reduce((n, s) => n + (s.minutes ?? 0), 0);
   const days = new Set(sessions.map((s) => s.date));
+  const pageDays = new Set(sessions.filter((s) => sessionPages(s) > 0).map((s) => s.date));
   const thoughts = d.thoughts.filter((t) => t.date >= p.from && t.date <= p.to);
   const rated = finished.filter((b) => b.rating);
   const genres = new Map<string, number>();
@@ -95,9 +97,10 @@ export function stats(d: ReadingData, p: Period) {
   for (const b of noSessions) { const k = b.finishedOn!.slice(0, 7); const v = byMonth.get(k) ?? { finished: 0, pages: 0 }; byMonth.set(k, { ...v, pages: v.pages + b.pages! }); }
   const bestMonth = [...byMonth].filter(([, v]) => v.pages > 0).sort((a, b) => b[1].pages - a[1].pages)[0]?.[0] ?? null;
   return {
-    finished, finishedCount: finished.length, pages, minutes, activeDays: days.size, thoughts: thoughts.length,
+    finished, finishedCount: finished.length, pages, loggedPages, minutes, activeDays: days.size, thoughts: thoughts.length,
     avgRating: rated.length ? Math.round((rated.reduce((n, b) => n + b.rating!, 0) / rated.length) * 10) / 10 : null,
-    avgPagesPerDay: days.size ? Math.round(pages / days.size) : null,
+    /** Doar paginile din sesiuni, pe zilele distincte cu astfel de sesiuni. */
+    avgPagesPerDay: pageDays.size ? Math.round(loggedPages / pageDays.size) : null,
     genres: [...genres].map(([genre, count]) => ({ genre, count })).sort((a, b) => b.count - a.count),
     longest, byMonth, bestMonth,
     favorite: favoriteOf(finished),
@@ -107,7 +110,7 @@ export function stats(d: ReadingData, p: Period) {
 }
 
 function favoriteOf(books: Book[]): Book | null {
-  return [...books].sort((a, b) => Number(!!b.favorite) - Number(!!a.favorite) || (b.rating ?? 0) - (a.rating ?? 0) || (b.finishedOn ?? '').localeCompare(a.finishedOn ?? ''))[0] ?? null;
+  return books.filter((b) => b.favorite || b.rating).sort((a, b) => Number(!!b.favorite) - Number(!!a.favorite) || (b.rating ?? 0) - (a.rating ?? 0) || (b.finishedOn ?? '').localeCompare(a.finishedOn ?? ''))[0] ?? null;
 }
 
 export function pagesByDay(d: ReadingData, p: Period) {

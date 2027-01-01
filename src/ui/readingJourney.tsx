@@ -3,23 +3,24 @@
  * istoricul sesiunilor, A year of reading (challenge) și setările discrete ale Reading Room.
  */
 import { router } from 'expo-router';
-import { ChevronLeft, ChevronRight } from 'lucide-react-native';
+import { ChevronLeft, ChevronRight, Pencil } from 'lucide-react-native';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Switch, View } from 'react-native';
 import { useCollection, useProfile, useStore } from '@/data/StoreProvider';
 import { linkHabit, ritualOf } from '@/domain/dailyRituals';
 import {
-  challengeProgress, dayDetail, deleteSession, firstActivity, monthPeriod, pagesByDay, saveSettings, saveYear, stats, updateSession, yearPeriod,
+  challengeProgress, dayDetail, deleteSession, finishedIn, firstActivity, monthPeriod, pagesByDay, saveSettings, saveYear, stats, updateSession, yearPeriod, yearRecord,
   type Period, type ReadingData,
 } from '@/domain/reading';
 import { daysInMonth, toLocalDate, weekday } from '@/domain/time';
-import type { LocalDate, ReadingSession } from '@/domain/types';
+import type { Book, LocalDate, ReadingSession } from '@/domain/types';
 import { Button, StatusNote, T } from './components';
 import { longDate, monthName } from './format';
 import { BottomSheet, Chip, Chips, DateField, Field, Input, kitStyles, ProgressBar } from './kit';
 import { TimeField } from './pickers';
+import { booksCount, Bookshelf, paper, SpineMini } from './readingArt';
 import { BookTitle, fmtInt, fmtMinutes, MiniBars, num, READ_ACCENT, Stars, ThinRing, useReadingData } from './readingUi';
-import { colors, fonts, hairline, lining, space } from './theme';
+import { colors, fonts, hairline, lining, radius, space } from './theme';
 
 type Kind = 'month' | 'year' | 'all';
 const WD = ['D', 'L', 'M', 'M', 'J', 'V', 'S'];
@@ -34,6 +35,10 @@ export function JourneyTab() {
   const first = firstActivity(d) ?? today;
   const period: Period = kind === 'month' ? monthPeriod(ym) : kind === 'year' ? yearPeriod(year) : { from: first < today ? first : today, to: today };
   const st = stats(d, period);
+  const cYear = kind === 'year' ? year : kind === 'month' ? Number(ym.slice(0, 4)) : Number(today.slice(0, 4));
+  const lastYear = kind === 'year' && !st.finishedCount ? finishedIn(d, yearPeriod(year - 1)).length : 0;
+  const picked = kind === 'year' ? yearRecord(d, year)?.favoriteBookId : null;
+  const favorite = (picked ? d.books.find((b) => b.id === picked) : null) ?? st.favorite;
   const shift = (dir: -1 | 1) => {
     if (kind === 'month') { const [y, m] = ym.split('-').map(Number); const dt = new Date(Date.UTC(y, m - 1 + dir, 1)); setYm(dt.toISOString().slice(0, 7)); }
     else if (kind === 'year') setYear((x) => x + dir);
@@ -55,19 +60,35 @@ export function JourneyTab() {
         {kind !== 'all' ? <Pressable onPress={() => shift(1)} accessibilityRole="button" accessibilityLabel="Perioada următoare" style={kitStyles.iconBtn}><ChevronRight size={20} color={colors.muted} strokeWidth={1.5} /></Pressable> : <View style={kitStyles.iconBtn} />}
       </View>
 
+      <T style={[s.h, { marginTop: space.md }]}>Reading bookshelf</T>
+      <Bookshelf key={`${period.from}:${period.to}`} books={st.finished} onOpen={openBook}>
+        <T style={{ fontFamily: fonts.serifItalic, ...lining, fontSize: 20, lineHeight: 26, color: colors.ink }}>Raftul așteaptă prima carte terminată.</T>
+        {kind === 'year' && lastYear ? (
+          <Pressable onPress={() => setYear(year - 1)} accessibilityRole="button" style={{ minHeight: 44, justifyContent: 'center' }}><T v="label" style={{ color: colors.ink }}>{year - 1}: {booksCount(lastYear)} pe raft ›</T></Pressable>
+        ) : null}
+      </Bookshelf>
+
+      <ChallengeCard d={d} year={cYear} today={today} />
+
+      <T style={s.h}>Reading statistics</T>
       <View style={s.grid}>
-        <Cell value={String(st.finishedCount)} label="Cărți terminate" />
-        <Cell value={fmtInt(st.pages)} label="Pagini citite" />
-        <Cell value={st.minutes ? fmtMinutes(st.minutes) : '—'} label="Timp de lectură" />
-        <Cell value={String(st.activeDays)} label="Zile cu lectură" />
-        <Cell value={String(st.thoughts)} label="Idei salvate" />
-        <Cell value={st.avgRating != null ? `${st.avgRating} ★` : '—'} label="Rating mediu" />
-        <Cell value={st.avgPagesPerDay != null ? String(st.avgPagesPerDay) : '—'} label="Pagini / zi de lectură" />
-        <Cell value={st.genres[0]?.genre ?? '—'} label="Genul preferat" />
+        <Tile tone={paper.sage} value={String(st.finishedCount)} label="Cărți terminate" />
+        <Tile tone={paper.beige} value={fmtInt(st.pages)} label="Pagini citite" note={st.loggedPages !== st.pages ? `${fmtInt(st.loggedPages)} în sesiuni` : undefined} />
+        <Tile tone={paper.rose} value={String(st.activeDays)} label="Zile cu lectură" />
+        <Tile tone={paper.gold} value={st.minutes ? fmtMinutes(st.minutes) : '—'} label="Timp de lectură" />
+        <Tile tone={paper.gold} value={st.avgRating != null ? String(st.avgRating).replace('.', ',') : '—'} star={st.avgRating != null} label="Rating mediu" />
+        <Tile tone={paper.rose} value={st.avgPagesPerDay != null ? fmtInt(st.avgPagesPerDay) : '—'} label="Pagini / zi de lectură" />
+        <Tile tone={paper.beige} value={String(st.thoughts)} label="Idei salvate" />
+        <Tile tone={paper.sage} value={st.genres[0]?.genre ?? '—'} label="Gen preferat" />
       </View>
-      {st.longest ? <Line label="Cea mai lungă carte" value={`${st.longest.title} · ${st.longest.pages} p.`} /> : null}
-      {st.favorite ? <Line label="Cartea favorită" value={st.favorite.title} /> : null}
       {st.finishedWithoutSessions ? <T v="label" style={{ fontSize: 12, marginTop: space.sm }}>{st.finishedWithoutSessions} {st.finishedWithoutSessions === 1 ? 'carte terminată nu are' : 'cărți terminate nu au'} sesiuni înregistrate — paginile lor sunt socotite la data finalizării (fără timp sau zile de lectură).</T> : null}
+      {favorite || st.longest ? (
+        <View style={s.editorial}>
+          {favorite ? <Highlight label="Cartea favorită" b={favorite} /> : null}
+          {favorite && st.longest ? <View style={{ height: hairline, backgroundColor: paper.edge }} /> : null}
+          {st.longest ? <Highlight label="Cea mai lungă carte" b={st.longest} pages /> : null}
+        </View>
+      ) : null}
 
       {kind !== 'month' ? (
         <>
@@ -98,7 +119,7 @@ export function JourneyTab() {
       <Calendar d={d} year={cy} month={cm} today={today} weekStartsOn={profile.weekStartsOn} />
 
       <Sessions d={d} period={period} />
-      <Challenge d={d} today={today} />
+      <YearOfReading d={d} year={cYear} />
       <Settings d={d} />
     </View>
   );
@@ -107,21 +128,30 @@ export function JourneyTab() {
 function monthsOf(y: number) { return Array.from({ length: 12 }, (_, i) => `${y}-${String(i + 1).padStart(2, '0')}`); }
 function daysOf(ym: string) { const [y, m] = ym.split('-').map(Number); return Array.from({ length: daysInMonth(y, m) }, (_, i) => `${ym}-${String(i + 1).padStart(2, '0')}`); }
 
-function Cell({ value, label }: { value: string; label: string }) {
+const openBook = (b: Pick<Book, 'id'>) => router.push({ pathname: '/reading/book/[id]', params: { id: b.id } });
+
+function Tile({ value, label, tone, note, star }: { star?: boolean; value: string; label: string; tone: string; note?: string }) {
   return (
-    <View style={s.cell} accessible accessibilityLabel={`${label}: ${value}`}>
-      <T style={{ fontFamily: fonts.serif, ...lining, fontSize: 24, color: colors.ink }} numberOfLines={1}>{value}</T>
-      <T v="meta" style={{ fontSize: 10, marginTop: 2 }}>{label}</T>
+    <View style={[s.tile, { backgroundColor: tone }]} accessible accessibilityLabel={`${label}: ${value}${note ? `, ${note}` : ''}`}>
+      <T style={{ fontFamily: fonts.serif, ...lining, fontSize: value.length > 9 ? 21 : 29, lineHeight: value.length > 9 ? 24 : 34, color: colors.ink }} numberOfLines={2}>{value}{star ? <T style={{ fontSize: 17, color: READ_ACCENT }}> ★</T> : null}</T>
+      <View>
+        <T v="label" style={{ fontSize: 13, lineHeight: 17 }}>{label}</T>
+        {note ? <T v="label" style={{ fontSize: 11, lineHeight: 15 }}>{note}</T> : null}
+      </View>
     </View>
   );
 }
 
-function Line({ label, value }: { label: string; value: string }) {
+function Highlight({ label, b, pages }: { label: string; b: Book; pages?: boolean }) {
   return (
-    <View style={[kitStyles.row, { paddingVertical: space.sm }]}>
-      <T v="label" style={{ flex: 1 }}>{label}</T>
-      <T style={{ fontFamily: fonts.serif, ...lining, fontSize: 17, color: colors.ink, flexShrink: 1, textAlign: 'right' }}>{value}</T>
-    </View>
+    <Pressable onPress={() => openBook(b)} accessibilityRole="button" style={{ flexDirection: 'row', alignItems: 'center', gap: space.lg, paddingVertical: space.lg }}>
+      <SpineMini b={b} height={70} />
+      <View style={{ flex: 1 }}>
+        <T v="meta" style={{ fontSize: 10, marginBottom: 4 }}>{label}</T>
+        <BookTitle b={b} size={23} italic />
+        {pages ? <T v="label" style={{ marginTop: 2 }}>{fmtInt(b.pages!)} pagini</T> : b.rating ? <View style={{ marginTop: 6 }}><Stars value={b.rating} size={12} /></View> : null}
+      </View>
+    </Pressable>
   );
 }
 
@@ -245,49 +275,55 @@ function SessionSheet({ s0, onClose, onSave, onDelete }: { s0: ReadingSession; o
   );
 }
 
-/* ---------- A year of reading ---------- */
+/* ---------- Reading challenge și A year of reading ---------- */
 
-function Challenge({ d, today }: { d: ReadingData; today: LocalDate }) {
+function ChallengeCard({ d, year, today }: { d: ReadingData; year: number; today: LocalDate }) {
   const store = useStore();
-  const [year, setYear] = useState(Number(today.slice(0, 4)));
   const [edit, setEdit] = useState(false);
   const c = challengeProgress(d, year, today);
-  const books = stats(d, yearPeriod(year)).finished;
-  const planned = (c.record?.plannedBookIds ?? []).map((id) => d.books.find((b) => b.id === id)).filter((b): b is NonNullable<typeof b> => !!b);
   const isPast = year < Number(today.slice(0, 4));
   return (
-    <View style={{ marginTop: space.xxxl, paddingTop: space.xl, borderTopWidth: hairline, borderTopColor: colors.divider }}>
-      <View style={s.nav}>
-        <Pressable onPress={() => setYear((x) => x - 1)} accessibilityRole="button" accessibilityLabel="Anul anterior" style={kitStyles.iconBtn}><ChevronLeft size={20} color={colors.muted} strokeWidth={1.5} /></Pressable>
-        <View style={{ flex: 1, alignItems: 'center' }}>
-          <T style={{ fontFamily: fonts.serifItalic, ...lining, fontSize: 28, color: colors.ink }}>A year of reading.</T>
-          <T v="label">More pages, new perspectives. · {year}</T>
+    <View>
+      <T style={s.h}>Reading challenge</T>
+      <View style={{ backgroundColor: paper.sage, borderRadius: radius.lg, padding: space.lg + 2 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.lg }}>
+          <ThinRing fraction={c.fraction} size={112}>
+            <T style={{ fontFamily: fonts.serif, ...lining, fontSize: 34, lineHeight: 38, color: colors.ink }}>{c.books}</T>
+            {c.goal ? <T v="label" style={{ fontSize: 12 }}>din {c.goal}</T> : null}
+          </ThinRing>
+          <View style={{ flex: 1 }}>
+            <T v="meta" style={{ marginBottom: 4 }}>{year}</T>
+            <T style={{ fontFamily: fonts.serifItalic, ...lining, fontSize: 22, lineHeight: 26, color: colors.ink }}>{booksCount(c.books)} {c.books === 1 ? 'terminată' : 'terminate'}{c.goal ? ` din ${c.goal}` : ''}</T>
+            {c.goal ? (
+              <>
+                <T v="label" style={{ marginTop: 4 }}>{c.percent}% · {c.remaining ? `${c.remaining} ${c.remaining === 1 ? 'rămasă' : 'rămase'}` : c.books > c.goal ? `depășit cu ${c.books - c.goal} ✓` : 'obiectiv atins ✓'}</T>
+                {c.perMonth ? <T v="label">~{String(c.perMonth).replace('.', ',')} pe lună până la final de an</T> : null}
+              </>
+            ) : <T v="label" style={{ marginTop: 4 }}>{isPast ? 'Fără obiectiv în acest an.' : 'Niciun obiectiv setat — e în regulă și așa.'}</T>}
+          </View>
         </View>
-        <Pressable onPress={() => setYear((x) => x + 1)} accessibilityRole="button" accessibilityLabel="Anul următor" style={kitStyles.iconBtn}><ChevronRight size={20} color={colors.muted} strokeWidth={1.5} /></Pressable>
+        {c.pagesGoal ? (
+          <View style={{ marginTop: space.lg }}>
+            <ProgressBar value={c.pagesFraction} color={READ_ACCENT} height={4} label="Progres pagini" />
+            <T v="label" style={{ marginTop: 6 }}>{fmtInt(c.pages)} / {fmtInt(c.pagesGoal)} pagini</T>
+          </View>
+        ) : null}
+        <Pressable onPress={() => setEdit(true)} accessibilityRole="button" style={{ minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: space.sm, marginBottom: -space.sm }}>
+          <Pencil size={14} color={colors.ink} strokeWidth={1.5} /><T v="label" style={{ color: colors.ink, fontFamily: fonts.sansMedium }}>{c.goal ? 'Modifică obiectivul' : 'Setează un obiectiv'}</T>
+        </Pressable>
       </View>
+      {edit ? <ChallengeSheet d={d} year={year} onClose={() => setEdit(false)} onSave={(ch) => saveYear(store, d, year, ch)} /> : null}
+    </View>
+  );
+}
 
-      <View style={{ alignItems: 'center', marginVertical: space.lg }}>
-        <ThinRing fraction={c.fraction}>
-          <T style={{ fontFamily: fonts.serif, ...lining, fontSize: 40, color: colors.ink }}>{c.books}{c.goal ? <T style={{ fontFamily: fonts.serif, ...lining, fontSize: 24, color: colors.muted }}> / {c.goal}</T> : null}</T>
-          <T v="meta" style={{ fontSize: 10 }}>Books read</T>
-          {c.percent != null ? <T v="label" style={{ fontSize: 12, marginTop: 2 }}>{c.percent}% completed</T> : null}
-        </ThinRing>
-      </View>
-      {c.goal ? (
-        <View style={{ alignItems: 'center', gap: 2 }}>
-          <T v="label">{c.remaining ? `${c.remaining} ${c.remaining === 1 ? 'carte rămasă' : 'cărți rămase'}` : c.books > c.goal ? `Obiectiv depășit cu ${c.books - c.goal} ✓` : 'Obiectiv atins ✓'}</T>
-          {c.perMonth ? <T v="label">~{String(c.perMonth).replace('.', ',')} cărți pe lună până la final de an</T> : null}
-          {c.pagesGoal ? (
-            <View style={{ width: '100%', marginTop: space.md }}>
-              <T v="label" style={{ textAlign: 'center', marginBottom: 6 }}>{fmtInt(c.pages)} / {fmtInt(c.pagesGoal)} pagini</T>
-              <ProgressBar value={c.pagesFraction} color={READ_ACCENT} height={3} />
-            </View>
-          ) : null}
-        </View>
-      ) : <T v="label" style={{ textAlign: 'center' }}>{isPast ? 'Fără obiectiv în acest an.' : 'Niciun obiectiv setat — e în regulă și așa.'}</T>}
-      <View style={{ alignItems: 'center', marginTop: space.md }}>
-        <Pressable onPress={() => setEdit(true)} accessibilityRole="button" style={{ minHeight: 40, justifyContent: 'center' }}><T v="label" style={{ color: colors.ink, fontFamily: fonts.sansMedium }}>{c.goal ? 'Modifică obiectivul' : 'Setează un obiectiv'}</T></Pressable>
-      </View>
+function YearOfReading({ d, year }: { d: ReadingData; year: number }) {
+  const books = stats(d, yearPeriod(year)).finished;
+  const planned = (yearRecord(d, year)?.plannedBookIds ?? []).map((id) => d.books.find((b) => b.id === id)).filter((b): b is NonNullable<typeof b> => !!b);
+  return (
+    <View style={{ marginTop: space.xxxl, paddingTop: space.xl, borderTopWidth: hairline, borderTopColor: colors.divider }}>
+      <T style={{ fontFamily: fonts.serifItalic, ...lining, fontSize: 28, lineHeight: 34, color: colors.ink }}>A year of reading.</T>
+      <T v="label">More pages, new perspectives. · {year}</T>
 
       {planned.length ? (
         <>
@@ -317,7 +353,6 @@ function Challenge({ d, today }: { d: ReadingData; today: LocalDate }) {
           <Button label={`A year between pages · ${year}`} variant="ghost" onPress={() => router.push({ pathname: '/reading/year/[year]', params: { year: String(year) } })} />
         </View>
       ) : null}
-      {edit ? <ChallengeSheet d={d} year={year} onClose={() => setEdit(false)} onSave={(ch) => saveYear(store, d, year, ch)} /> : null}
     </View>
   );
 }
@@ -396,8 +431,9 @@ function Settings({ d }: { d: ReadingData }) {
 
 const s = StyleSheet.create({
   nav: { flexDirection: 'row', alignItems: 'center', marginVertical: space.md },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', marginTop: space.sm, borderTopWidth: hairline, borderTopColor: colors.divider },
-  cell: { width: '50%', paddingVertical: space.md, paddingRight: space.md, borderBottomWidth: hairline, borderBottomColor: colors.divider },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
+  tile: { flexGrow: 1, flexBasis: '45%', minHeight: 96, borderRadius: radius.md, padding: space.md + 2, justifyContent: 'space-between', gap: space.sm },
+  editorial: { backgroundColor: paper.cream, borderWidth: hairline, borderColor: paper.edge, borderRadius: radius.lg, paddingHorizontal: space.lg, marginTop: space.lg },
   h: { fontFamily: fonts.serifItalic, ...lining, fontSize: 21, color: colors.ink, marginTop: space.xxl, marginBottom: space.md },
   calCell: { flex: 1, alignItems: 'center', paddingVertical: 3, minHeight: 42 },
   calDot: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
