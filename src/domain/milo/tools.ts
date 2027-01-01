@@ -1328,7 +1328,7 @@ function plansContext(store: Store, profile: UserProfile, now: Date, only?: Modu
   }
   if (want('wellness') && store.all('permissions')[0]?.aiAccess.wellness !== false) {
     const day = toLocalDate(now, tz);
-    for (const line of [movementSummaryLine(movementData((k) => store.all(k)), day), doseSummaryLine(doseData((k) => store.all(k)), day)]) if (line) out.push(line);
+    for (const line of [store.all('permissions')[0]?.aiAccess.movement === false ? '' : movementSummaryLine(movementData((k) => store.all(k)), day), doseSummaryLine(doseData((k) => store.all(k)), day)]) if (line) out.push(line);
   }
   if (want('reading') && store.all('permissions')[0]?.aiAccess.reading !== false) {
     const line = readingSummaryLine(readingData((k) => store.all(k)), toLocalDate(now, tz));

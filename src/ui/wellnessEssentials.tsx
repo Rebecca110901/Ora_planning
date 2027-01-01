@@ -9,17 +9,17 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { useProfile, useStore } from '@/data/StoreProvider';
 import { useTasksInRange } from '@/data/useTasks';
 import { doseText, dosesOn, scheduledOn, toggleTaken, type DoseData } from '@/domain/dose';
-import { isPlanDone, plannedOn, type MovementData } from '@/domain/movement';
+import type { MovementData } from '@/domain/movement';
 import { tasksForDay } from '@/domain/today';
 import { toLocalDate } from '@/domain/time';
 import { accentOf, isTreatment } from '@/domain/treatment';
 import type { LocalDate, Task } from '@/domain/types';
-import { fmtHours, phaseFor } from '@/domain/wellnessDaily';
+import { fmtHours } from '@/domain/wellnessDaily';
 import { T } from './components';
 import { ProgressBar } from './kit';
 import { colors, fonts, hairline, lining, space } from './theme';
 import { HydrationSheet, HydrationWidget, SleepSheet, useWellnessDay } from './wellnessToday';
-import { SAGE } from './wellnessUi';
+import { movementLine, SAGE } from './wellnessUi';
 
 const AVOID = /cafea|coffee|espresso|cappuccino|latte|ceai|lapte|lactate|iaurt|brânz|branz|magneziu/i;
 
@@ -41,7 +41,7 @@ export function ironSpacingWarnings(d: DoseData, tasks: Task[], date: LocalDate,
   return out;
 }
 
-export function EssentialsTab({ dd, md, onOpen }: { dd: DoseData; md: MovementData; onOpen: (tab: 'dose' | 'move') => void }) {
+export function EssentialsTab({ dd, md, onOpen }: { dd: DoseData; md: MovementData; onOpen: (tab: 'dose') => void }) {
   const store = useStore();
   const profile = useProfile();
   const today = toLocalDate(new Date(), profile.timezone);
@@ -51,8 +51,6 @@ export function EssentialsTab({ dd, md, onOpen }: { dd: DoseData; md: MovementDa
   const doses = dosesOn(dd, today);
   const rest = dd.supplements.filter((x) => x.status === 'active' && !x.needsConfirmation && isTreatment(x) && x.frequency.kind !== 'daily' && today >= x.startDate && today <= x.endDate! && !doses.some((i) => i.supplement.id === x.id));
   const warnings = ironSpacingWarnings(dd, tasks, today, profile.timezone);
-  const planned = plannedOn(md, today).filter((p) => !isPlanDone(md, p));
-  const phase = phaseFor(md.settings, today);
   return (
     <View>
       <T style={s.h}>Today’s Essentials</T>
@@ -76,8 +74,8 @@ export function EssentialsTab({ dd, md, onOpen }: { dd: DoseData; md: MovementDa
       <Pressable onPress={() => setSheet('water')} accessibilityRole="button" style={s.metaRow}><T v="meta" style={{ flex: 1 }}>Hydration</T><ChevronRight size={15} color={colors.faint} strokeWidth={1.4} /></Pressable>
       <HydrationWidget date={today} compact />
 
-      <Pressable onPress={() => onOpen('move')} accessibilityRole="button" style={s.metaRow}><T v="meta" style={{ flex: 1 }}>Movement{phase ? ` · ${phase.label}` : ''}</T><ChevronRight size={15} color={colors.faint} strokeWidth={1.4} /></Pressable>
-      <View style={{ flexDirection: 'row' }}><T v="body" style={{ flex: 1 }} numberOfLines={1}>{planned.length ? planned.map((p) => `${p.routine.name}${p.time ? ` · ${p.time}` : ''}`).join(', ') : w.move.daily >= w.moveGoal ? 'Mișcarea de azi e făcută.' : 'O plimbare scurtă contează.'}</T><T v="label" style={lining}>{w.move.daily}/{w.moveGoal} min</T></View>
+      <Pressable onPress={() => router.push('/movement')} accessibilityRole="button" style={s.metaRow}><T v="meta" style={{ flex: 1 }}>Movement</T><ChevronRight size={15} color={colors.faint} strokeWidth={1.4} /></Pressable>
+      <View style={{ flexDirection: 'row' }}><T v="body" style={{ flex: 1 }} numberOfLines={1}>{movementLine(md, today)}</T><T v="label" style={lining}>{w.move.daily}/{w.moveGoal} min</T></View>
       <View style={{ marginTop: 6 }}><ProgressBar value={w.move.daily / w.moveGoal} color={SAGE} height={3} label="Mișcare zilnică" /></View>
 
       <Pressable onPress={() => setSheet('sleep')} accessibilityRole="button" style={s.metaRow}><T v="meta" style={{ flex: 1 }}>Sleep & Recovery</T><ChevronRight size={15} color={colors.faint} strokeWidth={1.4} /></Pressable>

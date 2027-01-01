@@ -10,7 +10,7 @@ export function recorderSupported() {
 export async function startRecording(): Promise<{ stop: () => Promise<PickedFile | null>; cancel: () => void }> {
   throw new Error('Înregistrarea vocală vine cu aplicația nativă.');
 }
-export function downloadText(_name: string, _text: string) {
+export function downloadText(_name: string, _text: string, _mime?: string) {
   return false;
 }
 export async function pickReceiptImage(_fromGallery = false): Promise<PickedFile | null> {

@@ -3,7 +3,7 @@
  * - după fiecare modificare (cu întârziere) și când aplicația trece în fundal;
  * - la o instalare nouă (date locale goale) restaurează automat cel mai recent backup;
  * - nu suprascrie niciodată un backup cu date goale;
- * - datele despre ciclu NU pleacă de pe telefon.
+ * - datele despre ciclu și fotografiile/măsurătorile corporale NU pleacă de pe telefon.
  */
 import { SENSITIVE_COLLECTIONS, type BaseEntity, type CollectionName } from '@/domain/types';
 import { getAccessCode } from './secret';
@@ -16,7 +16,7 @@ const LAST_KEY = 'ora.backup.last';
 /** Colecții care înseamnă „date introduse de tine” (pentru a recunoaște o instalare goală). */
 const USER_COLLECTIONS: CollectionName[] = [
   'tasks', 'recurrences', 'projects', 'goals', 'accounts', 'transactions', 'obligations', 'savingGoals', 'recipes', 'mealPlans',
-  'shoppingItems', 'habits', 'habitLogs', 'routines', 'notes', 'inbox', 'memory', 'conversations',
+  'shoppingItems', 'habits', 'habitLogs', 'routines', 'notes', 'inbox', 'memory', 'conversations', 'workouts', 'plannedSessions',
 ];
 
 export function userRecordCount(store: Store) {

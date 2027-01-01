@@ -1,0 +1,1157 @@
+{
+  "schemaVersion": 1,
+  "kind": "ora.movement.exercise-library",
+  "locale": "ro-RO",
+  "collection": "Ora Movement",
+  "assetBasePath": "assets/movement/",
+  "locationPresets": [
+    {
+      "id": "area-gym-coresi",
+      "name": "Area Gym Coresi"
+    },
+    {
+      "id": "area-gym-unirea",
+      "name": "Area Gym Unirea"
+    }
+  ],
+  "settingsScope": "exerciseId + locationId + machineProfileId",
+  "importantNote": "Instrucțiunile sunt generale, nu reglaje validate pentru un model anume. Nu forța reglajele; cere personalului o demonstrație și respectă instrucțiunile aparatului. Oprește la durere ascuțită, amețeală sau disconfort neobișnuit.",
+  "exercises": [
+    {
+      "id": "leg-press",
+      "name": "Leg Press",
+      "nameRo": "Presa pentru picioare",
+      "category": "lower",
+      "equipment": "aparat cu platformă pentru picioare",
+      "initialConfidence": "familiar",
+      "muscles": [
+        "cvadricepși",
+        "fesieri"
+      ],
+      "setup": [
+        "Identifică varianta aparatului și mecanismul de deblocare; cere o demonstrație dacă nu îl cunoști.",
+        "Reglează scaunul/spătarul cu aparatul în repaus; spatele și bazinul trebuie să rămână susținute.",
+        "Așază tălpile complet pe platformă, aproximativ la lățimea umerilor."
+      ],
+      "execution": [
+        "Împinge platforma sau scaunul ghidat controlat, fără să blochezi genunchii.",
+        "Revino până la o adâncime confortabilă, fără să ridici bazinul."
+      ],
+      "commonMistakes": [
+        "Genunchii cad spre interior.",
+        "Bazinul se desprinde de spătar."
+      ],
+      "alternativeIds": [
+        "goblet-squat"
+      ],
+      "alternativeNote": "Alternativele au un accent muscular similar sau reprezintă o variantă de mișcare; nu sunt echivalente perfecte. Alege una potrivită scopului și nivelului.",
+      "loadMode": "machine_displayed_kg",
+      "restSeconds": {
+        "min": 90,
+        "max": 120
+      },
+      "settingsFields": [
+        "seat",
+        "backrest",
+        "footPlatform",
+        "safetyStop"
+      ],
+      "illustration": {
+        "asset": "illustrations/leg-press.svg",
+        "mode": "two_pose",
+        "width": 1024,
+        "height": 510,
+        "frames": [
+          {
+            "label": "Poziția inițială",
+            "x": 0,
+            "y": 0,
+            "width": 512,
+            "height": 510
+          },
+          {
+            "label": "Poziția finală",
+            "x": 512,
+            "y": 0,
+            "width": 512,
+            "height": 510
+          }
+        ],
+        "verificationStatus": "illustrative_draft",
+        "note": "Ilustrație orientativă. Verifică aparatul real și execuția cu instrucțiunile producătorului."
+      },
+      "equipmentVerification": "unverified_area_gym_model",
+      "sourceLinks": []
+    },
+    {
+      "id": "hip-abductor",
+      "name": "Hip Abductor",
+      "nameRo": "Abducții la aparat",
+      "category": "lower",
+      "equipment": "aparat cu perne la exteriorul genunchilor/coapselor",
+      "initialConfidence": "familiar",
+      "muscles": [
+        "fesier mediu",
+        "fesier mic"
+      ],
+      "setup": [
+        "Identifică pernele externe și ajustarea poziției inițiale când greutățile sunt în repaus.",
+        "Așază-te stabil, cu picioarele sprijinite și bazinul nemișcat."
+      ],
+      "execution": [
+        "Depărtează coapsele fără balans.",
+        "Revino controlat, fără să lași greutățile să cadă."
+      ],
+      "commonMistakes": [
+        "Balansul trunchiului.",
+        "Deschidere forțată dincolo de confort."
+      ],
+      "alternativeIds": [
+        "cable-kickback"
+      ],
+      "alternativeNote": "Alternativele au un accent muscular similar sau reprezintă o variantă de mișcare; nu sunt echivalente perfecte. Alege una potrivită scopului și nivelului.",
+      "loadMode": "machine_displayed_kg",
+      "restSeconds": {
+        "min": 60,
+        "max": 90
+      },
+      "settingsFields": [
+        "seat",
+        "startAngle",
+        "pad"
+      ],
+      "illustration": {
+        "asset": "illustrations/hip-abductor.svg",
+        "mode": "two_pose",
+        "width": 1024,
+        "height": 510,
+        "frames": [
+          {
+            "label": "Poziția inițială",
+            "x": 0,
+            "y": 0,
+            "width": 512,
+            "height": 510
+          },
+          {
+            "label": "Poziția finală",
+            "x": 512,
+            "y": 0,
+            "width": 512,
+            "height": 510
+          }
+        ],
+        "verificationStatus": "illustrative_draft",
+        "note": "Ilustrație orientativă. Verifică aparatul real și execuția cu instrucțiunile producătorului."
+      },
+      "equipmentVerification": "unverified_area_gym_model",
+      "sourceLinks": []
+    },
+    {
+      "id": "hip-adductor",
+      "name": "Hip Adductor",
+      "nameRo": "Adducții la aparat",
+      "category": "lower",
+      "equipment": "aparat cu perne la interiorul coapselor",
+      "initialConfidence": "familiar",
+      "muscles": [
+        "adductori"
+      ],
+      "setup": [
+        "Ajustează deschiderea de pornire la un unghi confortabil cu aparatul în repaus.",
+        "Sprijină spatele și tălpile conform instrucțiunilor aparatului."
+      ],
+      "execution": [
+        "Apropie coapsele lent.",
+        "Revino controlat fără să forțezi întinderea."
+      ],
+      "commonMistakes": [
+        "Deschidere prea mare.",
+        "Mișcare bruscă sau balans."
+      ],
+      "alternativeIds": [
+        "goblet-squat"
+      ],
+      "alternativeNote": "Alternativele au un accent muscular similar sau reprezintă o variantă de mișcare; nu sunt echivalente perfecte. Alege una potrivită scopului și nivelului.",
+      "loadMode": "machine_displayed_kg",
+      "restSeconds": {
+        "min": 60,
+        "max": 90
+      },
+      "settingsFields": [
+        "seat",
+        "startAngle",
+        "pad"
+      ],
+      "illustration": {
+        "asset": "illustrations/hip-adductor.svg",
+        "mode": "two_pose",
+        "width": 1024,
+        "height": 516,
+        "frames": [
+          {
+            "label": "Poziția inițială",
+            "x": 0,
+            "y": 0,
+            "width": 512,
+            "height": 516
+          },
+          {
+            "label": "Poziția finală",
+            "x": 512,
+            "y": 0,
+            "width": 512,
+            "height": 516
+          }
+        ],
+        "verificationStatus": "illustrative_draft",
+        "note": "Ilustrație orientativă. Verifică aparatul real și execuția cu instrucțiunile producătorului."
+      },
+      "equipmentVerification": "unverified_area_gym_model",
+      "sourceLinks": []
+    },
+    {
+      "id": "romanian-deadlift",
+      "name": "Romanian Deadlift",
+      "nameRo": "Îndreptări românești cu gantere",
+      "category": "lower",
+      "equipment": "două gantere",
+      "initialConfidence": "familiar",
+      "muscles": [
+        "fesieri",
+        "ischiogambieri"
+      ],
+      "setup": [
+        "Alege două gantere ușoare egale; tălpile la lățimea șoldurilor.",
+        "Stai cu genunchii ușor flexați și ganterele în fața coapselor."
+      ],
+      "execution": [
+        "Împinge șoldurile înapoi cu trunchiul stabil și ganterele aproape de picioare.",
+        "Oprește coborârea la limita mobilității, apoi revino prin extensia șoldurilor."
+      ],
+      "commonMistakes": [
+        "Rotunjirea spatelui.",
+        "Transformarea mișcării în genuflexiune sau hiperextensia lombară la final."
+      ],
+      "alternativeIds": [
+        "hip-thrust",
+        "seated-leg-curl"
+      ],
+      "alternativeNote": "Alternativele au un accent muscular similar sau reprezintă o variantă de mișcare; nu sunt echivalente perfecte. Alege una potrivită scopului și nivelului.",
+      "loadMode": "dumbbell_each_kg",
+      "restSeconds": {
+        "min": 90,
+        "max": 120
+      },
+      "settingsFields": [],
+      "illustration": {
+        "asset": "illustrations/romanian-deadlift.svg",
+        "mode": "two_pose",
+        "width": 1024,
+        "height": 514,
+        "frames": [
+          {
+            "label": "Poziția inițială",
+            "x": 0,
+            "y": 0,
+            "width": 512,
+            "height": 514
+          },
+          {
+            "label": "Poziția finală",
+            "x": 512,
+            "y": 0,
+            "width": 512,
+            "height": 514
+          }
+        ],
+        "verificationStatus": "illustrative_draft",
+        "note": "Ilustrație orientativă. Verifică aparatul real și execuția cu instrucțiunile producătorului."
+      },
+      "equipmentVerification": "unverified_area_gym_model",
+      "sourceLinks": []
+    },
+    {
+      "id": "goblet-squat",
+      "name": "Goblet Squat",
+      "nameRo": "Genuflexiuni cu ganteră",
+      "category": "lower",
+      "equipment": "o ganteră sau fără greutate",
+      "initialConfidence": "familiar",
+      "muscles": [
+        "cvadricepși",
+        "fesieri",
+        "adductori"
+      ],
+      "setup": [
+        "Ține o ganteră ușoară vertical la piept sau începe fără greutate.",
+        "Așază tălpile într-o poziție naturală stabilă."
+      ],
+      "execution": [
+        "Flexează șoldurile și genunchii până la adâncimea confortabilă.",
+        "Ridică-te controlat, cu genunchii orientați aproximativ în direcția degetelor."
+      ],
+      "commonMistakes": [
+        "Călcâiele se ridică.",
+        "Forțarea adâncimii sau prăbușirea genunchilor spre interior."
+      ],
+      "alternativeIds": [
+        "leg-press"
+      ],
+      "alternativeNote": "Alternativele au un accent muscular similar sau reprezintă o variantă de mișcare; nu sunt echivalente perfecte. Alege una potrivită scopului și nivelului.",
+      "loadMode": "single_dumbbell_kg",
+      "restSeconds": {
+        "min": 90,
+        "max": 120
+      },
+      "settingsFields": [],
+      "illustration": {
+        "asset": "illustrations/goblet-squat.svg",
+        "mode": "two_pose",
+        "width": 1024,
+        "height": 505,
+        "frames": [
+          {
+            "label": "Poziția inițială",
+            "x": 0,
+            "y": 0,
+            "width": 512,
+            "height": 505
+          },
+          {
+            "label": "Poziția finală",
+            "x": 512,
+            "y": 0,
+            "width": 512,
+            "height": 505
+          }
+        ],
+        "verificationStatus": "illustrative_draft",
+        "note": "Ilustrație orientativă. Verifică aparatul real și execuția cu instrucțiunile producătorului."
+      },
+      "equipmentVerification": "unverified_area_gym_model",
+      "sourceLinks": []
+    },
+    {
+      "id": "seated-leg-curl",
+      "name": "Seated Leg Curl",
+      "nameRo": "Flexii pentru coapse la aparat",
+      "category": "lower",
+      "equipment": "aparat de flexie a genunchilor din șezut",
+      "initialConfidence": "new",
+      "muscles": [
+        "ischiogambieri"
+      ],
+      "setup": [
+        "Cere ajutor la prima utilizare; mecanismele diferă între modele.",
+        "În general, aliniază genunchiul cu axul aparatului și fixează spătarul/suportul coapselor.",
+        "Poziționează rola conform diagramei aparatului, în spatele porțiunii inferioare a gambelor, dacă modelul folosește o astfel de rolă."
+      ],
+      "execution": [
+        "Flexează genunchii lent împotriva rezistenței, menținând coapsele și bazinul stabile.",
+        "Revino fără să forțezi extensia genunchilor."
+      ],
+      "commonMistakes": [
+        "Alegerea unui reglaj necunoscut sub sarcină.",
+        "Ridicarea bazinului sau mișcare bruscă."
+      ],
+      "alternativeIds": [
+        "romanian-deadlift"
+      ],
+      "alternativeNote": "Alternativele au un accent muscular similar sau reprezintă o variantă de mișcare; nu sunt echivalente perfecte. Alege una potrivită scopului și nivelului.",
+      "loadMode": "machine_displayed_kg",
+      "restSeconds": {
+        "min": 60,
+        "max": 90
+      },
+      "settingsFields": [
+        "seat",
+        "backrest",
+        "thighPad",
+        "ankleRoller",
+        "rangeOfMotion"
+      ],
+      "illustration": {
+        "asset": "illustrations/seated-leg-curl.svg",
+        "mode": "two_pose",
+        "width": 1254,
+        "height": 599,
+        "frames": [
+          {
+            "label": "Poziția inițială",
+            "x": 0,
+            "y": 0,
+            "width": 627,
+            "height": 599
+          },
+          {
+            "label": "Poziția finală",
+            "x": 627,
+            "y": 0,
+            "width": 627,
+            "height": 599
+          }
+        ],
+        "verificationStatus": "illustrative_draft",
+        "note": "Reglajul și poziția rolei necesită verificare pe modelul real."
+      },
+      "equipmentVerification": "unverified_area_gym_model",
+      "sourceLinks": [
+        "https://www.hoistfitness.com/pages/rs-1402-leg-curl"
+      ]
+    },
+    {
+      "id": "hip-thrust",
+      "name": "Hip Thrust",
+      "nameRo": "Ridicarea bazinului la aparat",
+      "category": "lower",
+      "equipment": "aparat dedicat pentru ridicarea bazinului",
+      "initialConfidence": "new",
+      "muscles": [
+        "fesieri"
+      ],
+      "setup": [
+        "Identifică modelul, siguranța și centura/perna bazinului; cere o demonstrație.",
+        "Ajustează poziția spatelui și tălpilor pentru sprijin stabil; perna trebuie să fie amplasată potrivit instrucțiunilor producătorului."
+      ],
+      "execution": [
+        "Împinge prin tălpi și extinde șoldurile până la o poziție confortabilă.",
+        "Coboară controlat, fără să arcuiești zona lombară."
+      ],
+      "commonMistakes": [
+        "Hiperextensie lombară.",
+        "Deblocarea aparatului înainte de a avea sprijin stabil."
+      ],
+      "alternativeIds": [
+        "romanian-deadlift",
+        "leg-press"
+      ],
+      "alternativeNote": "Alternativele au un accent muscular similar sau reprezintă o variantă de mișcare; nu sunt echivalente perfecte. Alege una potrivită scopului și nivelului.",
+      "loadMode": "machine_displayed_kg",
+      "restSeconds": {
+        "min": 90,
+        "max": 120
+      },
+      "settingsFields": [
+        "backSupport",
+        "hipPad",
+        "footPlatform",
+        "safetyStop"
+      ],
+      "illustration": {
+        "asset": "illustrations/hip-thrust.svg",
+        "mode": "two_pose",
+        "width": 1024,
+        "height": 510,
+        "frames": [
+          {
+            "label": "Poziția inițială",
+            "x": 0,
+            "y": 0,
+            "width": 512,
+            "height": 510
+          },
+          {
+            "label": "Poziția finală",
+            "x": 512,
+            "y": 0,
+            "width": 512,
+            "height": 510
+          }
+        ],
+        "verificationStatus": "illustrative_draft",
+        "note": "Ilustrație orientativă. Verifică aparatul real și execuția cu instrucțiunile producătorului."
+      },
+      "equipmentVerification": "unverified_area_gym_model",
+      "sourceLinks": []
+    },
+    {
+      "id": "leg-extension",
+      "name": "Leg Extension",
+      "nameRo": "Extensii pentru coapse la aparat",
+      "category": "lower",
+      "equipment": "aparat de extensie a genunchilor",
+      "initialConfidence": "new",
+      "muscles": [
+        "cvadricepși"
+      ],
+      "setup": [
+        "Reglează spătarul pentru alinierea genunchilor cu axul de rotație.",
+        "Ajustează rola pe partea anterioară a gambelor, deasupra gleznelor, conform modelului.",
+        "Alege o amplitudine confortabilă și verifică blocarea reglajelor."
+      ],
+      "execution": [
+        "Extinde genunchii lent, fără smucire sau blocare forțată.",
+        "Coboară controlat."
+      ],
+      "commonMistakes": [
+        "Balansul trunchiului.",
+        "Rola apasă incorect sau amplitudinea provoacă disconfort."
+      ],
+      "alternativeIds": [
+        "leg-press",
+        "goblet-squat"
+      ],
+      "alternativeNote": "Alternativele au un accent muscular similar sau reprezintă o variantă de mișcare; nu sunt echivalente perfecte. Alege una potrivită scopului și nivelului.",
+      "loadMode": "machine_displayed_kg",
+      "restSeconds": {
+        "min": 60,
+        "max": 90
+      },
+      "settingsFields": [
+        "seat",
+        "backrest",
+        "ankleRoller",
+        "rangeOfMotion"
+      ],
+      "illustration": {
+        "asset": "illustrations/leg-extension.svg",
+        "mode": "two_pose",
+        "width": 1024,
+        "height": 500,
+        "frames": [
+          {
+            "label": "Poziția inițială",
+            "x": 0,
+            "y": 0,
+            "width": 512,
+            "height": 500
+          },
+          {
+            "label": "Poziția finală",
+            "x": 512,
+            "y": 0,
+            "width": 512,
+            "height": 500
+          }
+        ],
+        "verificationStatus": "illustrative_draft",
+        "note": "Ilustrație orientativă. Verifică aparatul real și execuția cu instrucțiunile producătorului."
+      },
+      "equipmentVerification": "unverified_area_gym_model",
+      "sourceLinks": [
+        "https://www.hoistfitness.com/pages/hd-3400-leg-extension-leg-curl"
+      ]
+    },
+    {
+      "id": "cable-kickback",
+      "name": "Cable Kickback",
+      "nameRo": "Extensii de șold la cablu",
+      "category": "lower",
+      "equipment": "cablu jos și manșetă de gleznă",
+      "initialConfidence": "new",
+      "muscles": [
+        "fesieri"
+      ],
+      "setup": [
+        "Cere confirmarea montării manșetei și a poziției scripetelui jos.",
+        "Alege o treaptă mică; ține-te de un suport stabil."
+      ],
+      "execution": [
+        "Extinde șoldul, ducând piciorul ușor în spate fără rotația bazinului.",
+        "Revino controlat și repetă pentru celălalt picior."
+      ],
+      "commonMistakes": [
+        "Arcuirea lombară sau balansul.",
+        "Ridicarea piciorului excesiv de sus."
+      ],
+      "alternativeIds": [
+        "hip-thrust",
+        "hip-abductor"
+      ],
+      "alternativeNote": "Alternativele au un accent muscular similar sau reprezintă o variantă de mișcare; nu sunt echivalente perfecte. Alege una potrivită scopului și nivelului.",
+      "loadMode": "cable_stack_kg",
+      "restSeconds": {
+        "min": 60,
+        "max": 90
+      },
+      "settingsFields": [
+        "pulleyHeight",
+        "ankleCuff"
+      ],
+      "illustration": {
+        "asset": "illustrations/cable-kickback.svg",
+        "mode": "two_pose",
+        "width": 1024,
+        "height": 526,
+        "frames": [
+          {
+            "label": "Poziția inițială",
+            "x": 0,
+            "y": 0,
+            "width": 512,
+            "height": 526
+          },
+          {
+            "label": "Poziția finală",
+            "x": 512,
+            "y": 0,
+            "width": 512,
+            "height": 526
+          }
+        ],
+        "verificationStatus": "illustrative_draft",
+        "note": "Ilustrație orientativă. Verifică aparatul real și execuția cu instrucțiunile producătorului."
+      },
+      "equipmentVerification": "unverified_area_gym_model",
+      "sourceLinks": []
+    },
+    {
+      "id": "seated-row",
+      "name": "Seated Row",
+      "nameRo": "Ramat la aparat",
+      "category": "upper",
+      "equipment": "aparat de ramat cu sau fără suport toracic",
+      "initialConfidence": "new",
+      "muscles": [
+        "spate mijlociu",
+        "dorsali",
+        "biceps"
+      ],
+      "setup": [
+        "Reglează scaunul și, dacă există, suportul pentru piept pentru acces confortabil la mânere.",
+        "Alege o priză confortabilă și asigură sprijinul picioarelor."
+      ],
+      "execution": [
+        "Trage mânerele spre trunchi cu coatele apropiindu-se de corp.",
+        "Revino lent, menținând trunchiul stabil."
+      ],
+      "commonMistakes": [
+        "Balansul sau arcuirea trunchiului.",
+        "Ridicarea umerilor către urechi."
+      ],
+      "alternativeIds": [
+        "lat-pulldown"
+      ],
+      "alternativeNote": "Alternativele au un accent muscular similar sau reprezintă o variantă de mișcare; nu sunt echivalente perfecte. Alege una potrivită scopului și nivelului.",
+      "loadMode": "machine_displayed_kg",
+      "restSeconds": {
+        "min": 60,
+        "max": 90
+      },
+      "settingsFields": [
+        "seat",
+        "chestPad",
+        "handle"
+      ],
+      "illustration": {
+        "asset": "illustrations/seated-row.svg",
+        "mode": "two_pose",
+        "width": 1024,
+        "height": 505,
+        "frames": [
+          {
+            "label": "Poziția inițială",
+            "x": 0,
+            "y": 0,
+            "width": 512,
+            "height": 505
+          },
+          {
+            "label": "Poziția finală",
+            "x": 512,
+            "y": 0,
+            "width": 512,
+            "height": 505
+          }
+        ],
+        "verificationStatus": "illustrative_draft",
+        "note": "Ilustrație orientativă. Verifică aparatul real și execuția cu instrucțiunile producătorului."
+      },
+      "equipmentVerification": "unverified_area_gym_model",
+      "sourceLinks": []
+    },
+    {
+      "id": "chest-press",
+      "name": "Chest Press",
+      "nameRo": "Împins la aparat pentru piept",
+      "category": "upper",
+      "equipment": "aparat de împins pentru piept",
+      "initialConfidence": "familiar",
+      "muscles": [
+        "piept",
+        "triceps",
+        "umeri anteriori"
+      ],
+      "setup": [
+        "Ajustează scaunul astfel încât mânerele să fie aproximativ la nivelul pieptului.",
+        "Sprijină spatele și tălpile, cu priză confortabilă."
+      ],
+      "execution": [
+        "Împinge mânerele înainte controlat.",
+        "Revino într-o amplitudine confortabilă fără să forțezi umerii în spate."
+      ],
+      "commonMistakes": [
+        "Blocarea forțată a coatelor.",
+        "Umeri ridicați sau arcuirea exagerată a spatelui."
+      ],
+      "alternativeIds": [],
+      "alternativeNote": "Alternativele au un accent muscular similar sau reprezintă o variantă de mișcare; nu sunt echivalente perfecte. Alege una potrivită scopului și nivelului.",
+      "loadMode": "machine_displayed_kg",
+      "restSeconds": {
+        "min": 60,
+        "max": 90
+      },
+      "settingsFields": [
+        "seat",
+        "backrest",
+        "handle"
+      ],
+      "illustration": {
+        "asset": "illustrations/chest-press.svg",
+        "mode": "two_pose",
+        "width": 1024,
+        "height": 485,
+        "frames": [
+          {
+            "label": "Poziția inițială",
+            "x": 0,
+            "y": 0,
+            "width": 512,
+            "height": 485
+          },
+          {
+            "label": "Poziția finală",
+            "x": 512,
+            "y": 0,
+            "width": 512,
+            "height": 485
+          }
+        ],
+        "verificationStatus": "illustrative_draft",
+        "note": "Ilustrație orientativă. Verifică aparatul real și execuția cu instrucțiunile producătorului."
+      },
+      "equipmentVerification": "unverified_area_gym_model",
+      "sourceLinks": []
+    },
+    {
+      "id": "lat-pulldown",
+      "name": "Lat Pulldown",
+      "nameRo": "Tracțiuni la helcometru",
+      "category": "upper",
+      "equipment": "helcometru cu cablu superior și bară",
+      "initialConfidence": "new",
+      "muscles": [
+        "dorsali",
+        "biceps",
+        "spate superior"
+      ],
+      "setup": [
+        "Reglează suportul pentru coapse pentru stabilitate.",
+        "Alege o priză confortabilă și așază-te după ce ai prins bara în siguranță."
+      ],
+      "execution": [
+        "Trage bara în față spre partea superioară a pieptului, cu coatele orientate în jos.",
+        "Revino lent, fără să tragi bara în spatele capului."
+      ],
+      "commonMistakes": [
+        "Tragerea în spatele cefei.",
+        "Balansul sau tragerea prin smucire."
+      ],
+      "alternativeIds": [
+        "seated-row"
+      ],
+      "alternativeNote": "Alternativele au un accent muscular similar sau reprezintă o variantă de mișcare; nu sunt echivalente perfecte. Alege una potrivită scopului și nivelului.",
+      "loadMode": "cable_stack_kg",
+      "restSeconds": {
+        "min": 60,
+        "max": 90
+      },
+      "settingsFields": [
+        "seat",
+        "thighPad",
+        "handle"
+      ],
+      "illustration": {
+        "asset": "illustrations/lat-pulldown.svg",
+        "mode": "two_pose",
+        "width": 1254,
+        "height": 640,
+        "frames": [
+          {
+            "label": "Poziția inițială",
+            "x": 0,
+            "y": 0,
+            "width": 627,
+            "height": 640
+          },
+          {
+            "label": "Poziția finală",
+            "x": 627,
+            "y": 0,
+            "width": 627,
+            "height": 640
+          }
+        ],
+        "verificationStatus": "illustrative_draft",
+        "note": "Varianta frontală, bara în față; înlocuiește schița inițială."
+      },
+      "equipmentVerification": "unverified_area_gym_model",
+      "sourceLinks": []
+    },
+    {
+      "id": "lateral-raises",
+      "name": "Lateral Raises",
+      "nameRo": "Ridicări laterale cu gantere",
+      "category": "upper",
+      "equipment": "două gantere ușoare",
+      "initialConfidence": "new_non_machine",
+      "muscles": [
+        "deltoid lateral"
+      ],
+      "setup": [
+        "Stai drept, cu câte o ganteră ușoară în fiecare mână.",
+        "Coatele sunt ușor flexate."
+      ],
+      "execution": [
+        "Ridică brațele lateral până la o înălțime confortabilă, aproximativ la nivelul umerilor.",
+        "Coboară lent."
+      ],
+      "commonMistakes": [
+        "Balansul trunchiului.",
+        "Ridicarea umerilor către urechi."
+      ],
+      "alternativeIds": [],
+      "alternativeNote": "Alternativele au un accent muscular similar sau reprezintă o variantă de mișcare; nu sunt echivalente perfecte. Alege una potrivită scopului și nivelului.",
+      "loadMode": "dumbbell_each_kg",
+      "restSeconds": {
+        "min": 60,
+        "max": 90
+      },
+      "settingsFields": [],
+      "illustration": {
+        "asset": "illustrations/lateral-raises.svg",
+        "mode": "two_pose",
+        "width": 1024,
+        "height": 585,
+        "frames": [
+          {
+            "label": "Poziția inițială",
+            "x": 0,
+            "y": 0,
+            "width": 512,
+            "height": 585
+          },
+          {
+            "label": "Poziția finală",
+            "x": 512,
+            "y": 0,
+            "width": 512,
+            "height": 585
+          }
+        ],
+        "verificationStatus": "illustrative_draft",
+        "note": "Ilustrație orientativă. Verifică aparatul real și execuția cu instrucțiunile producătorului."
+      },
+      "equipmentVerification": "unverified_area_gym_model",
+      "sourceLinks": []
+    },
+    {
+      "id": "plank",
+      "name": "Plank",
+      "nameRo": "Planșă pe antebrațe",
+      "category": "core",
+      "equipment": "saltea",
+      "initialConfidence": "new_non_machine",
+      "muscles": [
+        "abdomen",
+        "stabilizatori ai trunchiului"
+      ],
+      "setup": [
+        "Așază antebrațele pe saltea, cu coatele sub umeri.",
+        "Începe cu sprijin pe genunchi dacă varianta pe vârfuri este prea dificilă."
+      ],
+      "execution": [
+        "Menține corpul aliniat și respiră normal.",
+        "Oprește seria înainte de pierderea poziției."
+      ],
+      "commonMistakes": [
+        "Bazin lăsat sau excesiv ridicat.",
+        "Ținerea respirației."
+      ],
+      "alternativeIds": [
+        "dead-bug"
+      ],
+      "alternativeNote": "Alternativele au un accent muscular similar sau reprezintă o variantă de mișcare; nu sunt echivalente perfecte. Alege una potrivită scopului și nivelului.",
+      "loadMode": "bodyweight_hold",
+      "restSeconds": {
+        "min": 45,
+        "max": 60
+      },
+      "settingsFields": [],
+      "illustration": {
+        "asset": "illustrations/plank.svg",
+        "mode": "hold",
+        "width": 1024,
+        "height": 405,
+        "frames": [
+          {
+            "label": "Poziția inițială",
+            "x": 0,
+            "y": 0,
+            "width": 512,
+            "height": 405
+          },
+          {
+            "label": "Menținere",
+            "x": 512,
+            "y": 0,
+            "width": 512,
+            "height": 405
+          }
+        ],
+        "verificationStatus": "illustrative_draft",
+        "note": "Ilustrație orientativă. Verifică aparatul real și execuția cu instrucțiunile producătorului."
+      },
+      "equipmentVerification": "unverified_area_gym_model",
+      "sourceLinks": []
+    },
+    {
+      "id": "dead-bug",
+      "name": "Dead Bug",
+      "nameRo": "Exercițiu de stabilitate a trunchiului",
+      "category": "core",
+      "equipment": "saltea",
+      "initialConfidence": "new_non_machine",
+      "muscles": [
+        "abdomen",
+        "stabilizatori ai trunchiului"
+      ],
+      "setup": [
+        "Întinde-te pe spate, cu genunchii deasupra șoldurilor și brațele ridicate."
+      ],
+      "execution": [
+        "Întinde lent brațul și piciorul opus doar cât poți menține trunchiul stabil.",
+        "Revino și alternează."
+      ],
+      "commonMistakes": [
+        "Arcuirea lombară.",
+        "Mișcări prea rapide sau ample."
+      ],
+      "alternativeIds": [
+        "plank"
+      ],
+      "alternativeNote": "Alternativele au un accent muscular similar sau reprezintă o variantă de mișcare; nu sunt echivalente perfecte. Alege una potrivită scopului și nivelului.",
+      "loadMode": "bodyweight_reps",
+      "restSeconds": {
+        "min": 45,
+        "max": 60
+      },
+      "settingsFields": [],
+      "illustration": {
+        "asset": "illustrations/dead-bug.svg",
+        "mode": "two_pose",
+        "width": 1024,
+        "height": 512,
+        "frames": [
+          {
+            "label": "Poziția inițială",
+            "x": 0,
+            "y": 0,
+            "width": 512,
+            "height": 512
+          },
+          {
+            "label": "Poziția finală",
+            "x": 512,
+            "y": 0,
+            "width": 512,
+            "height": 512
+          }
+        ],
+        "verificationStatus": "illustrative_draft",
+        "note": "Ilustrație orientativă. Verifică aparatul real și execuția cu instrucțiunile producătorului."
+      },
+      "equipmentVerification": "unverified_area_gym_model",
+      "sourceLinks": []
+    },
+    {
+      "id": "treadmill",
+      "name": "Treadmill",
+      "nameRo": "Mers pe bandă",
+      "category": "cardio",
+      "equipment": "bandă de alergare",
+      "initialConfidence": "familiar",
+      "muscles": [
+        "activitate cardiovasculară"
+      ],
+      "setup": [
+        "Identifică butonul de oprire și clema de siguranță, dacă există.",
+        "Pornește la viteză redusă; pășește pe bandă când este sigur."
+      ],
+      "execution": [
+        "Mergi într-un ritm confortabil, cu postură naturală.",
+        "Redu treptat viteza înainte de oprire și coborâre."
+      ],
+      "commonMistakes": [
+        "Viteză sau înclinație prea mare.",
+        "Coborârea înainte de oprirea benzii."
+      ],
+      "alternativeIds": [
+        "stationary-bike"
+      ],
+      "alternativeNote": "Alternativele au un accent muscular similar sau reprezintă o variantă de mișcare; nu sunt echivalente perfecte. Alege una potrivită scopului și nivelului.",
+      "loadMode": "cardio_time",
+      "restSeconds": {
+        "min": 0,
+        "max": 0
+      },
+      "settingsFields": [
+        "speedKmh",
+        "inclinePercent"
+      ],
+      "illustration": {
+        "asset": "illustrations/treadmill.svg",
+        "mode": "static_reference",
+        "width": 1024,
+        "height": 510,
+        "frames": [
+          {
+            "label": "Poziția inițială",
+            "x": 0,
+            "y": 0,
+            "width": 512,
+            "height": 510
+          },
+          {
+            "label": "Referință secundară",
+            "x": 512,
+            "y": 0,
+            "width": 512,
+            "height": 510
+          }
+        ],
+        "verificationStatus": "illustrative_draft",
+        "note": "Cele două cadre sunt referințe de aspect, nu un ciclu de mers verificat."
+      },
+      "equipmentVerification": "unverified_area_gym_model",
+      "sourceLinks": []
+    },
+    {
+      "id": "stairmaster",
+      "name": "StairMaster",
+      "nameRo": "Urcat trepte la aparat",
+      "category": "cardio",
+      "equipment": "aparat cu trepte rotative",
+      "initialConfidence": "familiar",
+      "muscles": [
+        "activitate cardiovasculară",
+        "picioare"
+      ],
+      "setup": [
+        "Identifică oprirea și începe la nivel mic.",
+        "Folosește balustradele pentru echilibru, dacă este necesar."
+      ],
+      "execution": [
+        "Urcă treptele controlat cu tălpile sprijinite sigur.",
+        "Oprește aparatul înainte de coborâre."
+      ],
+      "commonMistakes": [
+        "Sprijinirea excesivă a greutății corpului pe balustrade.",
+        "Viteză la care pierzi controlul."
+      ],
+      "alternativeIds": [
+        "treadmill",
+        "stationary-bike"
+      ],
+      "alternativeNote": "Alternativele au un accent muscular similar sau reprezintă o variantă de mișcare; nu sunt echivalente perfecte. Alege una potrivită scopului și nivelului.",
+      "loadMode": "cardio_time",
+      "restSeconds": {
+        "min": 0,
+        "max": 0
+      },
+      "settingsFields": [
+        "level"
+      ],
+      "illustration": {
+        "asset": "illustrations/stairmaster.svg",
+        "mode": "static_reference",
+        "width": 1024,
+        "height": 514,
+        "frames": [
+          {
+            "label": "Poziția inițială",
+            "x": 0,
+            "y": 0,
+            "width": 512,
+            "height": 514
+          },
+          {
+            "label": "Referință secundară",
+            "x": 512,
+            "y": 0,
+            "width": 512,
+            "height": 514
+          }
+        ],
+        "verificationStatus": "illustrative_draft",
+        "note": "Cadre similare; nu reda ca animație."
+      },
+      "equipmentVerification": "unverified_area_gym_model",
+      "sourceLinks": []
+    },
+    {
+      "id": "stationary-bike",
+      "name": "Stationary Bike",
+      "nameRo": "Bicicletă staționară",
+      "category": "cardio",
+      "equipment": "bicicletă staționară",
+      "initialConfidence": "familiar",
+      "muscles": [
+        "activitate cardiovasculară"
+      ],
+      "setup": [
+        "Reglează șaua cu bicicleta oprită astfel încât genunchiul să rămână ușor flexat la pedală în poziția de jos.",
+        "Verifică stabilitatea șeii și a pedalelor."
+      ],
+      "execution": [
+        "Pedalează într-un ritm confortabil cu rezistență moderată sau ușoară.",
+        "Încetinește înainte de a coborî."
+      ],
+      "commonMistakes": [
+        "Șa prea joasă sau prea înaltă.",
+        "Rezistență prea mare la început."
+      ],
+      "alternativeIds": [
+        "treadmill"
+      ],
+      "alternativeNote": "Alternativele au un accent muscular similar sau reprezintă o variantă de mișcare; nu sunt echivalente perfecte. Alege una potrivită scopului și nivelului.",
+      "loadMode": "cardio_time",
+      "restSeconds": {
+        "min": 0,
+        "max": 0
+      },
+      "settingsFields": [
+        "seatHeight",
+        "seatDistance",
+        "resistance"
+      ],
+      "illustration": {
+        "asset": "illustrations/stationary-bike.svg",
+        "mode": "static_reference",
+        "width": 1024,
+        "height": 512,
+        "frames": [
+          {
+            "label": "Poziția inițială",
+            "x": 0,
+            "y": 0,
+            "width": 512,
+            "height": 512
+          },
+          {
+            "label": "Referință secundară",
+            "x": 512,
+            "y": 0,
+            "width": 512,
+            "height": 512
+          }
+        ],
+        "verificationStatus": "illustrative_draft",
+        "note": "Cadre orientative, nu ciclu complet de pedalare."
+      },
+      "equipmentVerification": "unverified_area_gym_model",
+      "sourceLinks": []
+    }
+  ]
+}

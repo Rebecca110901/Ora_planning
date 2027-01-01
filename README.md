@@ -11,6 +11,7 @@ src/
   domain/     model de date și calcule deterministe (timp, DST, indicatori) — fără UI, fără AI
   data/       store local-first: commit atomic, versiuni, jurnal + undo; adaptoare IndexedDB / SQLite
   ui/         design system Editorial Warm Minimal (theme.ts = toate token-urile vizuale)
+  ../docs/movement-schema.md = formatele de import și export Movement
 ```
 
 ## Comenzi

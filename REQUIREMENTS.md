@@ -342,3 +342,18 @@ slogan · disponibilitatea numelui · formulele scorurilor și predicțiilor · 
 | Proxy: modele, efort, instrumente și mesaje validate pe server; limită de rată și blocare la cod greșit (în memoria instanței) | ✅ | Limită persistentă: etapa „Buget pe server” |
 | Memoria: selecție pregătită pentru 2.0 (toată până la 20 de elemente), câmp `section` opțional, fără migrare | ✅ | Memoria existentă neatinsă |
 | Consum real pe răspuns (model, tokeni, cache, cost) în ecranul Milo › detalii | ✅ | Comparația reală după folosire |
+
+## Movement (secțiune proprie, separată de Wellness) ✅
+
+| Cerință | Status | Note |
+|---|---|---|
+| Today · Plan · Challenges · Progress; Wellness păstrează suplimente, hidratare, somn, recuperare | ✅ | Linkurile și notificările vechi duc în Movement |
+| Istoricul vechi rămâne în aceeași colecție (`workouts`), fără rescriere | ✅ | Testat în browser: date create cu versiunea veche, deschise cu cea nouă |
+| 18 exerciții cu ilustrațiile furnizate, decupate fără pierderi; ghid, reglaje pe aparat și sală, Gym Confidence | ✅ | Fallback discret dacă lipsește o imagine |
+| Import program/bibliotecă cu previzualizare; activare doar la data confirmată; 36 + 12 sesiuni; reimport fără dubluri; export | ✅ | Schema: `docs/movement-schema.md` |
+| Agenda: o activitate cu id stabil pe sesiune, sincronizare în ambele sensuri | ✅ | Testat |
+| Workout Mode cu salvare la fiecare atingere, reluare, sesiuni parțiale | ✅ | |
+| Greutatea propusă doar pentru același exercițiu + locație + aparat | ✅ | |
+| Provocări calculate din activități unice; pauză, zile libere, fără penalizare | ✅ | |
+| Fotografii și măsurători | ✅ | Doar pe telefon; nu intră în backup și nu ajung la Milo |
+| Dark mode | – | Aplicația are doar temă luminoasă |

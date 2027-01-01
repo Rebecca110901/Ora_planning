@@ -1,0 +1,503 @@
+{
+  "schemaVersion": 1,
+  "collection": "Ora Movement — Soft Editorial Illustration",
+  "palette": {
+    "sage": "#8B9478",
+    "cream": "#F8F5EE",
+    "taupe": "#D0C0A9"
+  },
+  "usage": "Draft assets, not validated as exact equipment models or technical instruction. Each SVG displays two frames side by side. Use first frame for thumbnail; do not animate static_reference or hold.",
+  "exercises": [
+    {
+      "id": "leg-press",
+      "name": "Leg Press",
+      "nameRo": "Presa pentru picioare",
+      "category": "lower",
+      "asset": "illustrations/leg-press.svg",
+      "width": 1024,
+      "height": 510,
+      "mode": "two_pose",
+      "verificationStatus": "illustrative_draft",
+      "frames": [
+        {
+          "label": "Poziția inițială",
+          "x": 0,
+          "y": 0,
+          "width": 512,
+          "height": 510
+        },
+        {
+          "label": "Poziția finală",
+          "x": 512,
+          "y": 0,
+          "width": 512,
+          "height": 510
+        }
+      ]
+    },
+    {
+      "id": "hip-abductor",
+      "name": "Hip Abductor",
+      "nameRo": "Abducții la aparat",
+      "category": "lower",
+      "asset": "illustrations/hip-abductor.svg",
+      "width": 1024,
+      "height": 510,
+      "mode": "two_pose",
+      "verificationStatus": "illustrative_draft",
+      "frames": [
+        {
+          "label": "Poziția inițială",
+          "x": 0,
+          "y": 0,
+          "width": 512,
+          "height": 510
+        },
+        {
+          "label": "Poziția finală",
+          "x": 512,
+          "y": 0,
+          "width": 512,
+          "height": 510
+        }
+      ]
+    },
+    {
+      "id": "hip-adductor",
+      "name": "Hip Adductor",
+      "nameRo": "Adducții la aparat",
+      "category": "lower",
+      "asset": "illustrations/hip-adductor.svg",
+      "width": 1024,
+      "height": 516,
+      "mode": "two_pose",
+      "verificationStatus": "illustrative_draft",
+      "frames": [
+        {
+          "label": "Poziția inițială",
+          "x": 0,
+          "y": 0,
+          "width": 512,
+          "height": 516
+        },
+        {
+          "label": "Poziția finală",
+          "x": 512,
+          "y": 0,
+          "width": 512,
+          "height": 516
+        }
+      ]
+    },
+    {
+      "id": "romanian-deadlift",
+      "name": "Romanian Deadlift",
+      "nameRo": "Îndreptări românești cu gantere",
+      "category": "lower",
+      "asset": "illustrations/romanian-deadlift.svg",
+      "width": 1024,
+      "height": 514,
+      "mode": "two_pose",
+      "verificationStatus": "illustrative_draft",
+      "frames": [
+        {
+          "label": "Poziția inițială",
+          "x": 0,
+          "y": 0,
+          "width": 512,
+          "height": 514
+        },
+        {
+          "label": "Poziția finală",
+          "x": 512,
+          "y": 0,
+          "width": 512,
+          "height": 514
+        }
+      ]
+    },
+    {
+      "id": "goblet-squat",
+      "name": "Goblet Squat",
+      "nameRo": "Genuflexiuni cu ganteră",
+      "category": "lower",
+      "asset": "illustrations/goblet-squat.svg",
+      "width": 1024,
+      "height": 505,
+      "mode": "two_pose",
+      "verificationStatus": "illustrative_draft",
+      "frames": [
+        {
+          "label": "Poziția inițială",
+          "x": 0,
+          "y": 0,
+          "width": 512,
+          "height": 505
+        },
+        {
+          "label": "Poziția finală",
+          "x": 512,
+          "y": 0,
+          "width": 512,
+          "height": 505
+        }
+      ]
+    },
+    {
+      "id": "seated-leg-curl",
+      "name": "Seated Leg Curl",
+      "nameRo": "Flexii pentru coapse la aparat",
+      "category": "lower",
+      "asset": "illustrations/seated-leg-curl.svg",
+      "width": 1254,
+      "height": 599,
+      "mode": "two_pose",
+      "verificationStatus": "illustrative_draft",
+      "frames": [
+        {
+          "label": "Poziția inițială",
+          "x": 0,
+          "y": 0,
+          "width": 627,
+          "height": 599
+        },
+        {
+          "label": "Poziția finală",
+          "x": 627,
+          "y": 0,
+          "width": 627,
+          "height": 599
+        }
+      ],
+      "note": "Reglajul și poziția rolei necesită verificare pe modelul real."
+    },
+    {
+      "id": "hip-thrust",
+      "name": "Hip Thrust",
+      "nameRo": "Ridicarea bazinului la aparat",
+      "category": "lower",
+      "asset": "illustrations/hip-thrust.svg",
+      "width": 1024,
+      "height": 510,
+      "mode": "two_pose",
+      "verificationStatus": "illustrative_draft",
+      "frames": [
+        {
+          "label": "Poziția inițială",
+          "x": 0,
+          "y": 0,
+          "width": 512,
+          "height": 510
+        },
+        {
+          "label": "Poziția finală",
+          "x": 512,
+          "y": 0,
+          "width": 512,
+          "height": 510
+        }
+      ]
+    },
+    {
+      "id": "leg-extension",
+      "name": "Leg Extension",
+      "nameRo": "Extensii pentru coapse la aparat",
+      "category": "lower",
+      "asset": "illustrations/leg-extension.svg",
+      "width": 1024,
+      "height": 500,
+      "mode": "two_pose",
+      "verificationStatus": "illustrative_draft",
+      "frames": [
+        {
+          "label": "Poziția inițială",
+          "x": 0,
+          "y": 0,
+          "width": 512,
+          "height": 500
+        },
+        {
+          "label": "Poziția finală",
+          "x": 512,
+          "y": 0,
+          "width": 512,
+          "height": 500
+        }
+      ]
+    },
+    {
+      "id": "cable-kickback",
+      "name": "Cable Kickback",
+      "nameRo": "Extensii de șold la cablu",
+      "category": "lower",
+      "asset": "illustrations/cable-kickback.svg",
+      "width": 1024,
+      "height": 526,
+      "mode": "two_pose",
+      "verificationStatus": "illustrative_draft",
+      "frames": [
+        {
+          "label": "Poziția inițială",
+          "x": 0,
+          "y": 0,
+          "width": 512,
+          "height": 526
+        },
+        {
+          "label": "Poziția finală",
+          "x": 512,
+          "y": 0,
+          "width": 512,
+          "height": 526
+        }
+      ]
+    },
+    {
+      "id": "seated-row",
+      "name": "Seated Row",
+      "nameRo": "Ramat la aparat",
+      "category": "upper",
+      "asset": "illustrations/seated-row.svg",
+      "width": 1024,
+      "height": 505,
+      "mode": "two_pose",
+      "verificationStatus": "illustrative_draft",
+      "frames": [
+        {
+          "label": "Poziția inițială",
+          "x": 0,
+          "y": 0,
+          "width": 512,
+          "height": 505
+        },
+        {
+          "label": "Poziția finală",
+          "x": 512,
+          "y": 0,
+          "width": 512,
+          "height": 505
+        }
+      ]
+    },
+    {
+      "id": "chest-press",
+      "name": "Chest Press",
+      "nameRo": "Împins la aparat pentru piept",
+      "category": "upper",
+      "asset": "illustrations/chest-press.svg",
+      "width": 1024,
+      "height": 485,
+      "mode": "two_pose",
+      "verificationStatus": "illustrative_draft",
+      "frames": [
+        {
+          "label": "Poziția inițială",
+          "x": 0,
+          "y": 0,
+          "width": 512,
+          "height": 485
+        },
+        {
+          "label": "Poziția finală",
+          "x": 512,
+          "y": 0,
+          "width": 512,
+          "height": 485
+        }
+      ]
+    },
+    {
+      "id": "lat-pulldown",
+      "name": "Lat Pulldown",
+      "nameRo": "Tracțiuni la helcometru",
+      "category": "upper",
+      "asset": "illustrations/lat-pulldown.svg",
+      "width": 1254,
+      "height": 640,
+      "mode": "two_pose",
+      "verificationStatus": "illustrative_draft",
+      "frames": [
+        {
+          "label": "Poziția inițială",
+          "x": 0,
+          "y": 0,
+          "width": 627,
+          "height": 640
+        },
+        {
+          "label": "Poziția finală",
+          "x": 627,
+          "y": 0,
+          "width": 627,
+          "height": 640
+        }
+      ],
+      "note": "Varianta frontală, bara în față; înlocuiește schița inițială."
+    },
+    {
+      "id": "lateral-raises",
+      "name": "Lateral Raises",
+      "nameRo": "Ridicări laterale cu gantere",
+      "category": "upper",
+      "asset": "illustrations/lateral-raises.svg",
+      "width": 1024,
+      "height": 585,
+      "mode": "two_pose",
+      "verificationStatus": "illustrative_draft",
+      "frames": [
+        {
+          "label": "Poziția inițială",
+          "x": 0,
+          "y": 0,
+          "width": 512,
+          "height": 585
+        },
+        {
+          "label": "Poziția finală",
+          "x": 512,
+          "y": 0,
+          "width": 512,
+          "height": 585
+        }
+      ]
+    },
+    {
+      "id": "plank",
+      "name": "Plank",
+      "nameRo": "Planșă pe antebrațe",
+      "category": "core",
+      "asset": "illustrations/plank.svg",
+      "width": 1024,
+      "height": 405,
+      "mode": "hold",
+      "verificationStatus": "illustrative_draft",
+      "frames": [
+        {
+          "label": "Poziția inițială",
+          "x": 0,
+          "y": 0,
+          "width": 512,
+          "height": 405
+        },
+        {
+          "label": "Menținere",
+          "x": 512,
+          "y": 0,
+          "width": 512,
+          "height": 405
+        }
+      ]
+    },
+    {
+      "id": "dead-bug",
+      "name": "Dead Bug",
+      "nameRo": "Exercițiu de stabilitate a trunchiului",
+      "category": "core",
+      "asset": "illustrations/dead-bug.svg",
+      "width": 1024,
+      "height": 512,
+      "mode": "two_pose",
+      "verificationStatus": "illustrative_draft",
+      "frames": [
+        {
+          "label": "Poziția inițială",
+          "x": 0,
+          "y": 0,
+          "width": 512,
+          "height": 512
+        },
+        {
+          "label": "Poziția finală",
+          "x": 512,
+          "y": 0,
+          "width": 512,
+          "height": 512
+        }
+      ]
+    },
+    {
+      "id": "treadmill",
+      "name": "Treadmill",
+      "nameRo": "Mers pe bandă",
+      "category": "cardio",
+      "asset": "illustrations/treadmill.svg",
+      "width": 1024,
+      "height": 510,
+      "mode": "static_reference",
+      "verificationStatus": "illustrative_draft",
+      "frames": [
+        {
+          "label": "Poziția inițială",
+          "x": 0,
+          "y": 0,
+          "width": 512,
+          "height": 510
+        },
+        {
+          "label": "Referință secundară",
+          "x": 512,
+          "y": 0,
+          "width": 512,
+          "height": 510
+        }
+      ],
+      "note": "Cele două cadre sunt referințe de aspect, nu un ciclu de mers verificat."
+    },
+    {
+      "id": "stairmaster",
+      "name": "StairMaster",
+      "nameRo": "Urcat trepte la aparat",
+      "category": "cardio",
+      "asset": "illustrations/stairmaster.svg",
+      "width": 1024,
+      "height": 514,
+      "mode": "static_reference",
+      "verificationStatus": "illustrative_draft",
+      "frames": [
+        {
+          "label": "Poziția inițială",
+          "x": 0,
+          "y": 0,
+          "width": 512,
+          "height": 514
+        },
+        {
+          "label": "Referință secundară",
+          "x": 512,
+          "y": 0,
+          "width": 512,
+          "height": 514
+        }
+      ],
+      "note": "Cadre similare; nu reda ca animație."
+    },
+    {
+      "id": "stationary-bike",
+      "name": "Stationary Bike",
+      "nameRo": "Bicicletă staționară",
+      "category": "cardio",
+      "asset": "illustrations/stationary-bike.svg",
+      "width": 1024,
+      "height": 512,
+      "mode": "static_reference",
+      "verificationStatus": "illustrative_draft",
+      "frames": [
+        {
+          "label": "Poziția inițială",
+          "x": 0,
+          "y": 0,
+          "width": 512,
+          "height": 512
+        },
+        {
+          "label": "Referință secundară",
+          "x": 512,
+          "y": 0,
+          "width": 512,
+          "height": 512
+        }
+      ],
+      "note": "Cadre orientative, nu ciclu complet de pedalare."
+    }
+  ]
+}

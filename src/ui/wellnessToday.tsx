@@ -68,7 +68,7 @@ export function TodayWellness() {
       </Pressable>
       <View style={s.cells}>
         {cells.map((c) => (
-          <Pressable key={c.label} onPress={() => router.push('/wellness')} style={{ flex: 1 }} accessibilityRole="button" accessibilityLabel={`${c.label}: ${c.value}`}>
+          <Pressable key={c.label} onPress={() => router.push(c.label === 'Movement' ? '/movement' : '/wellness')} style={{ flex: 1 }} accessibilityRole="button" accessibilityLabel={`${c.label}: ${c.value}`}>
             <T style={[s.cellVal, c.done && { color: colors.sage }]} numberOfLines={1}>{c.value}</T>
             <T v="label" style={{ fontSize: 11 }}>{c.label}</T>
           </Pressable>

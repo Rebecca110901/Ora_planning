@@ -8,7 +8,7 @@ import { useMemo } from 'react';
 import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { useCollection, useProfile } from '@/data/StoreProvider';
 import { dayProgress as doseProgress, doseData, type DoseData } from '@/domain/dose';
-import { activeWorkout, doneWorkouts, movementData, plannedOn, type MovementData } from '@/domain/movement';
+import { activeWorkout, doneWorkouts, movementData, nextSession, plannedOn, sessionsOn, sessionState, type MovementData } from '@/domain/movement';
 import { addDays, toLocalDate, weekday } from '@/domain/time';
 import type { LocalDate } from '@/domain/types';
 import { T } from './components';
@@ -24,10 +24,24 @@ export function useMovementData(): MovementData {
   const overrides = useCollection('planOverrides');
   const workouts = useCollection('workouts');
   const settings = useCollection('wellnessSettings');
+  const programs = useCollection('trainingPrograms');
+  const sessions = useCollection('plannedSessions');
   return useMemo(() => {
-    const m: Record<string, unknown[]> = { workoutRoutines: routines, planOverrides: overrides, workouts, wellnessSettings: settings };
+    const m: Record<string, unknown[]> = { workoutRoutines: routines, planOverrides: overrides, workouts, wellnessSettings: settings, trainingPrograms: programs, plannedSessions: sessions };
     return movementData((k) => m[k] ?? []);
-  }, [routines, overrides, workouts, settings]);
+  }, [routines, overrides, workouts, settings, programs, sessions]);
+}
+
+/** Un rând despre mișcare, pentru My life și Wellness. */
+export function movementLine(d: MovementData, today: LocalDate) {
+  const active = activeWorkout(d);
+  if (active) return `${active.name} · în desfășurare`;
+  const ss = sessionsOn(d, today).filter((x) => sessionState(d, x) !== 'skipped');
+  if (ss.length) return `Azi: ${ss.map((x) => `${x.title}${sessionState(d, x) === 'done' ? ' ✓' : ''}`).join(', ')}`;
+  const ps = plannedOn(d, today);
+  if (ps.length) return `Azi: ${ps.map((p) => p.routine.name).join(', ')}`;
+  const n = nextSession(d, today);
+  return n ? `Rest day · urmează ${n.title}, ${DAY_SHORT[weekday(n.date)]} ${Number(n.date.slice(8))}` : 'Antrenamente, plan, provocări și progres';
 }
 
 export function useDoseData(): DoseData {
@@ -48,8 +62,8 @@ export function Segmented<V extends string>({ value, options, onChange }: { valu
       {options.map((o) => {
         const on = o.value === value;
         return (
-          <Pressable key={o.value} onPress={() => onChange(o.value)} accessibilityRole="tab" accessibilityState={{ selected: on }} style={[s.segItem, on && s.segOn]}>
-            <T style={{ fontFamily: on ? fonts.sansSemi : fonts.sans, fontSize: 15, color: on ? colors.ink : colors.muted }}>{o.label}</T>
+          <Pressable key={o.value} onPress={() => onChange(o.value)} accessibilityRole="tab" accessibilityState={{ selected: on }} style={[s.segItem, options.length > 3 && { flexGrow: 1, flexShrink: 1, flexBasis: 'auto', paddingHorizontal: 6 }, on && s.segOn]}>
+            <T numberOfLines={1} maxFontSizeMultiplier={options.length > 3 ? 1.15 : 1.6} style={{ fontFamily: on ? fonts.sansSemi : fonts.sans, fontSize: options.length > 3 ? 13 : 15, color: on ? colors.ink : colors.muted }}>{o.label}</T>
           </Pressable>
         );
       })}
@@ -121,7 +135,7 @@ export function WellnessTodayCard() {
     <View style={s.today}>
       <T v="meta" style={{ marginBottom: 4 }}>Wellness</T>
       {moveText ? (
-        <Pressable onPress={() => router.push(active ? '/wellness/workout' : { pathname: '/wellness', params: { tab: 'move' } })} accessibilityRole="button" style={s.todayRow}>
+        <Pressable onPress={() => router.push(active ? '/movement/workout' : '/movement')} accessibilityRole="button" style={s.todayRow}>
           <T v="body" style={{ flex: 1 }}><T v="body" style={{ fontFamily: fonts.sansMedium }}>Movement</T><T v="body" style={{ color: colors.muted }}> · {moveText}</T></T>
           <ChevronRight size={16} color={colors.faint} strokeWidth={1.4} />
         </Pressable>

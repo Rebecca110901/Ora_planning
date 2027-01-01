@@ -105,8 +105,8 @@ export async function startRecording() {
 }
 
 /** Descarcă un text ca fișier (export .md). */
-export function downloadText(name: string, text: string) {
-  const blob = new Blob([text], { type: 'text/markdown;charset=utf-8' });
+export function downloadText(name: string, text: string, mime = 'text/markdown') {
+  const blob = new Blob([text], { type: `${mime};charset=utf-8` });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
