@@ -976,7 +976,7 @@ export interface ExerciseTemplate {
 
 export type EntrySection = 'warmup' | 'main' | 'cooldown';
 /** Cum se citește greutatea: kilogramele din moduri (sau aparate) diferite nu se compară între ele. */
-export type LoadMode = 'machine_displayed_kg' | 'cable_stack_kg' | 'dumbbell_each_kg' | 'single_dumbbell_kg' | 'total_kg' | 'bodyweight_reps' | 'bodyweight_hold' | 'cardio_time';
+export type LoadMode = 'machine_displayed_kg' | 'cable_stack_kg' | 'dumbbell_each_kg' | 'single_dumbbell_kg' | 'total_kg' | 'plate_total_kg' | 'bodyweight_reps' | 'bodyweight_hold' | 'cardio_time';
 
 export type Intensity = 'light' | 'moderate' | 'vigorous';
 
@@ -1091,6 +1091,8 @@ export interface ExerciseDefinition extends BaseEntity {
   loadMode: LoadMode;
   restSeconds: { min: number; max: number };
   settingsFields: string[];
+  /** exercițiu unilateral: repetările se planifică pe fiecare parte */
+  perSideDefault?: boolean;
   illustration?: ExerciseIllustration | null;
   equipmentVerification?: string | null;
   sourceLinks: string[];

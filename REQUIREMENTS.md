@@ -349,7 +349,7 @@ slogan · disponibilitatea numelui · formulele scorurilor și predicțiilor · 
 |---|---|---|
 | Today · Plan · Challenges · Progress; Wellness păstrează suplimente, hidratare, somn, recuperare | ✅ | Linkurile și notificările vechi duc în Movement |
 | Istoricul vechi rămâne în aceeași colecție (`workouts`), fără rescriere | ✅ | Testat în browser: date create cu versiunea veche, deschise cu cea nouă |
-| 18 exerciții cu ilustrațiile furnizate, decupate fără pierderi; ghid, reglaje pe aparat și sală, Gym Confidence | ✅ | Fallback discret dacă lipsește o imagine |
+| 30 de exerciții (18 + extensia 01) cu ilustrațiile furnizate, decupate fără pierderi; ghid, reglaje pe aparat și sală, Gym Confidence | ✅ | Fallback discret dacă lipsește o imagine |
 | Import program/bibliotecă cu previzualizare; activare doar la data confirmată; 36 + 12 sesiuni; reimport fără dubluri; export | ✅ | Schema: `docs/movement-schema.md` |
 | Agenda: o activitate cu id stabil pe sesiune, sincronizare în ambele sensuri | ✅ | Testat |
 | Workout Mode cu salvare la fiecare atingere, reluare, sesiuni parțiale | ✅ | |

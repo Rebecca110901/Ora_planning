@@ -290,7 +290,7 @@ function DataSheet({ m, onClose, onActivate }: { m: Movement; onClose: () => voi
     setErr(null); setPv(null); setOk(null);
     try {
       const o = parseJson(raw);
-      if (o.kind === LIBRARY_KIND) { const file = parseLibrary(o); setPv({ kind: 'library', file, pv: previewLibrary(store, file) }); }
+      if (o.kind === LIBRARY_KIND) { const file = parseLibrary(o, store.all('exercises').map((e) => e.id)); setPv({ kind: 'library', file, pv: previewLibrary(store, file) }); }
       else { const p = parseProgram(o, store.all('exercises')); setPv({ kind: 'program', p, state: importState(store, p.file) }); }
     } catch (e) { setErr(`${(e as Error).message} Nimic nu a fost modificat.`); }
   };

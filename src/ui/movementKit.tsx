@@ -37,6 +37,23 @@ const ART: Record<string, number> = {
   'illustrations/stairmaster.svg': require('../../assets/movement/illustrations/stairmaster.svg'),
   'illustrations/stationary-bike.svg': require('../../assets/movement/illustrations/stationary-bike.svg'),
   'illustrations/treadmill.svg': require('../../assets/movement/illustrations/treadmill.svg'),
+  'illustrations/back-extension.svg': require('../../assets/movement/illustrations/back-extension.svg'),
+  'illustrations/bird-dog.svg': require('../../assets/movement/illustrations/bird-dog.svg'),
+  'illustrations/bulgarian-split-squat.svg': require('../../assets/movement/illustrations/bulgarian-split-squat.svg'),
+  'illustrations/face-pull.svg': require('../../assets/movement/illustrations/face-pull.svg'),
+  'illustrations/glute-bridge.svg': require('../../assets/movement/illustrations/glute-bridge.svg'),
+  'illustrations/incline-leg-press.svg': require('../../assets/movement/illustrations/incline-leg-press.svg'),
+  'illustrations/lying-leg-curl.svg': require('../../assets/movement/illustrations/lying-leg-curl.svg'),
+  'illustrations/reverse-pec-deck.svg': require('../../assets/movement/illustrations/reverse-pec-deck.svg'),
+  'illustrations/shoulder-press.svg': require('../../assets/movement/illustrations/shoulder-press.svg'),
+  'illustrations/smith-squat.svg': require('../../assets/movement/illustrations/smith-squat.svg'),
+  'illustrations/standing-calf-raise.svg': require('../../assets/movement/illustrations/standing-calf-raise.svg'),
+  'illustrations/step-up.svg': require('../../assets/movement/illustrations/step-up.svg'),
+};
+/** Cadre pregătite separat, acolo unde decupajele se suprapun și ar prinde o bucată din poziția vecină. */
+const FRAME_ART: Record<string, number[]> = {
+  'illustrations/dead-bug.svg': [require('../../assets/movement/illustrations/dead-bug-frame-1.svg')],
+  'illustrations/bird-dog.svg': [require('../../assets/movement/illustrations/bird-dog-frame-1.svg'), require('../../assets/movement/illustrations/bird-dog-frame-2.svg')],
 };
 
 /* ---------- Date ---------- */
@@ -74,11 +91,12 @@ export function Art({ ill, name, frame, width = '100%' }: { ill?: ExerciseIllust
       </View>
     );
   }
+  const own = f && frame !== undefined ? FRAME_ART[ill.asset]?.[frame] : undefined;
   const box = f ?? { x: 0, y: 0, width: ill.width, height: ill.height, label: '' };
   return (
     <View style={{ width, aspectRatio: box.width / box.height, overflow: 'hidden' }}>
-      <Image source={src} onError={() => setFailed(true)} contentFit="fill" accessibilityLabel={f ? `${name}: ${f.label.toLowerCase()}` : `${name}: ${ill.frames.map((x) => x.label.toLowerCase()).join(', ')}`}
-        style={{ position: 'absolute', width: `${(ill.width / box.width) * 100}%`, height: `${(ill.height / box.height) * 100}%`, left: `${(-box.x / box.width) * 100}%`, top: `${(-box.y / box.height) * 100}%` }} />
+      <Image source={own ?? src} onError={() => setFailed(true)} contentFit="fill" accessibilityLabel={f ? `${name}: ${f.label.toLowerCase()}` : `${name}: ${ill.frames.map((x) => x.label.toLowerCase()).join(', ')}`}
+        style={own ? { position: 'absolute', width: '100%', height: '100%', left: 0, top: 0 } : { position: 'absolute', width: `${(ill.width / box.width) * 100}%`, height: `${(ill.height / box.height) * 100}%`, left: `${(-box.x / box.width) * 100}%`, top: `${(-box.y / box.height) * 100}%` }} />
     </View>
   );
 }
@@ -234,7 +252,7 @@ export function ExercisePicker({ m, title, suggested = [], onPick, onClose }: { 
   const row = (e: ExerciseDefinition, k = '') => (
     <Pressable key={k + e.id} onPress={() => onPick(e)} accessibilityRole="button" style={[kitStyles.row, { paddingVertical: space.sm }]}>
       <Art ill={e.illustration} name={e.name} frame={0} width={56} />
-      <View style={{ flex: 1 }}><T v="body">{e.name}</T>{e.nameRo ? <T v="label" style={s.small}>{e.nameRo}</T> : null}</View>
+      <View style={{ flex: 1 }}><T v="body">{e.name}</T>{e.nameRo || e.custom ? <T v="label" style={s.small}>{[e.nameRo, e.custom ? 'exercițiul tău' : ''].filter(Boolean).join(' · ')}</T> : null}</View>
     </Pressable>
   );
   return (
@@ -252,8 +270,8 @@ export function ExercisePicker({ m, title, suggested = [], onPick, onClose }: { 
   );
 }
 
-const MODES: LoadMode[] = ['machine_displayed_kg', 'cable_stack_kg', 'dumbbell_each_kg', 'single_dumbbell_kg', 'total_kg', 'bodyweight_reps', 'bodyweight_hold', 'cardio_time'];
-const MODE_NAME: Record<LoadMode, string> = { machine_displayed_kg: 'Aparat', cable_stack_kg: 'Cablu', dumbbell_each_kg: 'Două gantere', single_dumbbell_kg: 'O ganteră', total_kg: 'Bară sau greutate totală', bodyweight_reps: 'Fără greutate', bodyweight_hold: 'Menținere', cardio_time: 'Cardio' };
+const MODES: LoadMode[] = ['machine_displayed_kg', 'cable_stack_kg', 'dumbbell_each_kg', 'single_dumbbell_kg', 'total_kg', 'plate_total_kg', 'bodyweight_reps', 'bodyweight_hold', 'cardio_time'];
+const MODE_NAME: Record<LoadMode, string> = { machine_displayed_kg: 'Aparat', cable_stack_kg: 'Cablu', dumbbell_each_kg: 'Două gantere', single_dumbbell_kg: 'O ganteră', total_kg: 'Bară sau greutate totală', plate_total_kg: 'Aparat cu discuri', bodyweight_reps: 'Fără greutate', bodyweight_hold: 'Menținere', cardio_time: 'Cardio' };
 function CustomSheet({ initial, onClose, onSaved }: { initial: string; onClose: () => void; onSaved: (e: ExerciseDefinition) => void }) {
   const store = useStore();
   const [name, setName] = useState(initial);

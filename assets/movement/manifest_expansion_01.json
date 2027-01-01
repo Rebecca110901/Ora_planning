@@ -1,0 +1,343 @@
+{
+  "schemaVersion": 1,
+  "collection": "Ora Movement — Expansion 01",
+  "mergeMode": "add_only_by_id",
+  "exercises": [
+    {
+      "id": "incline-leg-press",
+      "name": "45° Leg Press",
+      "nameRo": "Presă înclinată la 45°",
+      "category": "lower",
+      "asset": "illustrations/incline-leg-press.svg",
+      "mode": "two_pose",
+      "width": 1254,
+      "height": 620,
+      "frames": [
+        {
+          "label": "Poziția inițială",
+          "x": 0,
+          "y": 0,
+          "width": 627,
+          "height": 620
+        },
+        {
+          "label": "Poziția finală",
+          "x": 627,
+          "y": 0,
+          "width": 627,
+          "height": 620
+        }
+      ],
+      "verificationStatus": "illustrative_draft",
+      "note": "Ilustrația arată forma generală a aparatului; discurile desenate nu reprezintă o greutate recomandată."
+    },
+    {
+      "id": "smith-squat",
+      "name": "Smith Machine Squat",
+      "nameRo": "Genuflexiuni la bara ghidată",
+      "category": "lower",
+      "asset": "illustrations/smith-squat.svg",
+      "mode": "two_pose",
+      "width": 1024,
+      "height": 500,
+      "frames": [
+        {
+          "label": "Poziția inițială",
+          "x": 0,
+          "y": 0,
+          "width": 512,
+          "height": 500
+        },
+        {
+          "label": "Poziția finală",
+          "x": 512,
+          "y": 0,
+          "width": 512,
+          "height": 500
+        }
+      ],
+      "verificationStatus": "illustrative_draft",
+      "note": "Ilustrație orientativă; verifică aparatul real și execuția."
+    },
+    {
+      "id": "bulgarian-split-squat",
+      "name": "Bulgarian Split Squat",
+      "nameRo": "Genuflexiune unilaterală cu piciorul posterior pe bancă",
+      "category": "lower",
+      "asset": "illustrations/bulgarian-split-squat.svg",
+      "mode": "two_pose",
+      "width": 1024,
+      "height": 526,
+      "frames": [
+        {
+          "label": "Poziția inițială",
+          "x": 0,
+          "y": 0,
+          "width": 512,
+          "height": 526
+        },
+        {
+          "label": "Poziția finală",
+          "x": 512,
+          "y": 0,
+          "width": 512,
+          "height": 526
+        }
+      ],
+      "verificationStatus": "illustrative_draft",
+      "note": "Ilustrație orientativă; verifică aparatul real și execuția."
+    },
+    {
+      "id": "step-up",
+      "name": "Step-Up",
+      "nameRo": "Urcări pe platformă",
+      "category": "lower",
+      "asset": "illustrations/step-up.svg",
+      "mode": "two_pose",
+      "width": 1024,
+      "height": 580,
+      "frames": [
+        {
+          "label": "Poziția inițială",
+          "x": 0,
+          "y": 0,
+          "width": 512,
+          "height": 580
+        },
+        {
+          "label": "Poziția finală",
+          "x": 512,
+          "y": 0,
+          "width": 512,
+          "height": 580
+        }
+      ],
+      "verificationStatus": "illustrative_draft",
+      "note": "Ilustrație orientativă; verifică aparatul real și execuția."
+    },
+    {
+      "id": "glute-bridge",
+      "name": "Glute Bridge",
+      "nameRo": "Podul fesier pe saltea",
+      "category": "lower",
+      "asset": "illustrations/glute-bridge.svg",
+      "mode": "two_pose",
+      "width": 1024,
+      "height": 390,
+      "frames": [
+        {
+          "label": "Poziția inițială",
+          "x": 0,
+          "y": 0,
+          "width": 512,
+          "height": 390
+        },
+        {
+          "label": "Poziția finală",
+          "x": 512,
+          "y": 0,
+          "width": 512,
+          "height": 390
+        }
+      ],
+      "verificationStatus": "illustrative_draft",
+      "note": "Ilustrație orientativă; verifică aparatul real și execuția."
+    },
+    {
+      "id": "standing-calf-raise",
+      "name": "Standing Calf Raise",
+      "nameRo": "Ridicări pe vârfuri la aparat",
+      "category": "lower",
+      "asset": "illustrations/standing-calf-raise.svg",
+      "mode": "two_pose",
+      "width": 1024,
+      "height": 566,
+      "frames": [
+        {
+          "label": "Poziția inițială",
+          "x": 0,
+          "y": 0,
+          "width": 512,
+          "height": 566
+        },
+        {
+          "label": "Poziția finală",
+          "x": 512,
+          "y": 0,
+          "width": 512,
+          "height": 566
+        }
+      ],
+      "verificationStatus": "illustrative_draft",
+      "note": "Ilustrație orientativă; verifică aparatul real și execuția."
+    },
+    {
+      "id": "lying-leg-curl",
+      "name": "Lying Leg Curl",
+      "nameRo": "Flexii pentru coapse din culcat",
+      "category": "lower",
+      "asset": "illustrations/lying-leg-curl.svg",
+      "mode": "two_pose",
+      "width": 1024,
+      "height": 505,
+      "frames": [
+        {
+          "label": "Poziția inițială",
+          "x": 0,
+          "y": 0,
+          "width": 512,
+          "height": 505
+        },
+        {
+          "label": "Poziția finală",
+          "x": 512,
+          "y": 0,
+          "width": 512,
+          "height": 505
+        }
+      ],
+      "verificationStatus": "illustrative_draft",
+      "note": "Ilustrație orientativă; verifică aparatul real și execuția."
+    },
+    {
+      "id": "back-extension",
+      "name": "Back Extension",
+      "nameRo": "Extensii de șold pe banca înclinată",
+      "category": "lower",
+      "asset": "illustrations/back-extension.svg",
+      "mode": "two_pose",
+      "width": 1024,
+      "height": 505,
+      "frames": [
+        {
+          "label": "Poziția inițială",
+          "x": 0,
+          "y": 0,
+          "width": 512,
+          "height": 505
+        },
+        {
+          "label": "Poziția finală",
+          "x": 512,
+          "y": 0,
+          "width": 512,
+          "height": 505
+        }
+      ],
+      "verificationStatus": "illustrative_draft",
+      "note": "Ilustrație orientativă; verifică aparatul real și execuția."
+    },
+    {
+      "id": "reverse-pec-deck",
+      "name": "Reverse Pec Deck",
+      "nameRo": "Fluturări inverse la aparat",
+      "category": "upper",
+      "asset": "illustrations/reverse-pec-deck.svg",
+      "mode": "two_pose",
+      "width": 1254,
+      "height": 624,
+      "frames": [
+        {
+          "label": "Poziția inițială",
+          "x": 0,
+          "y": 0,
+          "width": 627,
+          "height": 624
+        },
+        {
+          "label": "Poziția finală",
+          "x": 627,
+          "y": 0,
+          "width": 627,
+          "height": 624
+        }
+      ],
+      "verificationStatus": "illustrative_draft",
+      "note": "Ilustrație orientativă; verifică aparatul real și execuția."
+    },
+    {
+      "id": "face-pull",
+      "name": "Face Pull",
+      "nameRo": "Tracțiuni cu frânghia spre față",
+      "category": "upper",
+      "asset": "illustrations/face-pull.svg",
+      "mode": "two_pose",
+      "width": 1024,
+      "height": 550,
+      "frames": [
+        {
+          "label": "Poziția inițială",
+          "x": 0,
+          "y": 0,
+          "width": 512,
+          "height": 550
+        },
+        {
+          "label": "Poziția finală",
+          "x": 512,
+          "y": 0,
+          "width": 512,
+          "height": 550
+        }
+      ],
+      "verificationStatus": "illustrative_draft",
+      "note": "Ilustrație orientativă; verifică aparatul real și execuția."
+    },
+    {
+      "id": "shoulder-press",
+      "name": "Shoulder Press",
+      "nameRo": "Împins deasupra capului la aparat",
+      "category": "upper",
+      "asset": "illustrations/shoulder-press.svg",
+      "mode": "two_pose",
+      "width": 1024,
+      "height": 550,
+      "frames": [
+        {
+          "label": "Poziția inițială",
+          "x": 0,
+          "y": 0,
+          "width": 512,
+          "height": 550
+        },
+        {
+          "label": "Poziția finală",
+          "x": 512,
+          "y": 0,
+          "width": 512,
+          "height": 550
+        }
+      ],
+      "verificationStatus": "illustrative_draft",
+      "note": "Ilustrație orientativă; verifică aparatul real și execuția."
+    },
+    {
+      "id": "bird-dog",
+      "name": "Bird Dog",
+      "nameRo": "Extensie alternativă braț-picior",
+      "category": "core",
+      "asset": "illustrations/bird-dog.svg",
+      "mode": "two_pose",
+      "width": 1024,
+      "height": 436,
+      "frames": [
+        {
+          "label": "Poziția inițială",
+          "x": 0,
+          "y": 0,
+          "width": 512,
+          "height": 436
+        },
+        {
+          "label": "Poziția finală",
+          "x": 465,
+          "y": 0,
+          "width": 559,
+          "height": 436
+        }
+      ],
+      "verificationStatus": "illustrative_draft",
+      "note": "Pentru poziția finală folosește cadrul din manifest, nu decupare fixă de 50%; brațul întins depășește ușor mijlocul."
+    }
+  ]
+}

@@ -5,6 +5,7 @@
  * Fișierele importate sunt tratate strict ca date: se copiază doar câmpurile cunoscute, verificate.
  */
 import bundled from '@/data/movement/exercises.json';
+import expansion01 from '@/data/movement/exercises-expansion-01.json';
 import { newId } from '@/data/ids';
 import type { Op, Store } from '@/data/store';
 import type { Attachment, Confidence, ExerciseDefinition, ExerciseIllustration, ExerciseLog, ExerciseTemplate, ID, LoadMode, MachineProfile, MovementSettings } from './types';
@@ -51,17 +52,17 @@ export function parseJson(text: string): Obj {
 
 /* ---------- Biblioteca ---------- */
 
-export const LOAD_MODES: LoadMode[] = ['machine_displayed_kg', 'cable_stack_kg', 'dumbbell_each_kg', 'single_dumbbell_kg', 'total_kg', 'bodyweight_reps', 'bodyweight_hold', 'cardio_time'];
+export const LOAD_MODES: LoadMode[] = ['machine_displayed_kg', 'cable_stack_kg', 'dumbbell_each_kg', 'single_dumbbell_kg', 'total_kg', 'plate_total_kg', 'bodyweight_reps', 'bodyweight_hold', 'cardio_time'];
 /** Unitatea, scrisă mereu lângă greutate. */
 export const LOAD_LABEL: Record<LoadMode, string> = {
-  machine_displayed_kg: 'kg afișate de aparat', cable_stack_kg: 'kg afișate la cablu', dumbbell_each_kg: 'kg per ganteră', single_dumbbell_kg: 'kg, o ganteră', total_kg: 'kg total',
+  machine_displayed_kg: 'kg afișate de aparat', cable_stack_kg: 'kg afișate la cablu', dumbbell_each_kg: 'kg per ganteră', single_dumbbell_kg: 'kg, o ganteră', total_kg: 'kg total', plate_total_kg: 'kg în discuri, total (fără sanie sau bară)',
   bodyweight_reps: 'greutatea corpului', bodyweight_hold: 'secunde de menținere', cardio_time: 'minute',
 };
 export const isCardio = (m?: LoadMode | null) => m === 'cardio_time';
 export const isHold = (m?: LoadMode | null) => m === 'bodyweight_hold';
 export const hasWeight = (m?: LoadMode | null) => !m || !['bodyweight_reps', 'bodyweight_hold', 'cardio_time'].includes(m);
 /** Ce are reglaje și diferă de la o sală la alta. */
-export const isMachine = (e: Pick<ExerciseDefinition, 'loadMode' | 'settingsFields'>) => e.loadMode === 'machine_displayed_kg' || e.loadMode === 'cable_stack_kg' || e.settingsFields.length > 0;
+export const isMachine = (e: Pick<ExerciseDefinition, 'loadMode' | 'settingsFields' | 'initialConfidence'>) => e.initialConfidence !== 'new_non_machine' && (['machine_displayed_kg', 'cable_stack_kg', 'plate_total_kg'].includes(e.loadMode) || e.settingsFields.length > 0);
 
 export const CATEGORY_LABEL: Record<ExerciseDefinition['category'], string> = { lower: 'Picioare și fesieri', upper: 'Partea superioară', core: 'Trunchi', cardio: 'Cardio', other: 'Ale mele' };
 
@@ -69,14 +70,16 @@ export const SETTING_LABEL: Record<string, string> = {
   seat: 'Scaun', backrest: 'Spătar', footPlatform: 'Platforma pentru picioare', safetyStop: 'Opritor de siguranță', startAngle: 'Unghi de pornire', pad: 'Perne', thighPad: 'Suport coapse',
   ankleRoller: 'Rolă glezne', rangeOfMotion: 'Amplitudine', backSupport: 'Suport spate', hipPad: 'Pernă bazin', pulleyHeight: 'Înălțime scripete', ankleCuff: 'Manșetă gleznă', chestPad: 'Suport piept',
   handle: 'Mânere', speedKmh: 'Viteză (km/h)', inclinePercent: 'Înclinație (%)', level: 'Nivel', seatHeight: 'Înălțime șa', seatDistance: 'Distanță șa', resistance: 'Rezistență',
+  sledWeightKnownKg: 'Greutatea saniei, dacă o știi (kg)', barWeightKnownKg: 'Greutatea barei, dacă o știi (kg)', barHeight: 'Înălțimea barei', benchHeight: 'Înălțimea băncii', platformHeight: 'Înălțimea platformei',
+  shoulderPad: 'Suport umeri', platform: 'Platformă', bench: 'Bancă', footSupport: 'Suport picioare', rope: 'Frânghie',
 };
 
 const ASSET_RE = /^illustrations\/[a-z0-9-]+\.svg$/;
 /** Doar resursele livrate cu aplicația; orice altă cale din fișier e ignorată. */
-export const LOCAL_ASSETS: ReadonlySet<string> = new Set((bundled as { exercises: { illustration: { asset: string } }[] }).exercises.map((e) => e.illustration.asset));
+export const LOCAL_ASSETS: ReadonlySet<string> = new Set([bundled, expansion01].flatMap((f) => f.exercises as { illustration: { asset: string } }[]).map((e) => e.illustration.asset));
 
 export type LibraryItem = Omit<ExerciseDefinition, keyof import('./types').BaseEntity> & { id: ID };
-export interface LibraryFile { schemaVersion: number; locations: { id: ID; name: string }[]; exercises: LibraryItem[]; warnings: string[] }
+export interface LibraryFile { schemaVersion: number; locations: { id: ID; name: string }[]; exercises: LibraryItem[]; warnings: string[]; /** extensie: adaugă doar ce lipsește, nu schimbă ce există */ addOnly?: boolean }
 
 function parseIllustration(x: unknown, where: string, warnings: string[]): ExerciseIllustration | null {
   if (!isObj(x)) { warnings.push(`${where}: fără ilustrație.`); return null; }
@@ -92,7 +95,8 @@ function parseIllustration(x: unknown, where: string, warnings: string[]): Exerc
   return { asset: x.asset, mode: x.mode, width, height, frames, verificationStatus: optStr(x.verificationStatus, where, 60) ?? 'illustrative_draft', note: optStr(x.note, where) };
 }
 
-export function parseLibrary(raw: Obj): LibraryFile {
+/** `known`: exercițiile deja din aplicație, ca alternativele unei extensii să poată trimite și la ele. */
+export function parseLibrary(raw: Obj, known: Iterable<ID> = []): LibraryFile {
   if (raw.kind !== LIBRARY_KIND) fail('Fișierul nu este o bibliotecă de exerciții Movement.');
   if (raw.schemaVersion !== LIBRARY_VERSION) fail(`Versiunea ${String(raw.schemaVersion)} a bibliotecii nu e cunoscută încă.`);
   const warnings: string[] = [];
@@ -116,17 +120,26 @@ export function parseLibrary(raw: Obj): LibraryFile {
       alternativeIds: arr(e.alternativeIds ?? [], name, 20).map((a) => idStr(a, `${name}, alternative`)), alternativeNote: optStr(e.alternativeNote, name),
       loadMode: e.loadMode as LoadMode, restSeconds: { min, max }, settingsFields: arr(e.settingsFields ?? [], name, 20).map((f) => str(f, name, 40)),
       illustration: e.custom === true ? null : parseIllustration(e.illustration, name, warnings),
+      ...(typeof e.perSideDefault === 'boolean' ? { perSideDefault: e.perSideDefault } : {}),
       equipmentVerification: optStr(e.equipmentVerification, name, 80), sourceLinks: httpsUrls(e.sourceLinks), ...(e.custom === true ? { custom: true } : {}),
     };
   });
   if (!exercises.length) fail('Biblioteca nu conține exerciții.');
-  for (const e of exercises) for (const a of e.alternativeIds) if (!seen.has(a)) warnings.push(`${e.name}: alternativa „${a}” nu e în fișier.`);
+  const all = new Set([...seen, ...known]);
+  for (const e of exercises) for (const a of e.alternativeIds) if (!all.has(a)) warnings.push(`${e.name}: alternativa „${a}” nu e în bibliotecă.`);
   const locations = (Array.isArray(raw.locationPresets) ? raw.locationPresets : []).filter(isObj).map((l) => ({ id: idStr(l.id, 'Locație'), name: str(l.name, 'Locație', 80) }));
-  return { schemaVersion: LIBRARY_VERSION, locations, exercises, warnings };
+  return { schemaVersion: LIBRARY_VERSION, locations, exercises, warnings, ...(raw.mergeMode === 'add_only_by_id' ? { addOnly: true } : {}) };
 }
 
 let builtIn: LibraryFile | null = null;
-export const builtInLibrary = () => (builtIn ??= parseLibrary(bundled as unknown as Obj));
+/** Biblioteca livrată: cele 18 exerciții inițiale + extensiile, unite după id (primul rămâne). */
+export function builtInLibrary(): LibraryFile {
+  if (builtIn) return builtIn;
+  const base = parseLibrary(bundled as unknown as Obj);
+  const have = new Set(base.exercises.map((e) => e.id));
+  const ext = parseLibrary(expansion01 as unknown as Obj, have);
+  return (builtIn = { ...base, exercises: [...base.exercises, ...ext.exercises.filter((e) => !have.has(e.id))], warnings: [...base.warnings, ...ext.warnings] });
+}
 
 const same = (a: unknown, b: unknown) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
 const fieldsOf = (e: LibraryItem) => Object.keys(e).filter((k) => k !== 'id') as (keyof LibraryItem)[];
@@ -138,7 +151,7 @@ export function previewLibrary(store: Store, file: LibraryFile): LibraryPreview 
   for (const e of file.exercises) {
     const cur = store.get('exercises', e.id);
     if (!cur) added.push(e);
-    else if (fieldsOf(e).some((k) => !same(cur[k as keyof ExerciseDefinition], e[k]))) updated.push(e);
+    else if (!file.addOnly && fieldsOf(e).some((k) => !same(cur[k as keyof ExerciseDefinition], e[k]))) updated.push(e);
     else unchanged++;
   }
   const have = new Set(movementSettings(store)?.locations.map((l) => l.id) ?? []);
@@ -211,7 +224,7 @@ export async function addCustomExercise(store: Store, d: CustomDraft) {
   const rec: ExerciseDefinition = {
     ...store.base('manual', { id: `custom-${newId().toLowerCase()}` }), name, nameRo: d.nameRo?.trim() ?? '', category: d.category, equipment: '', initialConfidence: 'new', muscles: [], setup: [], execution: d.notes?.trim() ? [d.notes.trim()] : [],
     commonMistakes: [], alternativeIds: [], loadMode: d.loadMode, restSeconds: isCardio(d.loadMode) ? { min: 0, max: 0 } : { min: 60, max: 90 },
-    settingsFields: d.loadMode === 'machine_displayed_kg' || d.loadMode === 'cable_stack_kg' ? ['seat', 'backrest', 'handle'] : [], illustration: null, sourceLinks: [], custom: true,
+    settingsFields: d.loadMode === 'machine_displayed_kg' || d.loadMode === 'cable_stack_kg' || d.loadMode === 'plate_total_kg' ? ['seat', 'backrest', 'handle'] : [], illustration: null, sourceLinks: [], custom: true,
   };
   await store.commit({ actor: 'user', kind: 'movement.exercise', description: `Exercițiu nou: ${name}`, ops: [{ type: 'put', collection: 'exercises', record: rec }] });
   return rec;
@@ -225,7 +238,7 @@ export function searchExercises(xs: ExerciseDefinition[], q: string) {
 
 /** Un rând nou într-o sesiune sau într-un șablon, cu valori obișnuite (fără greutate inventată). */
 export function entryFor(e: ExerciseDefinition, section: 'warmup' | 'main' | 'cooldown' = 'main', from?: ExerciseTemplate | null): ExerciseTemplate {
-  const base = { id: newId(), name: e.name, exerciseId: e.id, section, loadMode: e.loadMode, weight: null, perSide: from && from.exerciseId === e.id ? from.perSide : ['dead-bug', 'cable-kickback'].includes(e.id), optional: from?.optional ?? false };
+  const base = { id: newId(), name: e.name, exerciseId: e.id, section, loadMode: e.loadMode, weight: null, perSide: from && from.exerciseId === e.id ? from.perSide : (e.perSideDefault ?? ['dead-bug', 'cable-kickback'].includes(e.id)), optional: from?.optional ?? false };
   if (isCardio(e.loadMode)) return { ...base, sets: 1, reps: null, minutesMin: from?.minutesMin ?? 10, minutesMax: from?.minutesMax ?? from?.minutesMin ?? 10, effort: from?.effort ?? 'ușoară', restSec: null };
   const sets = from && !isCardio(from.loadMode) ? from.sets : 2;
   if (isHold(e.loadMode)) return { ...base, sets, reps: null, secondsMin: from?.secondsMin ?? 20, secondsMax: from?.secondsMax ?? 30, restSec: e.restSeconds.min, restMaxSec: e.restSeconds.max };

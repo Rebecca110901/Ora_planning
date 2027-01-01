@@ -37,7 +37,7 @@ export default function Guide() {
   return (
     <Screen>
       <BackButton fallback="/movement" />
-      <T style={{ fontFamily: fonts.serifItalic, fontSize: 38, lineHeight: 44, color: colors.ink }} accessibilityRole="header">{e.name}</T>
+      <T style={{ fontFamily: fonts.serifItalic, fontSize: 38, lineHeight: 44, color: colors.ink, ...lining }} accessibilityRole="header">{e.name}</T>
       <T v="label" style={{ marginTop: 2 }}>{[e.nameRo, e.muscles.join(', ')].filter(Boolean).join(' · ')}</T>
       {e.equipment ? <T v="label" style={{ fontSize: 13 }}>{e.equipment[0].toUpperCase() + e.equipment.slice(1)}</T> : null}
 
@@ -133,7 +133,7 @@ function MachineSheet({ m, e, profile, loc, onClose, onDone }: { m: Movement; e:
     <BottomSheet title={profile ? profile.name : isMachine(e) ? 'Aparat nou' : 'Notă nouă'} onClose={onClose} footer={<View>{err ? <T v="label" style={{ color: colors.warning, marginBottom: space.sm }}>{err}</T> : null}<Button label="Salvează" onPress={save} /></View>}>
       <Field label="Nume"><Input value={f.name} onChangeText={(v) => up({ name: v })} placeholder={`ex. ${e.name} A`} /></Field>
       <Field label="Locația"><Chips>{locs.map((l) => <Chip key={l.id} small label={l.name} selected={f.locationId === l.id} onPress={() => up({ locationId: l.id })} />)}</Chips></Field>
-      {e.settingsFields.map((k) => <Field key={k} label={SETTING_LABEL[k] ?? k}><Input value={f.settings[k] ?? ''} onChangeText={(v) => up({ settings: { ...f.settings, [k]: v } })} placeholder="ex. poziția 4" accessibilityLabel={SETTING_LABEL[k] ?? k} /></Field>)}
+      {e.settingsFields.map((k) => <Field key={k} label={SETTING_LABEL[k] ?? k}><Input value={f.settings[k] ?? ''} onChangeText={(v) => up({ settings: { ...f.settings, [k]: v } })} placeholder={k.endsWith('Kg') ? 'opțional' : 'ex. poziția 4'} accessibilityLabel={SETTING_LABEL[k] ?? k} /></Field>)}
       <Field label="Note"><Input value={f.notes ?? ''} onChangeText={(v) => up({ notes: v })} multiline /></Field>
       <Field label="Cât de bine îl cunoști"><Chips>{LEVELS.map((l) => <Chip key={l} small label={CONFIDENCE_LABEL[l]} selected={f.confidence === l} onPress={() => up({ confidence: f.confidence === l ? null : l })} />)}</Chips></Field>
       <Field label="Fotografie (opțional)">

@@ -5,7 +5,7 @@ import { ensureDefaults } from '@/data/defaults';
 import { Store } from '@/data/store';
 import { deleteWorkout, editSet, finishWorkout, lastElsewhere, movementData, plannedOn, reopenWorkout, sessionsOn, sessionState, setMachine, startSession, suggestedMinutes, syncPlanner, toggleSet, type StartContext } from './movement';
 import { CHALLENGE_TEMPLATES, challengeProgress, minutesOn, saveChallenge, setPaused } from './movementChallenges';
-import { addCustomExercise, builtInLibrary, confidenceOf, ensureMovement, importLibrary, movementSettings, parseJson, parseLibrary, previewLibrary, saveProfile, seriesKey, setConfidence } from './movementLibrary';
+import { addCustomExercise, builtInLibrary, confidenceOf, ensureMovement, entryFor, importLibrary, movementSettings, parseJson, parseLibrary, previewLibrary, saveProfile, seriesKey, setConfidence } from './movementLibrary';
 import { activateProgram, agendaOps, applyEdit, editSession, exportProgram, importProgram, importState, moveSession, parseProgram, pauseProgram, sessionIdFor, setSessionSkipped, setShortVersion, syncSessions, taskIdFor, type ActivateOptions } from './movementProgram';
 import { deleteBodyEntry, exerciseSeries, exportLibrary, periodStats, saveBodyEntry } from './movementStats';
 import { deleteTask, moveTask, setDone } from './tasks';
@@ -60,13 +60,13 @@ const train = async (s: PlannedSession, kg: number | null, loc = 'area-gym-cores
 beforeEach(async () => { adapter = new MemoryAdapter(); store = new Store(adapter); await store.init(); await ensureDefaults(store); await ensureMovement(store); });
 
 describe('biblioteca', () => {
-  it('are 18 exerciții cu ilustrații care există; repetarea nu dublează', async () => {
-    expect(store.all('exercises')).toHaveLength(18);
+  it('are 30 de exerciții (18 + extensia 01) cu ilustrații care există; repetarea nu dublează', async () => {
+    expect(store.all('exercises')).toHaveLength(30);
     for (const e of store.all('exercises')) expect(existsSync(`assets/movement/${e.illustration!.asset}`)).toBe(true);
     const n = store.history(500).length;
     await ensureMovement(store);
     const p = await importLibrary(store, builtInLibrary());
-    expect(p.unchanged).toBe(18);
+    expect(p.unchanged).toBe(30);
     expect(store.history(500).length).toBe(n);
   });
   it('respinge fișiere greșite și ignoră căi din afara aplicației', () => {
@@ -80,15 +80,59 @@ describe('biblioteca', () => {
     expect(() => parseLibrary(bad)).toThrow(/încărcare/);
   });
   it('exportul se reimportă identic, inclusiv exercițiile proprii', async () => {
-    await addCustomExercise(store, { name: 'Bulgarian Split Squat', category: 'lower', loadMode: 'dumbbell_each_kg' });
+    await addCustomExercise(store, { name: 'Pistol Squat', category: 'lower', loadMode: 'dumbbell_each_kg' });
     const f = parseLibrary(JSON.parse(JSON.stringify(exportLibrary(store.all('exercises'), movementSettings(store)!))));
-    expect(previewLibrary(store, f)).toMatchObject({ added: [], updated: [], unchanged: 19 });
+    expect(previewLibrary(store, f)).toMatchObject({ added: [], updated: [], unchanged: 31 });
   });
   it('familiar nu înseamnă „cu încredere”', async () => {
     const e = store.get('exercises', 'leg-press')!;
     expect(confidenceOf(movementSettings(store), e)).toBe('familiar');
     await setConfidence(store, 'leg-press', 'confident');
     expect(confidenceOf(movementSettings(store), e)).toBe('confident');
+  });
+});
+
+describe('extensia 01', () => {
+  const raw = () => JSON.parse(readFileSync('src/data/movement/exercises-expansion-01.json', 'utf8'));
+  const seedOld = async () => { // telefonul cu versiunea anterioară: doar cele 18
+    const a = new MemoryAdapter(); const s = new Store(a); await s.init(); await ensureDefaults(s);
+    await importLibrary(s, parseLibrary(JSON.parse(readFileSync('src/data/movement/exercises.json', 'utf8'))), 'system');
+    return { a, s };
+  };
+  it('adaugă 12 la cele 18 fără să atingă programul, sesiunile, agenda, istoricul sau setările', async () => {
+    const { a, s } = await seedOld();
+    expect(s.all('exercises')).toHaveLength(18);
+    await importProgram(s, parseProgram(JSON.parse(JSON.stringify(sample())), s.all('exercises')), TODAY);
+    await activateProgram(s, 'test-12w-v1', OPT, TODAY);
+    await logActivity(s, { type: 'walking', date: TODAY, minutes: 20 });
+    await setConfidence(s, 'leg-press', 'confident');
+    const before = new Map([...a.records].map(([k, v]) => [k, JSON.stringify(v)]));
+    await ensureMovement(s); await ensureMovement(s);
+    expect(s.all('exercises')).toHaveLength(30);
+    expect(new Set(s.all('exercises').map((e) => e.name.toLowerCase())).size).toBe(30);
+    for (const [k, v] of before) expect(JSON.stringify(a.records.get(k))).toBe(v);
+    expect([...a.records.keys()].filter((k) => !before.has(k)).every((k) => k.startsWith('exercises/'))).toBe(true);
+  });
+  it('importul din fișier e idempotent, doar adaugă, iar alternativele se verifică pe ansamblu', async () => {
+    const { s } = await seedOld();
+    const ids = s.all('exercises').map((e) => e.id);
+    expect(parseLibrary(raw(), ids).warnings).toEqual([]);
+    expect((await importLibrary(s, parseLibrary(raw(), ids))).added).toHaveLength(12);
+    const f = raw(); f.exercises[0].name = 'Altceva';
+    expect(previewLibrary(s, parseLibrary(f, ids))).toMatchObject({ added: [], updated: [], unchanged: 12, warnings: [] });
+    for (const e of s.all('exercises')) for (const x of e.alternativeIds) expect(s.get('exercises', x)).toBeDefined();
+  });
+  it('un exercițiu nou intră într-o sesiune cu valorile lui, fără greutate inventată', async () => {
+    const e = (id: string) => entryFor(store.get('exercises', id)!);
+    expect(['bulgarian-split-squat', 'step-up', 'bird-dog', 'dead-bug', 'glute-bridge'].map((x) => e(x).perSide)).toEqual([true, true, true, true, false]);
+    expect(e('incline-leg-press')).toMatchObject({ loadMode: 'plate_total_kg', weight: null });
+    await activate();
+    await editSession(store, sess('w02-a'), { entries: sess('w02-a').entries.map((x) => (x.exerciseId === 'leg-press' ? { ...e('incline-leg-press'), id: x.id } : x)) }, 'this', TODAY);
+    await train(sess('w01-a'), 40);
+    const w = await startSession(store, d(), ctx(), { session: sess('w02-a'), date: '2027-01-09', locationId: 'area-gym-coresi' });
+    expect(w.exercises.find((x) => x.exerciseId === 'incline-leg-press')!.sets.every((x) => x.weight === null && !x.done)).toBe(true);
+    const f = parse(exportProgram(store.get('trainingPrograms', 'test-12w-v1')!, all()));
+    expect(f.unknownExercises).toEqual([]);
   });
 });
 
