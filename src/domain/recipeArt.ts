@@ -1,11 +1,11 @@
 /**
  * Ilustrația unei rețete din Cookbook. Se află la afișare; rețetele nu se modifică.
  * Ordinea: imaginea utilizatoarei (`imageUri`, în UI) → ilustrația aleasă de ea → ID-ul original → titlul exact,
- * doar în aceeași categorie și doar dacă potrivirea e unică.
+ * în aceeași categorie (când manifestul o știe pe cea din Ora) și doar dacă potrivirea e unică.
  */
-import { mapCategory, mealTagsOf } from './recipes';
+import { CATEGORY_LABEL, mapCategory, mealTagsOf } from './recipes';
 import { RECIPE_ART } from './recipeArtIndex';
-import type { Recipe } from './types';
+import type { Recipe, RecipeCategory } from './types';
 
 type R = Pick<Recipe, 'id' | 'title' | 'category' | 'tags' | 'externalId' | 'illustration' | 'deletedAt'>;
 const norm = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
@@ -19,8 +19,8 @@ for (const x of RECIPE_ART) byTitle.set(norm(x.title), [...(byTitle.get(norm(x.t
 const byId = (r: R) => KEY_OF.get(r.externalId ?? '') ?? KEY_OF.get(r.id) ?? null;
 function byName(r: R): string | null {
   const own = r.category ?? (mealTagsOf(r).includes('mic dejun') ? 'breakfast' : null);
-  const found = (byTitle.get(norm(r.title)) ?? []).filter((x) => mapCategory(x.category) === own);
-  return own && found.length === 1 ? found[0].key : null;
+  const found = (byTitle.get(norm(r.title)) ?? []).filter((x) => x.group || (own && mapCategory(x.category) === own));
+  return found.length === 1 ? found[0].key : null;
 }
 
 export function recipeIllustration(r: R, all: R[]): string | null {
@@ -32,4 +32,13 @@ export function recipeIllustration(r: R, all: R[]): string | null {
   const key = byName(r);
   // altă rețetă are deja ilustrația (după ID) sau același titlu: nu ghicim
   return key && !all.some((o) => o.id !== r.id && !o.deletedAt && (byId(o) ?? byName(o)) === key) ? key : null;
+}
+
+/** Grupurile din galeria de ilustrații. */
+export const artGroup = (x: (typeof RECIPE_ART)[number]) => x.group ?? CATEGORY_LABEL[mapCategory(x.category)!];
+export const ART_GROUPS = [...new Set(RECIPE_ART.map(artGroup))];
+const GROUP_OF: Partial<Record<RecipeCategory, string>> = { bowl: 'Bowls & Salads', salad: 'Bowls & Salads', oven: 'Modern & Oven', modern: 'Modern & Oven', snack: 'Snacks' };
+export function groupForCategory(c?: RecipeCategory | null): string {
+  const g = c ? GROUP_OF[c] ?? CATEGORY_LABEL[c] : '';
+  return ART_GROUPS.includes(g) ? g : ART_GROUPS[0];
 }

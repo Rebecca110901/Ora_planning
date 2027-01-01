@@ -409,4 +409,4 @@ slogan · disponibilitatea numelui · formulele scorurilor și predicțiilor · 
 - Ordinea: imaginea proprie (`imageUri`) → ilustrația aleasă manual (`illustration`) → ID-ul original → titlul exact, doar în aceeași categorie și doar dacă potrivirea e unică. Se află la afișare; rețetele nu se modifică și nu se reimportă.
 - `illustration`: absent = automat, `null` = fără ilustrație, altfel cheia din colecție. Se schimbă din „Editează” → „Imagine”.
 - Colecție nouă: PNG-urile și `manifest.json` în `assets/cookbook/<colecție>/`, apoi `python3 scripts/cookbook_art.py`.
-- Colecții: Breakfast 33, Traditional 41, Italian 21. `sourceIds` din manifest = ID-uri vechi ale aceleiași rețete („Ardei umpluți cu carne și orez”); dacă există ambele rețete, ilustrația nu se pune automat.
+- Colecții: Breakfast 33, Traditional 41, Italian 21, restul 45 (Bowls & Salads, Modern & Oven, Snacks; potrivire după titlu în orice categorie) = 140. `sourceIds` din manifest = ID-uri vechi ale aceleiași rețete („Ardei umpluți cu carne și orez”, „Broccoli gratinat cu pui și brânză”); dacă există ambele rețete, ilustrația nu se pune automat.

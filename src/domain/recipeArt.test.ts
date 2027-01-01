@@ -17,22 +17,27 @@ async function cookbook() {
 const draft = (r: Recipe, x: Partial<RecipeDraft> = {}): RecipeDraft => ({ ...r, prepMinutes: r.prepMinutes, ...x }) as RecipeDraft;
 
 describe('ilustrațiile din Cookbook', () => {
-  it('Breakfast 33, Traditional 41, Italian 21: fiecare rețetă are imaginea ei, celelalte rămân fără', async () => {
+  it('toate cele 140 de rețete au ilustrația lor, fiecare folosită o singură dată', async () => {
     const all = (await cookbook()).all('recipes');
-    const label: Record<string, string> = { breakfast: 'Breakfast', traditional: 'Traditional', italian: 'Italian' };
+    expect(all).toHaveLength(140);
+    const dirs = ['breakfast', 'traditional', 'italian', 'remaining'];
     const used = new Set<string>();
-    for (const [cat, n] of [['breakfast', 33], ['traditional', 41], ['italian', 21]] as const) {
-      const rs = all.filter((r) => r.category === cat);
-      expect(rs).toHaveLength(n);
-      for (const r of rs) {
-        const art = RECIPE_ART.find((x) => x.key === recipeIllustration(r, all));
-        expect(art, r.title).toMatchObject({ title: r.title, category: label[cat] });
-        used.add(art!.key);
-        for (const d of ['', 'thumbs/']) expect(existsSync(`assets/cookbook/${cat}/${d}${art!.key}.png`)).toBe(true);
-      }
+    for (const r of all) {
+      const art = RECIPE_ART.find((x) => x.key === recipeIllustration(r, all));
+      expect(art?.title, r.title).toBe(r.title);
+      used.add(art!.key);
+      for (const d of ['', 'thumbs/']) expect(dirs.filter((c) => existsSync(`assets/cookbook/${c}/${d}${art!.key}.png`))).toHaveLength(1);
     }
-    expect(used.size).toBe(RECIPE_ART.length);
-    expect(all.filter((r) => !label[r.category ?? ''] && recipeIllustration(r, all))).toEqual([]);
+    expect(used.size).toBe(140);
+    expect(RECIPE_ART).toHaveLength(140);
+  });
+
+  it('„Broccoli gratinat”: la fel, două ID-uri și o singură imagine', async () => {
+    const all = (await cookbook()).all('recipes');
+    const a = all.find((r) => r.title === 'Broccoli gratinat cu pui și brânză')!;
+    const other = { ...a, id: 'alta', externalId: a.externalId === 'ora-d02' ? 'ora-recipe-005' : 'ora-d02' };
+    expect(recipeIllustration(a, all)).toBe('ora-d02');
+    expect(recipeIllustration(a, [...all, other])).toBeNull();
   });
 
   it('„Ardei umpluți”: oricare dintre cele două ID-uri, dar niciuna dacă există ambele rețete', async () => {
@@ -48,7 +53,7 @@ describe('ilustrațiile din Cookbook', () => {
   it('fără ID: titlul exact, aceeași categorie, potrivire unică', async () => {
     const all = (await cookbook()).all('recipes').map((r) => ({ ...r, externalId: null as string | null }));
     const bf = all.filter((r) => r.category === 'breakfast');
-    expect(all.filter((r) => ['traditional', 'italian'].includes(r.category ?? '') && !recipeIllustration(r, all))).toEqual([]);
+    expect(all.filter((r) => !recipeIllustration(r, all))).toEqual([]);
     expect(bf.filter((r) => !recipeIllustration(r, all))).toEqual([]);
     const a = bf[0];
     expect(recipeIllustration({ ...a, title: ` ${a.title.toUpperCase()} ` }, all)).not.toBeNull();

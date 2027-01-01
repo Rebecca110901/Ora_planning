@@ -1,0 +1,458 @@
+{
+  "version": 1,
+  "collection": "Ora Cookbook · Final Collection",
+  "note": "45 unique remaining titles; attach only to existing recipes, ID or unique normalized title. No recipe import, edit or deletion.",
+  "recipes": [
+    {
+      "title": "Bowl cu pui, orez și legume",
+      "recipeId": "ora-l01",
+      "sourceIds": [
+        "ora-l01"
+      ],
+      "category": "modern",
+      "collectionGroup": "Bowls & Salads",
+      "image": "illustrations/ora-l01.png"
+    },
+    {
+      "title": "Bowl cu pui, orez, legume și sos de iaurt",
+      "recipeId": "ora-recipe-002",
+      "sourceIds": [
+        "ora-recipe-002"
+      ],
+      "category": "Bowl",
+      "collectionGroup": "Bowls & Salads",
+      "image": "illustrations/ora-recipe-002.png"
+    },
+    {
+      "title": "Bowl cu somon, orez, avocado și castraveți",
+      "recipeId": "ora-recipe-003",
+      "sourceIds": [
+        "ora-recipe-003"
+      ],
+      "category": "Bowl",
+      "collectionGroup": "Bowls & Salads",
+      "image": "illustrations/ora-recipe-003.png"
+    },
+    {
+      "title": "Bowl cu vită, cartofi copți și legume",
+      "recipeId": "ora-recipe-004",
+      "sourceIds": [
+        "ora-recipe-004"
+      ],
+      "category": "Bowl",
+      "collectionGroup": "Bowls & Salads",
+      "image": "illustrations/ora-recipe-004.png"
+    },
+    {
+      "title": "Bowl cu curcan, bulgur și morcovi copți",
+      "recipeId": "ora-extra-202612-l12",
+      "sourceIds": [
+        "ora-extra-202612-l12"
+      ],
+      "category": "modern",
+      "collectionGroup": "Bowls & Salads",
+      "image": "illustrations/ora-extra-202612-l12.png"
+    },
+    {
+      "title": "Bol cu cartofi copți, pui și salată de varză",
+      "recipeId": "ora-extra-202612-d19",
+      "sourceIds": [
+        "ora-extra-202612-d19"
+      ],
+      "category": "modern",
+      "collectionGroup": "Bowls & Salads",
+      "image": "illustrations/ora-extra-202612-d19.png"
+    },
+    {
+      "title": "Salată de paste cu pui și iaurt",
+      "recipeId": "ora-l05",
+      "sourceIds": [
+        "ora-l05"
+      ],
+      "category": "modern",
+      "collectionGroup": "Bowls & Salads",
+      "image": "illustrations/ora-l05.png"
+    },
+    {
+      "title": "Salată mediteraneană cu pui și cartofi",
+      "recipeId": "ora-l14",
+      "sourceIds": [
+        "ora-l14"
+      ],
+      "category": "modern",
+      "collectionGroup": "Bowls & Salads",
+      "image": "illustrations/ora-l14.png"
+    },
+    {
+      "title": "Salată Caesar cu pui și dressing de iaurt",
+      "recipeId": "ora-recipe-020",
+      "sourceIds": [
+        "ora-recipe-020"
+      ],
+      "category": "Salată",
+      "collectionGroup": "Bowls & Salads",
+      "image": "illustrations/ora-recipe-020.png"
+    },
+    {
+      "title": "Salată cu creveți, avocado și ou",
+      "recipeId": "ora-recipe-021",
+      "sourceIds": [
+        "ora-recipe-021"
+      ],
+      "category": "Salată",
+      "collectionGroup": "Bowls & Salads",
+      "image": "illustrations/ora-recipe-021.png"
+    },
+    {
+      "title": "Salată cu pui, avocado și ou",
+      "recipeId": "ora-recipe-022",
+      "sourceIds": [
+        "ora-recipe-022"
+      ],
+      "category": "Salată",
+      "collectionGroup": "Bowls & Salads",
+      "image": "illustrations/ora-recipe-022.png"
+    },
+    {
+      "title": "Salată cu ton, ou și cartofi",
+      "recipeId": "ora-recipe-023",
+      "sourceIds": [
+        "ora-recipe-023"
+      ],
+      "category": "Salată",
+      "collectionGroup": "Bowls & Salads",
+      "image": "illustrations/ora-recipe-023.png"
+    },
+    {
+      "title": "Salată de paste cu ton și legume",
+      "recipeId": "ora-recipe-024",
+      "sourceIds": [
+        "ora-recipe-024"
+      ],
+      "category": "Salată",
+      "collectionGroup": "Bowls & Salads",
+      "image": "illustrations/ora-recipe-024.png"
+    },
+    {
+      "title": "Salată de cartofi cu pui, fasole verde și muștar",
+      "recipeId": "ora-extra-202612-l03",
+      "sourceIds": [
+        "ora-extra-202612-l03"
+      ],
+      "category": "modern",
+      "collectionGroup": "Bowls & Salads",
+      "image": "illustrations/ora-extra-202612-l03.png"
+    },
+    {
+      "title": "Salată de bulgur cu pui, sfeclă și cottage",
+      "recipeId": "ora-extra-202612-l07",
+      "sourceIds": [
+        "ora-extra-202612-l07"
+      ],
+      "category": "modern",
+      "collectionGroup": "Bowls & Salads",
+      "image": "illustrations/ora-extra-202612-l07.png"
+    },
+    {
+      "title": "Salată de quinoa cu ouă, cottage și legume crude",
+      "recipeId": "ora-extra-202612-l15",
+      "sourceIds": [
+        "ora-extra-202612-l15"
+      ],
+      "category": "modern",
+      "collectionGroup": "Bowls & Salads",
+      "image": "illustrations/ora-extra-202612-l15.png"
+    },
+    {
+      "title": "Chifteluțe de curcan cu couscous și salată",
+      "recipeId": "ora-l04",
+      "sourceIds": [
+        "ora-l04"
+      ],
+      "category": "modern",
+      "collectionGroup": "Modern & Oven",
+      "image": "illustrations/ora-l04.png"
+    },
+    {
+      "title": "Somon cu orez și castraveți",
+      "recipeId": "ora-d04",
+      "sourceIds": [
+        "ora-d04"
+      ],
+      "category": "modern",
+      "collectionGroup": "Modern & Oven",
+      "image": "illustrations/ora-d04.png"
+    },
+    {
+      "title": "Broccoli gratinat cu pui și brânză",
+      "recipeId": "ora-d02",
+      "sourceIds": [
+        "ora-d02",
+        "ora-recipe-005"
+      ],
+      "category": "modern",
+      "collectionGroup": "Modern & Oven",
+      "image": "illustrations/ora-d02.png"
+    },
+    {
+      "title": "Cartofi gratinați ușori cu curcan și broccoli",
+      "recipeId": "ora-l12",
+      "sourceIds": [
+        "ora-l12"
+      ],
+      "category": "acasă",
+      "collectionGroup": "Modern & Oven",
+      "image": "illustrations/ora-l12.png"
+    },
+    {
+      "title": "Cartofi gratinați cu pui și mozzarella",
+      "recipeId": "ora-recipe-006",
+      "sourceIds": [
+        "ora-recipe-006"
+      ],
+      "category": "La cuptor",
+      "collectionGroup": "Modern & Oven",
+      "image": "illustrations/ora-recipe-006.png"
+    },
+    {
+      "title": "Dovlecei umpluți cu curcan și mozzarella",
+      "recipeId": "ora-d07",
+      "sourceIds": [
+        "ora-d07"
+      ],
+      "category": "tradițional-modern",
+      "collectionGroup": "Modern & Oven",
+      "image": "illustrations/ora-d07.png"
+    },
+    {
+      "title": "Dovlecei umpluți cu carne tocată",
+      "recipeId": "ora-recipe-008",
+      "sourceIds": [
+        "ora-recipe-008"
+      ],
+      "category": "La cuptor",
+      "collectionGroup": "Modern & Oven",
+      "image": "illustrations/ora-recipe-008.png"
+    },
+    {
+      "title": "Paste la cuptor cu carne tocată și mozzarella",
+      "recipeId": "ora-recipe-015",
+      "sourceIds": [
+        "ora-recipe-015"
+      ],
+      "category": "La cuptor",
+      "collectionGroup": "Modern & Oven",
+      "image": "illustrations/ora-recipe-015.png"
+    },
+    {
+      "title": "Ardei copți umpluți cu pui și orez",
+      "recipeId": "ora-d11",
+      "sourceIds": [
+        "ora-d11"
+      ],
+      "category": "modern",
+      "collectionGroup": "Modern & Oven",
+      "image": "illustrations/ora-d11.png"
+    },
+    {
+      "title": "Somon cu cartofi și legume la cuptor",
+      "recipeId": "ora-recipe-025",
+      "sourceIds": [
+        "ora-recipe-025"
+      ],
+      "category": "La cuptor",
+      "collectionGroup": "Modern & Oven",
+      "image": "illustrations/ora-recipe-025.png"
+    },
+    {
+      "title": "Caserolă cu pui, cartof dulce și broccoli",
+      "recipeId": "ora-extra-202612-l17",
+      "sourceIds": [
+        "ora-extra-202612-l17"
+      ],
+      "category": "modern",
+      "collectionGroup": "Modern & Oven",
+      "image": "illustrations/ora-extra-202612-l17.png"
+    },
+    {
+      "title": "Cartofi copți cu cottage, ton și porumb",
+      "recipeId": "ora-extra-202612-d08",
+      "sourceIds": [
+        "ora-extra-202612-d08"
+      ],
+      "category": "modern",
+      "collectionGroup": "Modern & Oven",
+      "image": "illustrations/ora-extra-202612-d08.png"
+    },
+    {
+      "title": "Chifteluțe de pește cu piure de mazăre",
+      "recipeId": "ora-l17",
+      "sourceIds": [
+        "ora-l17"
+      ],
+      "category": "modern",
+      "collectionGroup": "Modern & Oven",
+      "image": "illustrations/ora-l17.png"
+    },
+    {
+      "title": "Frittata cu curcan, dovlecel și brânză",
+      "recipeId": "ora-d14",
+      "sourceIds": [
+        "ora-d14"
+      ],
+      "category": "modern",
+      "collectionGroup": "Modern & Oven",
+      "image": "illustrations/ora-d14.png"
+    },
+    {
+      "title": "Wrap cu pui, mozzarella și sos de iaurt",
+      "recipeId": "ora-d01",
+      "sourceIds": [
+        "ora-d01"
+      ],
+      "category": "modern",
+      "collectionGroup": "Modern & Oven",
+      "image": "illustrations/ora-d01.png"
+    },
+    {
+      "title": "Quesadilla cu curcan și fasole roșie",
+      "recipeId": "ora-d09",
+      "sourceIds": [
+        "ora-d09"
+      ],
+      "category": "modern",
+      "collectionGroup": "Modern & Oven",
+      "image": "illustrations/ora-d09.png"
+    },
+    {
+      "title": "Burger de curcan cu salată și cartofi copți",
+      "recipeId": "ora-d13",
+      "sourceIds": [
+        "ora-d13"
+      ],
+      "category": "modern",
+      "collectionGroup": "Modern & Oven",
+      "image": "illustrations/ora-d13.png"
+    },
+    {
+      "title": "Tacos cu vită slabă, salată și iaurt",
+      "recipeId": "ora-extra-202612-d06",
+      "sourceIds": [
+        "ora-extra-202612-d06"
+      ],
+      "category": "modern",
+      "collectionGroup": "Modern & Oven",
+      "image": "illustrations/ora-extra-202612-d06.png"
+    },
+    {
+      "title": "Pita-pizza cu pui, mozzarella și legume",
+      "recipeId": "ora-extra-202612-d11",
+      "sourceIds": [
+        "ora-extra-202612-d11"
+      ],
+      "category": "modern",
+      "collectionGroup": "Modern & Oven",
+      "image": "illustrations/ora-extra-202612-d11.png"
+    },
+    {
+      "title": "Wrap cald cu omletă, pui și salată",
+      "recipeId": "ora-extra-202612-d15",
+      "sourceIds": [
+        "ora-extra-202612-d15"
+      ],
+      "category": "modern",
+      "collectionGroup": "Modern & Oven",
+      "image": "illustrations/ora-extra-202612-d15.png"
+    },
+    {
+      "title": "Orez cu vită și legume la tigaie",
+      "recipeId": "ora-l11",
+      "sourceIds": [
+        "ora-l11"
+      ],
+      "category": "modern",
+      "collectionGroup": "Modern & Oven",
+      "image": "illustrations/ora-l11.png"
+    },
+    {
+      "title": "Skyr simplu cu o banană",
+      "recipeId": "ora-extra-202612-s01",
+      "sourceIds": [
+        "ora-extra-202612-s01"
+      ],
+      "category": "rapid",
+      "collectionGroup": "Snacks",
+      "image": "illustrations/ora-extra-202612-s01.png"
+    },
+    {
+      "title": "Măr și un pumn mic de nuci",
+      "recipeId": "ora-extra-202612-s02",
+      "sourceIds": [
+        "ora-extra-202612-s02"
+      ],
+      "category": "rapid",
+      "collectionGroup": "Snacks",
+      "image": "illustrations/ora-extra-202612-s02.png"
+    },
+    {
+      "title": "Iaurt natural cu afine",
+      "recipeId": "ora-extra-202612-s03",
+      "sourceIds": [
+        "ora-extra-202612-s03"
+      ],
+      "category": "rapid",
+      "collectionGroup": "Snacks",
+      "image": "illustrations/ora-extra-202612-s03.png"
+    },
+    {
+      "title": "Cottage și roșii cherry",
+      "recipeId": "ora-extra-202612-s04",
+      "sourceIds": [
+        "ora-extra-202612-s04"
+      ],
+      "category": "rapid",
+      "collectionGroup": "Snacks",
+      "image": "illustrations/ora-extra-202612-s04.png"
+    },
+    {
+      "title": "Crackers integrali cu cottage",
+      "recipeId": "ora-extra-202612-s05",
+      "sourceIds": [
+        "ora-extra-202612-s05"
+      ],
+      "category": "rapid",
+      "collectionGroup": "Snacks",
+      "image": "illustrations/ora-extra-202612-s05.png"
+    },
+    {
+      "title": "Pară cu skyr",
+      "recipeId": "ora-extra-202612-s06",
+      "sourceIds": [
+        "ora-extra-202612-s06"
+      ],
+      "category": "rapid",
+      "collectionGroup": "Snacks",
+      "image": "illustrations/ora-extra-202612-s06.png"
+    },
+    {
+      "title": "Ou fiert și castravete",
+      "recipeId": "ora-extra-202612-s07",
+      "sourceIds": [
+        "ora-extra-202612-s07"
+      ],
+      "category": "rapid",
+      "collectionGroup": "Snacks",
+      "image": "illustrations/ora-extra-202612-s07.png"
+    },
+    {
+      "title": "Mandarine și migdale",
+      "recipeId": "ora-extra-202612-s08",
+      "sourceIds": [
+        "ora-extra-202612-s08"
+      ],
+      "category": "rapid",
+      "collectionGroup": "Snacks",
+      "image": "illustrations/ora-extra-202612-s08.png"
+    }
+  ]
+}

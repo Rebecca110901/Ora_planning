@@ -9,8 +9,8 @@ import {
   createRecipe, draftFromImport, fmtIngredient, kitchenProfile, lastUsed, parseIngredient, recipeMinutes, updateRecipe, type RecipeDraft,
 } from '@/domain/kitchen';
 import { DINNER, planWithPairing } from '@/domain/menu';
-import { CATEGORIES, CATEGORY_LABEL, mapCategory, healthTags, PROTEINS } from '@/domain/recipes';
-import { recipeIllustration } from '@/domain/recipeArt';
+import { CATEGORIES, CATEGORY_LABEL, healthTags, PROTEINS } from '@/domain/recipes';
+import { ART_GROUPS, artGroup, groupForCategory, recipeIllustration } from '@/domain/recipeArt';
 import { RECIPE_ART } from '@/domain/recipeArtIndex';
 import { addDays, toLocalDate } from '@/domain/time';
 import type { LocalDate, Recipe } from '@/domain/types';
@@ -63,13 +63,12 @@ function OwnImage({ uri, title, onError }: { uri: string; title: string; onError
 }
 
 function ArtPicker({ category, onPick, onClose }: { category?: Recipe['category']; onPick: (key: string) => void; onClose: () => void }) {
-  const groups = [...new Set(RECIPE_ART.map((x) => mapCategory(x.category)))];
-  const [cat, setCat] = useState(category && groups.includes(category) ? category : groups[0]);
+  const [group, setGroup] = useState(() => groupForCategory(category));
   return (
     <BottomSheet title="Ilustrații" onClose={onClose}>
-      <Chips>{groups.map((g) => g ? <Chip key={g} small label={CATEGORY_LABEL[g]} selected={cat === g} onPress={() => setCat(g)} /> : null)}</Chips>
+      <Chips>{ART_GROUPS.map((g) => <Chip key={g} small label={g} selected={group === g} onPress={() => setGroup(g)} />)}</Chips>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
-        {RECIPE_ART.filter((x) => mapCategory(x.category) === cat).map((x) => (
+        {RECIPE_ART.filter((x) => artGroup(x) === group).map((x) => (
           <Pressable key={x.key} onPress={() => onPick(x.key)} accessibilityRole="button" accessibilityLabel={x.title} style={({ pressed }) => [{ width: '33.33%', alignItems: 'center', padding: 4, marginBottom: space.sm, backgroundColor: colors.surfaceRaised }, pressed && { opacity: 0.6 }]}>
             <Image source={RECIPE_ART_FILES[x.key].thumb} resizeMode="contain" style={{ width: 92, height: 92, mixBlendMode: 'multiply' } as object} />
             <T v="label" style={{ fontSize: 11, lineHeight: 15, textAlign: 'center' }} numberOfLines={2}>{x.title}</T>
