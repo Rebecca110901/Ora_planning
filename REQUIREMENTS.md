@@ -433,3 +433,10 @@ slogan · disponibilitatea numelui · formulele scorurilor și predicțiilor · 
 - „+250 ml” folosește mărimea paharului din setări; corecția e „Altă cantitate” → „Anulează ultima”.
 - Movement și Sleep & Recovery refolosesc ilustrațiile `walking` și `sleep` din My Habits.
 - În Treatment ilustrația stă pe rândul cu progres; în lista zilei apare doar la suplimentele fără tratament.
+
+## My Cycle: rafinare vizuală (ianuarie 2027)
+
+- Doar prezentare (`src/domain/cycleView.ts`); datele, `cycle.ts` (estimarea), exportul, notificările și setările rămân neschimbate.
+- Calendar: plin = înregistrat, contur punctat = intervalul în care ar putea începe următoarea (`earliest`–`latest`), contur închis = azi, contur roz subțire = zile presupuse când sfârșitul nu e notat.
+- Istoric: bară doar la ciclurile finalizate care intră și în calcule; ciclul curent e separat, fără bară.
+- Simptome: proporțiile și energia medie apar de la 5 zile cu check-in; sub acest prag se arată doar ce s-a notat.
