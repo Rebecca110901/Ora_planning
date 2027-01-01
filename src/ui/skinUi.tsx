@@ -4,20 +4,23 @@
  * Folosește doar culorile din temă (compatibil cu o viitoare temă întunecată).
  */
 import { router } from 'expo-router';
-import { Check, ChevronLeft, ChevronRight, GripVertical, Plus, Repeat, Sparkles, Trash2 } from 'lucide-react-native';
+import { Check, ChevronLeft, ChevronRight, GripVertical, Moon, Plus, Repeat, Sparkles, Sun, Trash2 } from 'lucide-react-native';
 import { useMemo, useRef, useState } from 'react';
 import { Image, PanResponder, Pressable, StyleSheet, View, type GestureResponderEvent, type PanResponderGestureState } from 'react-native';
+import Svg, { Path } from 'react-native-svg';
 import { newId } from '@/data/ids';
 import { useCollection, useProfile } from '@/data/StoreProvider';
 import {
   CATEGORY_LABEL, checkRoutine, currentSlot, dayProgress, DAY_SHORT, LEVEL_LABEL, SLOT_LABEL, skinData, STATUS_LABEL,
   type SkinData, type SkinWarning,
 } from '@/domain/skin';
+import { illustrationOf } from '@/domain/skinArt';
 import { addDays, toLocalDate, toLocalTime } from '@/domain/time';
 import type { LocalDate, SkinProduct, SkinSlot, SkinStep } from '@/domain/types';
 import { Button, T } from './components';
 import { BottomSheet, Chip, Chips, Input, kitStyles, ProgressBar } from './kit';
-import { colors, fonts, hairline, radius, space } from './theme';
+import { SKIN_ART } from './skinArt';
+import { colors, fonts, hairline, lining, radius, space } from './theme';
 
 export const SKIN_ACCENT = colors.lavender;
 
@@ -56,7 +59,7 @@ export function WeekStrip({ d, weekStart, selected, today, onSelect, onShift }: 
               {(['morning', 'evening'] as const).map((sl) => {
                 const pr = p[sl];
                 const has = p.resolved[sl].steps.length > 0;
-                return <View key={sl} style={[s.dot, !has ? { opacity: 0 } : pr.complete ? { backgroundColor: SKIN_ACCENT, borderColor: SKIN_ACCENT } : pr.started ? { backgroundColor: colors.surfaceRaised, borderColor: SKIN_ACCENT } : null]} />;
+                return <View key={sl} style={[s.dot, !has ? { opacity: 0 } : pr.complete ? { backgroundColor: SLOT_LOOK[sl].mark, borderColor: SLOT_LOOK[sl].mark } : pr.started ? { backgroundColor: colors.surfaceRaised, borderColor: SLOT_LOOK[sl].mark } : null]} />;
               })}
             </View>
           </Pressable>
@@ -67,54 +70,77 @@ export function WeekStrip({ d, weekStart, selected, today, onSelect, onShift }: 
   );
 }
 
-/* ---------- Produs: miniatură ---------- */
+/* ---------- Imaginea produsului ---------- */
 
-export function ProductThumb({ p, size = 44 }: { p?: SkinProduct; size?: number }) {
-  if (p?.photo?.dataUrl) return <Image source={{ uri: p.photo.dataUrl }} style={{ width: size, height: size, borderRadius: radius.sm }} accessibilityIgnoresInvertColors accessibilityLabel={`Fotografie ${p.name}`} />;
+/** Dimineața: crem cald. Seara: lavandă. */
+export const SLOT_LOOK: Record<SkinSlot, { bg: string; idle: string; ink: string; mark: string; icon: typeof Sun }> = {
+  morning: { bg: '#F7EBD3', idle: '#FBF5E9', ink: '#9A7B45', mark: '#DDBF88', icon: Sun },
+  evening: { bg: '#E9E4F1', idle: '#F4F1F7', ink: '#7D6C96', mark: '#B6A9CC', icon: Moon },
+};
+
+/**
+ * Fotografia ta, altfel ilustrația produsului, altfel un contur simplu. Proporțiile se păstrează mereu (`contain`).
+ * `shelf` = ambalajul stă pe linia de jos a casetei, ca pe un raft.
+ */
+export function ProductArt({ p, size, shelf }: { p?: Pick<SkinProduct, 'name' | 'brand' | 'photo' | 'illustration'>; size: number; shelf?: boolean }) {
+  const box = { width: size, height: size };
+  if (p?.photo?.dataUrl) return <Image source={{ uri: p.photo.dataUrl }} resizeMode="contain" style={[box, { borderRadius: size > 80 ? radius.md : 8 }]} accessibilityIgnoresInvertColors accessibilityLabel={`Imagine ${p.name}`} />;
+  const art = p ? SKIN_ART[illustrationOf(p) ?? ''] : undefined;
+  if (art) {
+    return (
+      <View style={box}>
+        <Image source={size > 90 ? art.full : art.thumb} resizeMode="contain" style={[box, shelf && { transform: [{ translateY: (1 - art.base) * size }] }]} accessibilityIgnoresInvertColors accessibilityLabel={`Ilustrație ${p!.name}`} />
+      </View>
+    );
+  }
   return (
-    <View style={{ width: size, height: size, borderRadius: radius.sm, backgroundColor: colors.surfaceMilo, alignItems: 'center', justifyContent: 'center' }}>
-      <T style={{ fontFamily: fonts.serifItalic, fontSize: size * 0.42, color: colors.muted }}>{(p?.brand || p?.name || '?').slice(0, 1)}</T>
+    <View style={[box, { alignItems: 'center', justifyContent: shelf ? 'flex-end' : 'center' }]} accessible accessibilityLabel={`${p?.name ?? 'Produs'}, fără imagine`}>
+      <Svg width={size * 0.62} height={size * 0.72} viewBox="0 0 62 72">
+        <Path d="M25 4h12v11H25z M21 15h20v6H21z M16 27c0-3.500 2.500-6 6-6h18c3.500 0 6 2.500 6 6v39c0 2.500-1.500 4-4 4H20c-2.500 0-4-1.500-4-4z M23 38h16 M23 44h10" stroke="#CFC6B6" strokeWidth={1.6} fill="none" strokeLinecap="round" strokeLinejoin="round" />
+      </Svg>
     </View>
   );
 }
 
+export const ProductThumb = ({ p, size = 44 }: { p?: SkinProduct; size?: number }) => <ProductArt p={p} size={size} />;
+
 /* ---------- Un pas al rutinei ---------- */
 
-export function StepRow({ step, index, product, state, onToggle, onSkip, onOpen, disabled }: {
-  step: SkinStep; index: number; product?: SkinProduct; state: 'done' | 'skipped' | 'none';
+export function StepRow({ step, index, slot, product, state, onToggle, onSkip, onOpen, disabled }: {
+  step: SkinStep; index: number; slot: SkinSlot; product?: SkinProduct; state: 'done' | 'skipped' | 'none';
   onToggle: () => void; onSkip: () => void; onOpen: () => void; disabled?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const done = state === 'done', skipped = state === 'skipped';
+  const look = SLOT_LOOK[slot];
   return (
-    <View style={[s.step, skipped && { opacity: 0.55 }]}>
-      <Pressable onPress={onToggle} disabled={disabled} accessibilityRole="checkbox" accessibilityState={{ checked: done, disabled }} accessibilityLabel={`Pasul ${index + 1}: ${product?.name ?? 'produs șters'}`} style={s.checkHit}>
-        <View style={[s.check, done && { backgroundColor: SKIN_ACCENT, borderColor: SKIN_ACCENT }]}>{done ? <Check size={15} color={colors.onPrimary} strokeWidth={2.4} /> : <T v="label" style={{ fontSize: 12 }}>{index + 1}</T>}</View>
-      </Pressable>
-      <Pressable onPress={() => setOpen((x) => !x)} style={{ flex: 1 }} accessibilityRole="button" accessibilityHint="Arată instrucțiunile">
-        <View style={{ flexDirection: 'row', gap: space.md, alignItems: 'center' }}>
-          <ProductThumb p={product} size={40} />
+    <View style={[s.step, skipped && { opacity: 0.5 }]}>
+      <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+        <Pressable onPress={onToggle} disabled={disabled} accessibilityRole="checkbox" accessibilityState={{ checked: done, disabled }} accessibilityLabel={`Pasul ${index + 1}: ${product?.name ?? 'produs șters'}`} style={s.checkHit}>
+          <View style={[s.check, done && { backgroundColor: look.mark, borderColor: look.mark }]}>{done ? <Check size={14} color={colors.onPrimary} strokeWidth={2.4} /> : <T v="label" style={[lining, { fontSize: 12, lineHeight: 16 }]}>{index + 1}</T>}</View>
+        </Pressable>
+        <Pressable onPress={() => setOpen((x) => !x)} style={s.stepBody} accessibilityRole="button" accessibilityState={{ expanded: open }} accessibilityHint="Arată detaliile">
+          <View style={done ? { opacity: 0.55 } : undefined}><ProductArt p={product} size={58} /></View>
           <View style={{ flex: 1 }}>
-            <T v="body" style={[{ fontFamily: fonts.sansMedium }, (done || skipped) && { textDecorationLine: skipped ? 'line-through' : 'none' }]} numberOfLines={2}>{product?.name ?? 'Produs șters'}</T>
-            <T v="label" style={{ fontSize: 12 }} numberOfLines={1}>
-              {[product?.brand, product ? CATEGORY_LABEL[product.category] : null, step.optional ? 'opțional' : null, skipped ? 'omis' : null].filter(Boolean).join(' · ')}
-            </T>
+            <T v="body" style={[{ fontSize: 15.5, lineHeight: 21 }, done && { color: colors.muted }, skipped && { textDecorationLine: 'line-through' }]} numberOfLines={2}>{product?.name ?? 'Produs șters'}</T>
+            <T v="label" style={{ fontSize: 12, lineHeight: 17, marginTop: 1 }} numberOfLines={1}>{[product?.brand, product ? CATEGORY_LABEL[product.category] : null].filter(Boolean).join(' · ')}</T>
+            {step.optional || skipped ? <T v="label" style={{ fontSize: 12, lineHeight: 17, color: look.ink }}>{skipped ? 'omis azi' : 'opțional'}</T> : null}
           </View>
+        </Pressable>
+      </View>
+      {open || step.note ? (
+        <View style={{ marginLeft: 106, marginTop: 2, marginBottom: space.xs }}>
+          {step.note ? <T v="label" style={{ fontSize: 13, fontStyle: 'italic', color: colors.ink }}>{step.note}</T> : null}
+          {open && product?.amount ? <T v="label" style={{ fontSize: 13 }}>Cantitate: {product.amount}</T> : null}
+          {open && product?.usage ? <T v="label" style={{ fontSize: 13 }}>{product.usage}</T> : null}
+          {open ? (
+            <View style={{ flexDirection: 'row', gap: space.xl }}>
+              {product ? <Pressable onPress={onOpen} accessibilityRole="button" style={s.stepLink}><T v="label" style={{ color: colors.ink }}>Fișa produsului ›</T></Pressable> : null}
+              <Pressable onPress={onSkip} disabled={disabled} accessibilityRole="button" style={s.stepLink}><T v="label">{skipped ? 'Anulează omiterea' : 'Omite azi'}</T></Pressable>
+            </View>
+          ) : null}
         </View>
-        {(open || step.note) ? (
-          <View style={{ marginTop: space.sm, marginLeft: 52 }}>
-            {step.note ? <T v="label" style={{ fontStyle: 'italic', color: colors.ink }}>{step.note}</T> : null}
-            {open && product?.amount ? <T v="label">Cantitate: {product.amount}</T> : null}
-            {open && product?.usage ? <T v="label">{product.usage}</T> : null}
-            {open ? (
-              <View style={{ flexDirection: 'row', gap: space.lg, marginTop: 4 }}>
-                <Pressable onPress={onSkip} disabled={disabled} accessibilityRole="button" style={{ minHeight: 36, justifyContent: 'center' }}><T v="label" style={{ color: colors.ink }}>{skipped ? 'Anulează omiterea' : 'Omite azi'}</T></Pressable>
-                {product ? <Pressable onPress={onOpen} accessibilityRole="button" style={{ minHeight: 36, justifyContent: 'center' }}><T v="label" style={{ color: colors.ink }}>Fișa produsului ›</T></Pressable> : null}
-              </View>
-            ) : null}
-          </View>
-        ) : null}
-      </Pressable>
+      ) : null}
     </View>
   );
 }
@@ -156,7 +182,7 @@ export function ProductPicker({ products, title = 'Alege un produs', onPick, onC
       <Chips><Chip small label="Include terminate / expirate" selected={showAll} onPress={() => setShowAll((x) => !x)} /></Chips>
       {list.map((p) => (
         <Pressable key={p.id} onPress={() => onPick(p)} accessibilityRole="button" style={kitStyles.row}>
-          <ProductThumb p={p} size={36} />
+          <ProductThumb p={p} size={46} />
           <View style={{ flex: 1 }}>
             <T v="body">{p.name}</T>
             <T v="label" style={{ fontSize: 12 }}>{[p.brand, CATEGORY_LABEL[p.category], p.status !== 'in_use' ? STATUS_LABEL[p.status].toLowerCase() : null].filter(Boolean).join(' · ')}</T>
@@ -210,7 +236,7 @@ export function RoutineEditor({ title, slot, initial, products, onSave, onClose,
             <View style={s.editRow}>
               {handle}
               <T v="label" style={{ width: 18 }}>{i + 1}</T>
-              <ProductThumb p={p} size={34} />
+              <ProductThumb p={p} size={42} />
               <View style={{ flex: 1 }}>
                 <T v="body" numberOfLines={1}>{p?.name ?? 'Produs șters'}</T>
                 <View style={{ flexDirection: 'row', gap: space.md, marginTop: 2 }}>
@@ -358,8 +384,10 @@ const s = StyleSheet.create({
   day: { flex: 1, alignItems: 'center', paddingVertical: 6, borderRadius: radius.md, gap: 4, minHeight: 64 },
   num: { width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center' },
   dot: { width: 6, height: 6, borderRadius: 3, borderWidth: 1, borderColor: colors.divider },
-  step: { flexDirection: 'row', alignItems: 'flex-start', gap: space.sm, paddingVertical: space.md, borderBottomWidth: hairline, borderBottomColor: colors.divider },
-  checkHit: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', marginTop: -2 },
+  step: { paddingVertical: space.sm, borderBottomWidth: hairline, borderBottomColor: colors.divider },
+  checkHit: { width: 44, height: 58, marginLeft: -8, alignItems: 'center', justifyContent: 'center' },
+  stepBody: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 66 },
+  stepLink: { minHeight: 44, justifyContent: 'center' },
   check: { width: 28, height: 28, borderRadius: 14, borderWidth: 1.2, borderColor: colors.divider, alignItems: 'center', justifyContent: 'center' },
   warn: { backgroundColor: colors.surfaceRaised, borderRadius: radius.sm, padding: space.sm, borderWidth: hairline, borderColor: colors.divider },
   warnBar: { width: 3, borderRadius: 2 },

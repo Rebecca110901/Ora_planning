@@ -14,7 +14,7 @@ function readAsDataUrl(blob: Blob): Promise<string> {
   });
 }
 
-async function shrinkImage(file: File, maxW = 1600, maxH = 1600, quality = 0.82): Promise<PickedFile> {
+async function shrinkImage(file: File, maxW = 1600, maxH = 1600, quality = 0.82, keepAlpha = false): Promise<PickedFile> {
   const url = URL.createObjectURL(file);
   try {
     const img = await new Promise<HTMLImageElement>((resolve, reject) => {
@@ -27,7 +27,18 @@ async function shrinkImage(file: File, maxW = 1600, maxH = 1600, quality = 0.82)
     const c = document.createElement('canvas');
     c.width = Math.round(img.naturalWidth * scale);
     c.height = Math.round(img.naturalHeight * scale);
-    c.getContext('2d')!.drawImage(img, 0, 0, c.width, c.height);
+    const ctx = c.getContext('2d')!;
+    ctx.drawImage(img, 0, 0, c.width, c.height);
+    if (keepAlpha && file.type !== 'image/jpeg') {
+      // decupajele pe fundal transparent rămân PNG (în JPEG, fundalul ar deveni negru)
+      const px = ctx.getImageData(0, 0, c.width, c.height).data;
+      let clear = false;
+      for (let i = 3; i < px.length && !clear; i += 4) clear = px[i] < 250;
+      if (clear) {
+        const png = c.toDataURL('image/png');
+        return { name: file.name.replace(/\.\w+$/, '') + '.png', mime: 'image/png', size: Math.round((png.length * 3) / 4), dataUrl: png, kind: 'image' };
+      }
+    }
     const dataUrl = c.toDataURL('image/jpeg', quality);
     return { name: file.name.replace(/\.\w+$/, '') + '.jpg', mime: 'image/jpeg', size: Math.round((dataUrl.length * 3) / 4), dataUrl, kind: 'image' };
   } finally {
@@ -125,7 +136,7 @@ export async function pickReceiptImage(fromGallery = false): Promise<PickedFile 
 }
 
 /** O fotografie micșorată local (produse: ~700 px, jurnal: ~1200 px). Rămâne pe dispozitiv. */
-export async function pickImage(maxSide = 1200, capture = false): Promise<PickedFile | null> {
+export async function pickImage(maxSide = 1200, capture = false, keepAlpha = false): Promise<PickedFile | null> {
   const f = await chooseFile('image/*', capture);
-  return f ? shrinkImage(f, maxSide, maxSide, 0.8) : null;
+  return f ? shrinkImage(f, maxSide, maxSide, 0.8, keepAlpha) : null;
 }

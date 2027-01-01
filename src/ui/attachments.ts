@@ -16,6 +16,6 @@ export function downloadText(_name: string, _text: string, _mime?: string) {
 export async function pickReceiptImage(_fromGallery = false): Promise<PickedFile | null> {
   return null;
 }
-export async function pickImage(_maxSide = 1200, _capture = false): Promise<PickedFile | null> {
+export async function pickImage(_maxSide = 1200, _capture = false, _keepAlpha = false): Promise<PickedFile | null> {
   return null;
 }

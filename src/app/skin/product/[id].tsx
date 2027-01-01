@@ -3,21 +3,22 @@
  */
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Image, Pressable, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { newId } from '@/data/ids';
 import { useProfile, useStore } from '@/data/StoreProvider';
 import {
-  ACTIVE_LABEL, CATEGORY_LABEL, deleteProduct, ensureSkinDefaults, expiryInfo, productNotes, productUsage, replaceProductInSchedule, saveProduct,
+  ACTIVE_LABEL, CATEGORY_LABEL, deleteProduct, ensureSkinDefaults, expiryInfo, productNotes, productUsage, replaceProductInSchedule, saveProduct, setProductImage,
   STATUS_LABEL, type ProductDraft,
 } from '@/domain/skin';
+import { ILLUSTRATIONS, illustrationOf } from '@/domain/skinArt';
 import { toLocalDate } from '@/domain/time';
 import type { SkinActive, SkinCategory, SkinProduct } from '@/domain/types';
 import { pickImage } from '@/ui/attachments';
 import { Button, EditorialHeader, Screen, StatusNote, T } from '@/ui/components';
 import { longDate } from '@/ui/format';
-import { BackButton, Chip, Chips, DateField, Field, Input, kitStyles, Stepper } from '@/ui/kit';
-import { ProductPicker, useSkinData, Warnings } from '@/ui/skinUi';
-import { colors, radius, space } from '@/ui/theme';
+import { BackButton, BottomSheet, Chip, Chips, DateField, Field, Input, kitStyles, Stepper } from '@/ui/kit';
+import { ProductArt, ProductPicker, useSkinData, Warnings } from '@/ui/skinUi';
+import { colors, space } from '@/ui/theme';
 
 const EMPTY: ProductDraft = { name: '', brand: '', category: 'serum', actives: [], activesText: '', benefits: '', usage: '', amount: '', photo: null, openedOn: null, paoMonths: null, status: 'in_use', notes: '', preferredSlot: null, alternativeOf: null };
 
@@ -34,6 +35,7 @@ export default function SkinProductScreen() {
   const [err, setErr] = useState<string | null>(null);
   const [replace, setReplace] = useState(false);
   const [confirmDel, setConfirmDel] = useState(false);
+  const [gallery, setGallery] = useState(false);
   useEffect(() => { void ensureSkinDefaults(store); }, [store]);
   useEffect(() => {
     if (existing && loadedId !== existing.id) {
@@ -51,15 +53,26 @@ export default function SkinProductScreen() {
   const save = async () => {
     setErr(null);
     try {
-      const pid = await saveProduct(store, f, existing?.id);
+      // la redenumire, produsul își păstrează ilustrația
+      const keep = existing && f.illustration === undefined ? illustrationOf(existing) : null;
+      const pid = await saveProduct(store, keep ? { ...f, illustration: keep } : f, existing?.id);
       setMsg('Salvat.');
       if (!existing) router.replace({ pathname: '/skin/product/[id]', params: { id: pid } });
     } catch (e) { setErr((e as Error).message); }
   };
+  /** Imaginea unui produs existent se salvează imediat; la unul nou, odată cu fișa. */
+  const image = async (x: Pick<ProductDraft, 'photo' | 'illustration'>) => {
+    setErr(null);
+    try {
+      if (existing) await setProductImage(store, existing.id, x);
+      setF((v) => ({ ...v, ...x }));
+      if (existing) setMsg('Imaginea a fost schimbată.');
+    } catch (e) { setErr((e as Error).message); }
+  };
   const photo = async () => {
     try {
-      const p = await pickImage(700);
-      if (p) set('photo', { id: newId(), kind: 'image', name: p.name, mime: p.mime, size: p.size, dataUrl: p.dataUrl, createdAt: new Date().toISOString() });
+      const p = await pickImage(700, false, true);
+      if (p) await image({ photo: { id: newId(), kind: 'image', name: p.name, mime: p.mime, size: p.size, dataUrl: p.dataUrl, createdAt: new Date().toISOString() } });
     } catch (e) { setErr((e as Error).message); }
   };
   const exp = existing ? expiryInfo({ ...existing, ...f } as SkinProduct, today) : null;
@@ -72,12 +85,13 @@ export default function SkinProductScreen() {
       <EditorialHeader title={existing ? f.name || 'Produs' : 'Produs nou.'} compact small />
       {f.brand ? <T v="label" style={{ marginTop: -space.md }}>{f.brand}</T> : null}
 
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.lg, marginTop: space.lg }}>
-        {f.photo?.dataUrl ? <Image source={{ uri: f.photo.dataUrl }} style={{ width: 96, height: 96, borderRadius: radius.md }} accessibilityLabel="Fotografia produsului" />
-          : <View style={{ width: 96, height: 96, borderRadius: radius.md, backgroundColor: colors.surfaceMilo, alignItems: 'center', justifyContent: 'center' }}><T v="label">Fără foto</T></View>}
-        <View style={{ gap: space.sm }}>
-          <Button label={f.photo ? 'Schimbă fotografia' : 'Adaugă fotografia ta'} variant="ghost" onPress={photo} />
-          {f.photo ? <Pressable onPress={() => set('photo', null)} accessibilityRole="button" hitSlop={8}><T v="label">Elimină fotografia</T></Pressable> : null}
+      <View style={{ alignItems: 'center', marginTop: space.lg }}>
+        <ProductArt p={f} size={220} />
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', columnGap: space.xl, marginTop: space.sm }}>
+          <ImageLink label={f.photo ? 'Schimbă imaginea' : 'Încarcă o imagine'} onPress={photo} />
+          <ImageLink label="Alege o ilustrație" onPress={() => setGallery(true)} />
+          {f.photo ? <ImageLink quiet label={illustrationOf(f) ? 'Revino la ilustrație' : 'Elimină imaginea'} onPress={() => image({ photo: null })} />
+            : illustrationOf(f) ? <ImageLink quiet label="Fără ilustrație" onPress={() => image({ illustration: null })} /> : null}
         </View>
       </View>
 
@@ -124,6 +138,19 @@ export default function SkinProductScreen() {
       <View style={kitStyles.actions}><Button label="Salvează" onPress={save} /></View>
       {msg ? <StatusNote>{msg}</StatusNote> : null}
 
+      {gallery ? (
+        <BottomSheet title="Ilustrații" onClose={() => setGallery(false)}>
+          <View style={st.gallery}>
+            {ILLUSTRATIONS.map((x) => (
+              <Pressable key={x.key} onPress={() => { setGallery(false); void image({ photo: null, illustration: x.key }); }} accessibilityRole="button" accessibilityLabel={`${x.brand} ${x.name}`} style={({ pressed }) => [st.tile, pressed && { opacity: 0.6 }]}>
+                <ProductArt p={{ name: x.name, brand: x.brand, illustration: x.key }} size={88} />
+                <T v="label" style={{ fontSize: 11, lineHeight: 15, textAlign: 'center' }} numberOfLines={2}>{x.name}</T>
+              </Pressable>
+            ))}
+          </View>
+        </BottomSheet>
+      ) : null}
+
       {existing ? (
         <>
           <T v="meta" style={{ marginTop: space.xxl, marginBottom: space.sm }}>Folosit în</T>
@@ -150,3 +177,12 @@ export default function SkinProductScreen() {
     </Screen>
   );
 }
+
+function ImageLink({ label, onPress, quiet }: { label: string; onPress: () => void; quiet?: boolean }) {
+  return <Pressable onPress={onPress} accessibilityRole="button" style={{ minHeight: 44, justifyContent: 'center' }}><T v="label" style={quiet ? undefined : { color: colors.ink }}>{label}</T></Pressable>;
+}
+
+const st = StyleSheet.create({
+  gallery: { flexDirection: 'row', flexWrap: 'wrap' },
+  tile: { width: '33.33%', alignItems: 'center', paddingVertical: space.sm, paddingHorizontal: 4 },
+});

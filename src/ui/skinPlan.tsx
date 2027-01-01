@@ -78,7 +78,7 @@ export function SkinImportSheet({ d, today, onClose, onDone }: { d: SkinData; to
                 <Chip small label="Nu / nu știu" selected={!tolerated.includes(x.id)} onPress={() => setTolerated((xs) => xs.filter((y) => y !== x.id))} />
                 <Chip small label="Da" selected={tolerated.includes(x.id)} onPress={() => setTolerated((xs) => [...xs.filter((y) => y !== x.id), x.id])} />
               </Chips>
-              {!tolerated.includes(x.id) ? <T v="label" style={{ fontSize: 12, marginTop: 4 }}>Rămâne în așteptare; îl reintroduci din Program când ești pregătită.</T> : null}
+              {!tolerated.includes(x.id) ? <T v="label" style={{ fontSize: 12, marginTop: 4 }}>Rămâne în așteptare; îl reintroduci din Routine când ești pregătită.</T> : null}
             </Field>
           ))}
           {pv.anchors.length ? (

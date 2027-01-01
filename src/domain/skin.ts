@@ -337,7 +337,7 @@ export function skinStart(d: SkinData, tz: string): LocalDate | null {
 }
 
 export function rangeStats(d: SkinData, from: LocalDate, to: LocalDate, today: LocalDate, since: LocalDate | null = null) {
-  let morning = 0, evening = 0, slots = 0, completeDays = 0;
+  let morning = 0, evening = 0, morningSlots = 0, eveningSlots = 0, completeDays = 0;
   const days: { date: LocalDate; morning: boolean; evening: boolean }[] = [];
   const pm = productMap(d.products);
   const actives = new Map<SkinActive, number>();
@@ -346,7 +346,8 @@ export function rangeStats(d: SkinData, from: LocalDate, to: LocalDate, today: L
     if (since && date < since) continue;
     const p = dayProgress(d, date);
     const log = logFor(d.logs, date);
-    slots += Number(p.resolved.morning.steps.length > 0) + Number(p.resolved.evening.steps.length > 0);
+    morningSlots += Number(p.resolved.morning.steps.length > 0);
+    eveningSlots += Number(p.resolved.evening.steps.length > 0);
     morning += Number(p.morning.complete);
     evening += Number(p.evening.complete);
     if (p.morning.complete && p.evening.complete) completeDays++;
@@ -356,8 +357,9 @@ export function rangeStats(d: SkinData, from: LocalDate, to: LocalDate, today: L
       for (const s of steps) if (done.has(s.id)) for (const a of pm.get(s.productId)?.actives ?? []) actives.set(a, (actives.get(a) ?? 0) + 1);
     }
   }
+  const slots = morningSlots + eveningSlots;
   return {
-    morning, evening, slots, completeDays, days,
+    morning, evening, slots, morningSlots, eveningSlots, completeDays, days,
     rate: slots ? (morning + evening) / slots : null,
     actives: [...actives].map(([active, count]) => ({ active, count })).sort((a, b) => b.count - a.count),
   };
@@ -620,6 +622,11 @@ export async function saveProduct(store: Store, draft: ProductDraft, id?: ID) {
   const rec: SkinProduct = { ...store.base('manual'), ...clean };
   await store.commit({ actor: 'user', kind: 'skin.product', description: `Produs nou: ${clean.name}`, ops: [{ type: 'put', collection: 'skinProducts', record: rec }] });
   return rec.id;
+}
+
+/** Schimbă doar imaginea produsului; restul fișei, statusul și istoricul rămân. */
+export function setProductImage(store: Store, id: ID, changes: Pick<SkinProduct, 'photo'> | Pick<SkinProduct, 'illustration'> | Pick<SkinProduct, 'photo' | 'illustration'>) {
+  return store.commit({ actor: 'user', kind: 'skin.product', description: 'Skin Ritual: imaginea produsului', ops: [{ type: 'patch', collection: 'skinProducts', id, changes }] });
 }
 
 /** Unde e folosit un produs în programul curent / viitor și în rutinele salvate. */

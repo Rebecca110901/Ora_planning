@@ -1,0 +1,174 @@
+{
+  "version": 1,
+  "note": "Map existing products by brand and name; do not overwrite existing product status. Packaging illustrations are stylized approximations, not verified packshots.",
+  "products": [
+    {
+      "key": "garnier-micellar-water",
+      "brand": "Garnier",
+      "name": "Apă micelară Garnier",
+      "status_at_reference": "active",
+      "image": "illustrations/garnier-micellar-water.png",
+      "packaging": "stylized_approximation"
+    },
+    {
+      "key": "purito-bb-cream",
+      "brand": "Purito",
+      "name": "BB Cream",
+      "status_at_reference": "active",
+      "image": "illustrations/purito-bb-cream.png",
+      "packaging": "stylized_approximation"
+    },
+    {
+      "key": "cosrx-bha-blackhead-power-liquid",
+      "brand": "COSRX",
+      "name": "BHA Blackhead Power Liquid",
+      "status_at_reference": "active",
+      "image": "illustrations/cosrx-bha-blackhead-power-liquid.png",
+      "packaging": "stylized_approximation"
+    },
+    {
+      "key": "haruharu-black-rice-cleansing-gel",
+      "brand": "Haruharu Wonder",
+      "name": "Black Rice Moisture 5.5 Soft Cleansing Gel – Unscented",
+      "status_at_reference": "active",
+      "image": "illustrations/haruharu-black-rice-cleansing-gel.png",
+      "packaging": "stylized_approximation"
+    },
+    {
+      "key": "sereskin-brighten-rich-serum",
+      "brand": "Sereskin",
+      "name": "Brighten Rich Serum",
+      "status_at_reference": "active",
+      "image": "illustrations/sereskin-brighten-rich-serum.png",
+      "packaging": "stylized_approximation"
+    },
+    {
+      "key": "medicube-collagen-jelly-cream",
+      "brand": "Medicube",
+      "name": "Collagen Jelly Cream",
+      "status_at_reference": "active",
+      "image": "illustrations/medicube-collagen-jelly-cream.png",
+      "packaging": "stylized_approximation"
+    },
+    {
+      "key": "sereskin-glow-rich-serum",
+      "brand": "Sereskin",
+      "name": "Glow Rich Serum",
+      "status_at_reference": "active",
+      "image": "illustrations/sereskin-glow-rich-serum.png",
+      "packaging": "stylized_approximation"
+    },
+    {
+      "key": "boj-ground-rice-honey-mask",
+      "brand": "Beauty of Joseon",
+      "name": "Ground Rice and Honey Glow Mask",
+      "status_at_reference": "active",
+      "image": "illustrations/boj-ground-rice-honey-mask.png",
+      "packaging": "stylized_approximation"
+    },
+    {
+      "key": "isntree-hyaluronic-acid-water-essence",
+      "brand": "Isntree",
+      "name": "Hyaluronic Acid Water Essence",
+      "status_at_reference": "active",
+      "image": "illustrations/isntree-hyaluronic-acid-water-essence.png",
+      "packaging": "stylized_approximation"
+    },
+    {
+      "key": "revox-just-caffeine",
+      "brand": "Revox",
+      "name": "Just Caffeine 5%",
+      "status_at_reference": "active",
+      "image": "illustrations/revox-just-caffeine.png",
+      "packaging": "stylized_approximation"
+    },
+    {
+      "key": "purito-luminous-ceramide-sleeping-pack",
+      "brand": "Purito",
+      "name": "Luminous Ceramide Sleeping Pack",
+      "status_at_reference": "active",
+      "image": "illustrations/purito-luminous-ceramide-sleeping-pack.png",
+      "packaging": "stylized_approximation"
+    },
+    {
+      "key": "skin1004-centella-ampoule",
+      "brand": "SKIN1004",
+      "name": "Madagascar Centella Ampoule",
+      "status_at_reference": "active",
+      "image": "illustrations/skin1004-centella-ampoule.png",
+      "packaging": "stylized_approximation"
+    },
+    {
+      "key": "purito-oat-in-calming-gel-cream",
+      "brand": "Purito",
+      "name": "Oat-in Calming Gel Cream",
+      "status_at_reference": "active",
+      "image": "illustrations/purito-oat-in-calming-gel-cream.png",
+      "packaging": "stylized_approximation"
+    },
+    {
+      "key": "dr-hedison-peptide-7-eye-balm",
+      "brand": "Dr. Hedison",
+      "name": "Peptide 7 Real Eye Balm",
+      "status_at_reference": "active",
+      "image": "illustrations/dr-hedison-peptide-7-eye-balm.png",
+      "packaging": "stylized_approximation"
+    },
+    {
+      "key": "skin1004-poremizing-fresh-ampoule",
+      "brand": "SKIN1004",
+      "name": "Poremizing Fresh Ampoule",
+      "status_at_reference": "active",
+      "image": "illustrations/skin1004-poremizing-fresh-ampoule.png",
+      "packaging": "stylized_approximation"
+    },
+    {
+      "key": "boj-relief-sun-aqua-fresh",
+      "brand": "Beauty of Joseon",
+      "name": "Relief Sun Aqua-Fresh Rice + B5 SPF50+",
+      "status_at_reference": "active",
+      "image": "illustrations/boj-relief-sun-aqua-fresh.png",
+      "packaging": "stylized_approximation"
+    },
+    {
+      "key": "cerave-resurfacing-retinol-serum",
+      "brand": "CeraVe",
+      "name": "Resurfacing Retinol Serum",
+      "status_at_reference": "active",
+      "image": "illustrations/cerave-resurfacing-retinol-serum.png",
+      "packaging": "stylized_approximation"
+    },
+    {
+      "key": "synergy-therm-purifying-face-mask",
+      "brand": "Synergy Therm",
+      "name": "Purifying Face Mask – argilă verde și extract de salcie",
+      "status_at_reference": "occasional",
+      "image": "illustrations/synergy-therm-purifying-face-mask.png",
+      "packaging": "stylized_approximation"
+    },
+    {
+      "key": "skin1004-poremizing-clear-toner",
+      "brand": "SKIN1004",
+      "name": "Poremizing Clear Toner",
+      "status_at_reference": "reserve",
+      "image": "illustrations/skin1004-poremizing-clear-toner.png",
+      "packaging": "stylized_approximation"
+    },
+    {
+      "key": "purito-txa-niacinamide-retinal",
+      "brand": "Purito",
+      "name": "TXA 6 Niacinamide 10 Retinal Serum",
+      "status_at_reference": "reserve",
+      "image": "illustrations/purito-txa-niacinamide-retinal.png",
+      "packaging": "stylized_approximation"
+    },
+    {
+      "key": "medicube-deep-vita-c-capsule-cream",
+      "brand": "Medicube",
+      "name": "Deep Vita C Capsule Cream",
+      "status_at_reference": "paused",
+      "image": "illustrations/medicube-deep-vita-c-capsule-cream.png",
+      "packaging": "stylized_approximation"
+    }
+  ]
+}

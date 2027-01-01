@@ -390,3 +390,15 @@ slogan · disponibilitatea numelui · formulele scorurilor și predicțiilor · 
 | Obiceiuri care înseamnă același lucru cu un ritual | ✅ | un singur cerc; `habit.linkedTo` (`none` = separat), ținute la zi de `syncRitualHabits` |
 | Obiectiv zilnic de lectură | ✅ | ținta obiceiului legat sau `readingSettings.dailyGoal`; fără obiectiv, orice lectură completează cercul |
 | Today’s movement: planificat, în desfășurare, finalizat, Rest day. | ✅ | `movementCard` |
+
+## Skin Ritual: redesign estetic (ianuarie 2027)
+
+| Cerință | Stare | Note |
+|---|---|---|
+| Taburi Today, My Shelf, Routine, Progress | ✅ | linkurile vechi (`tab=products`, `tab=schedule`) merg în continuare |
+| Skin Diary scos din interfață | ✅ | colecția `skinDiary` rămâne salvată |
+| 21 de ilustrații, asociate după brand și nume | ✅ | `assets/skin`, `src/domain/skinArt.ts`; produsele nu se modifică, statusurile din manifest nu se folosesc |
+| Imagine proprie sau altă ilustrație pentru orice produs | ✅ | `photo` are prioritate, apoi `illustration`; PNG-urile transparente rămân transparente |
+| Accentul zilelor în Routine | ✅ | `routineTone`, din produsele serii; doar vizual |
+| Progress: calendar, progres lunar, Morning, Evening | ✅ | statisticile pe ingrediente și din jurnal nu se mai afișează |
+| Sincronizare cu Daily rituals | ✅ | aceleași bife (`skinDayLogs`) |

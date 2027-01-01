@@ -796,6 +796,8 @@ export interface SkinProduct extends BaseEntity {
   usage?: string | null;
   amount?: string | null;
   photo?: Attachment | null;
+  /** ilustrația aleasă manual; absent = potrivită după brand și nume, null = fără ilustrație */
+  illustration?: string | null;
   openedOn?: LocalDate | null;
   paoMonths?: number | null;
   status: SkinProductStatus;
