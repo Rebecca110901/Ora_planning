@@ -1,0 +1,377 @@
+{
+  "version": 1,
+  "collection": "Ora Cookbook · Traditional",
+  "note": "Match existing recipe only; exact ID or exact unique normalized title. Ardei duplicate mapped as one image. Do not import recipes or modify data.",
+  "recipes": [
+    {
+      "title": "Ardei copți cu brânză, ouă și pâine integrală",
+      "recipeId": "ora-extra-202612-d12",
+      "sourceIds": [
+        "ora-extra-202612-d12"
+      ],
+      "category": "Traditional",
+      "image": "illustrations/ora-extra-202612-d12.png"
+    },
+    {
+      "title": "Ardei umpluți cu carne și orez",
+      "recipeId": "ora-l06",
+      "sourceIds": [
+        "ora-recipe-001",
+        "ora-l06"
+      ],
+      "category": "Traditional",
+      "image": "illustrations/ora-l06.png"
+    },
+    {
+      "title": "Cartofi țărănești cu mușchiuleț și salată",
+      "recipeId": "ora-extra-202612-l11",
+      "sourceIds": [
+        "ora-extra-202612-l11"
+      ],
+      "category": "Traditional",
+      "image": "illustrations/ora-extra-202612-l11.png"
+    },
+    {
+      "title": "Ceafă de porc cu cartofi la airfryer și salată",
+      "recipeId": "ora-recipe-027",
+      "sourceIds": [
+        "ora-recipe-027"
+      ],
+      "category": "Traditional",
+      "image": "illustrations/ora-recipe-027.png"
+    },
+    {
+      "title": "Ceafă slabă la airfryer cu legume și cartofi copți",
+      "recipeId": "ora-extra-202612-d14",
+      "sourceIds": [
+        "ora-extra-202612-d14"
+      ],
+      "category": "Traditional",
+      "image": "illustrations/ora-extra-202612-d14.png"
+    },
+    {
+      "title": "Chifteluțe de curcan în sos de roșii",
+      "recipeId": "ora-recipe-007",
+      "sourceIds": [
+        "ora-recipe-007"
+      ],
+      "category": "Traditional",
+      "image": "illustrations/ora-recipe-007.png"
+    },
+    {
+      "title": "Chifteluțe în sos de roșii cu mămăligă",
+      "recipeId": "ora-d03",
+      "sourceIds": [
+        "ora-d03"
+      ],
+      "category": "Traditional",
+      "image": "illustrations/ora-d03.png"
+    },
+    {
+      "title": "Dovlecei la tigaie cu chifteluțe de curcan",
+      "recipeId": "ora-extra-202612-d18",
+      "sourceIds": [
+        "ora-extra-202612-d18"
+      ],
+      "category": "Traditional",
+      "image": "illustrations/ora-extra-202612-d18.png"
+    },
+    {
+      "title": "Fasole verde cu ouă și cartofi natur",
+      "recipeId": "ora-extra-202612-d03",
+      "sourceIds": [
+        "ora-extra-202612-d03"
+      ],
+      "category": "Traditional",
+      "image": "illustrations/ora-extra-202612-d03.png"
+    },
+    {
+      "title": "Frigărui de pui cu pilaf de legume",
+      "recipeId": "ora-extra-202612-d16",
+      "sourceIds": [
+        "ora-extra-202612-d16"
+      ],
+      "category": "Traditional",
+      "image": "illustrations/ora-extra-202612-d16.png"
+    },
+    {
+      "title": "Gulaș simplu de porc cu cartofi",
+      "recipeId": "ora-l13",
+      "sourceIds": [
+        "ora-l13"
+      ],
+      "category": "Traditional",
+      "image": "illustrations/ora-l13.png"
+    },
+    {
+      "title": "Mini-rulade din carne cu legume la airfryer",
+      "recipeId": "ora-extra-202612-d04",
+      "sourceIds": [
+        "ora-extra-202612-d04"
+      ],
+      "category": "Traditional",
+      "image": "illustrations/ora-extra-202612-d04.png"
+    },
+    {
+      "title": "Mușchiuleț de porc cu ciuperci și mămăligă",
+      "recipeId": "ora-extra-202612-d10",
+      "sourceIds": [
+        "ora-extra-202612-d10"
+      ],
+      "category": "Traditional",
+      "image": "illustrations/ora-extra-202612-d10.png"
+    },
+    {
+      "title": "Mușchiuleț de porc cu ciuperci și piure de conopidă",
+      "recipeId": "ora-d08",
+      "sourceIds": [
+        "ora-d08"
+      ],
+      "category": "Traditional",
+      "image": "illustrations/ora-d08.png"
+    },
+    {
+      "title": "Mușchiuleț de porc cu piure și fasole verde",
+      "recipeId": "ora-l07",
+      "sourceIds": [
+        "ora-l07"
+      ],
+      "category": "Traditional",
+      "image": "illustrations/ora-l07.png"
+    },
+    {
+      "title": "Mușchiuleț de porc cu piure și salată",
+      "recipeId": "ora-recipe-009",
+      "sourceIds": [
+        "ora-recipe-009"
+      ],
+      "category": "Traditional",
+      "image": "illustrations/ora-recipe-009.png"
+    },
+    {
+      "title": "Mâncare de ardei copți cu pui și orez",
+      "recipeId": "ora-extra-202612-l08",
+      "sourceIds": [
+        "ora-extra-202612-l08"
+      ],
+      "category": "Traditional",
+      "image": "illustrations/ora-extra-202612-l08.png"
+    },
+    {
+      "title": "Mâncare de ciuperci cu curcan și cartofi natur",
+      "recipeId": "ora-extra-202612-l20",
+      "sourceIds": [
+        "ora-extra-202612-l20"
+      ],
+      "category": "Traditional",
+      "image": "illustrations/ora-extra-202612-l20.png"
+    },
+    {
+      "title": "Mâncare de fasole verde cu pulpe dezosate",
+      "recipeId": "ora-extra-202612-d20",
+      "sourceIds": [
+        "ora-extra-202612-d20"
+      ],
+      "category": "Traditional",
+      "image": "illustrations/ora-extra-202612-d20.png"
+    },
+    {
+      "title": "Mâncare de fasole verde cu pulpă de porc",
+      "recipeId": "ora-d17",
+      "sourceIds": [
+        "ora-d17"
+      ],
+      "category": "Traditional",
+      "image": "illustrations/ora-d17.png"
+    },
+    {
+      "title": "Mâncare de mazăre cu curcan",
+      "recipeId": "ora-l09",
+      "sourceIds": [
+        "ora-l09"
+      ],
+      "category": "Traditional",
+      "image": "illustrations/ora-l09.png"
+    },
+    {
+      "title": "Mâncare rapidă de mazăre cu curcan",
+      "recipeId": "ora-extra-202612-l18",
+      "sourceIds": [
+        "ora-extra-202612-l18"
+      ],
+      "category": "Traditional",
+      "image": "illustrations/ora-extra-202612-l18.png"
+    },
+    {
+      "title": "Ostropel de pui cu mămăligă și salată",
+      "recipeId": "ora-d05",
+      "sourceIds": [
+        "ora-d05"
+      ],
+      "category": "Traditional",
+      "image": "illustrations/ora-d05.png"
+    },
+    {
+      "title": "Ostropel de pui cu piure",
+      "recipeId": "ora-recipe-010",
+      "sourceIds": [
+        "ora-recipe-010"
+      ],
+      "category": "Traditional",
+      "image": "illustrations/ora-recipe-010.png"
+    },
+    {
+      "title": "Ostropel de pui cu piure și salată",
+      "recipeId": "ora-l02",
+      "sourceIds": [
+        "ora-l02"
+      ],
+      "category": "Traditional",
+      "image": "illustrations/ora-l02.png"
+    },
+    {
+      "title": "Papricaș de pui cu mămăligă",
+      "recipeId": "ora-extra-202612-d02",
+      "sourceIds": [
+        "ora-extra-202612-d02"
+      ],
+      "category": "Traditional",
+      "image": "illustrations/ora-extra-202612-d02.png"
+    },
+    {
+      "title": "Pilaf cu pui și ciuperci",
+      "recipeId": "ora-l16",
+      "sourceIds": [
+        "ora-l16"
+      ],
+      "category": "Traditional",
+      "image": "illustrations/ora-l16.png"
+    },
+    {
+      "title": "Pilaf cu pui și legume",
+      "recipeId": "ora-recipe-016",
+      "sourceIds": [
+        "ora-recipe-016"
+      ],
+      "category": "Traditional",
+      "image": "illustrations/ora-recipe-016.png"
+    },
+    {
+      "title": "Pui cu sos de ardei și fasole verde",
+      "recipeId": "ora-extra-202612-l13",
+      "sourceIds": [
+        "ora-extra-202612-l13"
+      ],
+      "category": "Traditional",
+      "image": "illustrations/ora-extra-202612-l13.png"
+    },
+    {
+      "title": "Pui cu sos de ciuperci și orez",
+      "recipeId": "ora-recipe-017",
+      "sourceIds": [
+        "ora-recipe-017"
+      ],
+      "category": "Traditional",
+      "image": "illustrations/ora-recipe-017.png"
+    },
+    {
+      "title": "Pui cu sos de ciuperci și piure de conopidă",
+      "recipeId": "ora-extra-202612-l09",
+      "sourceIds": [
+        "ora-extra-202612-l09"
+      ],
+      "category": "Traditional",
+      "image": "illustrations/ora-extra-202612-l09.png"
+    },
+    {
+      "title": "Pui la tavă cu dovleac și cartofi, cuburi mici",
+      "recipeId": "ora-extra-202612-d07",
+      "sourceIds": [
+        "ora-extra-202612-d07"
+      ],
+      "category": "Traditional",
+      "image": "illustrations/ora-extra-202612-d07.png"
+    },
+    {
+      "title": "Pui în sos de muștar cu cartofi natur",
+      "recipeId": "ora-d15",
+      "sourceIds": [
+        "ora-d15"
+      ],
+      "category": "Traditional",
+      "image": "illustrations/ora-d15.png"
+    },
+    {
+      "title": "Păstrăv la cuptor cu cartofi și sfeclă",
+      "recipeId": "ora-d10",
+      "sourceIds": [
+        "ora-d10"
+      ],
+      "category": "Traditional",
+      "image": "illustrations/ora-d10.png"
+    },
+    {
+      "title": "Tocană de ciuperci cu pui și mămăligă",
+      "recipeId": "ora-d12",
+      "sourceIds": [
+        "ora-d12"
+      ],
+      "category": "Traditional",
+      "image": "illustrations/ora-d12.png"
+    },
+    {
+      "title": "Tocăniță de cartofi cu carne de vită",
+      "recipeId": "ora-recipe-026",
+      "sourceIds": [
+        "ora-recipe-026"
+      ],
+      "category": "Traditional",
+      "image": "illustrations/ora-recipe-026.png"
+    },
+    {
+      "title": "Tocăniță de curcan cu ardei și piure de mazăre",
+      "recipeId": "ora-extra-202612-l06",
+      "sourceIds": [
+        "ora-extra-202612-l06"
+      ],
+      "category": "Traditional",
+      "image": "illustrations/ora-extra-202612-l06.png"
+    },
+    {
+      "title": "Tocăniță de porc cu dovlecei și orez",
+      "recipeId": "ora-extra-202612-l16",
+      "sourceIds": [
+        "ora-extra-202612-l16"
+      ],
+      "category": "Traditional",
+      "image": "illustrations/ora-extra-202612-l16.png"
+    },
+    {
+      "title": "Tocăniță de pui cu ciuperci și bulgur",
+      "recipeId": "ora-l08",
+      "sourceIds": [
+        "ora-l08"
+      ],
+      "category": "Traditional",
+      "image": "illustrations/ora-l08.png"
+    },
+    {
+      "title": "Varză călită cu pulpă de porc slabă",
+      "recipeId": "ora-extra-202612-l02",
+      "sourceIds": [
+        "ora-extra-202612-l02"
+      ],
+      "category": "Traditional",
+      "image": "illustrations/ora-extra-202612-l02.png"
+    },
+    {
+      "title": "Vinete gratinate cu carne și mozzarella, variantă rapidă",
+      "recipeId": "ora-extra-202612-l04",
+      "sourceIds": [
+        "ora-extra-202612-l04"
+      ],
+      "category": "Traditional",
+      "image": "illustrations/ora-extra-202612-l04.png"
+    }
+  ]
+}

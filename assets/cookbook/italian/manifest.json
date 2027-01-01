@@ -1,0 +1,196 @@
+{
+  "version": 1,
+  "collection": "Ora Cookbook · Italian",
+  "note": "Match existing recipe only; exact ID or exact unique normalized title. Do not import recipes or modify data.",
+  "recipes": [
+    {
+      "title": "Paste bolognese cu carne slabă",
+      "recipeId": "ora-l03",
+      "sourceIds": [
+        "ora-l03"
+      ],
+      "category": "Italian",
+      "image": "illustrations/ora-l03.png"
+    },
+    {
+      "title": "Paste cremoase cu pui și ciuperci",
+      "recipeId": "ora-d06",
+      "sourceIds": [
+        "ora-d06"
+      ],
+      "category": "Italian",
+      "image": "illustrations/ora-d06.png"
+    },
+    {
+      "title": "Lasagna rapidă cu curcan și dovlecei",
+      "recipeId": "ora-l10",
+      "sourceIds": [
+        "ora-l10"
+      ],
+      "category": "Italian",
+      "image": "illustrations/ora-l10.png"
+    },
+    {
+      "title": "Penne cu ricotta, pui și dovlecel",
+      "recipeId": "ora-l15",
+      "sourceIds": [
+        "ora-l15"
+      ],
+      "category": "Italian",
+      "image": "illustrations/ora-l15.png"
+    },
+    {
+      "title": "Tortilla-pizza cu pui, roșii și mozzarella",
+      "recipeId": "ora-d16",
+      "sourceIds": [
+        "ora-d16"
+      ],
+      "category": "Italian",
+      "image": "illustrations/ora-d16.png"
+    },
+    {
+      "title": "Paste bolognese cu carne slabă de vită",
+      "recipeId": "ora-recipe-011",
+      "sourceIds": [
+        "ora-recipe-011"
+      ],
+      "category": "Italian",
+      "image": "illustrations/ora-recipe-011.png"
+    },
+    {
+      "title": "Paste cu creveți și roșii cherry",
+      "recipeId": "ora-recipe-012",
+      "sourceIds": [
+        "ora-recipe-012"
+      ],
+      "category": "Italian",
+      "image": "illustrations/ora-recipe-012.png"
+    },
+    {
+      "title": "Paste cu pui, ciuperci și parmezan",
+      "recipeId": "ora-recipe-013",
+      "sourceIds": [
+        "ora-recipe-013"
+      ],
+      "category": "Italian",
+      "image": "illustrations/ora-recipe-013.png"
+    },
+    {
+      "title": "Paste cu somon și spanac",
+      "recipeId": "ora-recipe-014",
+      "sourceIds": [
+        "ora-recipe-014"
+      ],
+      "category": "Italian",
+      "image": "illustrations/ora-recipe-014.png"
+    },
+    {
+      "title": "Pui în sos de roșii și mozzarella",
+      "recipeId": "ora-recipe-018",
+      "sourceIds": [
+        "ora-recipe-018"
+      ],
+      "category": "Italian",
+      "image": "illustrations/ora-recipe-018.png"
+    },
+    {
+      "title": "Risotto cu pui și ciuperci",
+      "recipeId": "ora-recipe-019",
+      "sourceIds": [
+        "ora-recipe-019"
+      ],
+      "category": "Italian",
+      "image": "illustrations/ora-recipe-019.png"
+    },
+    {
+      "title": "Orzo cremos cu pui, lămâie și dovlecel",
+      "recipeId": "ora-extra-202612-l01",
+      "sourceIds": [
+        "ora-extra-202612-l01"
+      ],
+      "category": "Italian",
+      "image": "illustrations/ora-extra-202612-l01.png"
+    },
+    {
+      "title": "Penne cu ricotta, roșii și pui",
+      "recipeId": "ora-extra-202612-l05",
+      "sourceIds": [
+        "ora-extra-202612-l05"
+      ],
+      "category": "Italian",
+      "image": "illustrations/ora-extra-202612-l05.png"
+    },
+    {
+      "title": "Gnocchi cu mozzarella, roșii și pui",
+      "recipeId": "ora-extra-202612-d01",
+      "sourceIds": [
+        "ora-extra-202612-d01"
+      ],
+      "category": "Italian",
+      "image": "illustrations/ora-extra-202612-d01.png"
+    },
+    {
+      "title": "Risotto cu ciuperci, mazăre și curcan",
+      "recipeId": "ora-extra-202612-d05",
+      "sourceIds": [
+        "ora-extra-202612-d05"
+      ],
+      "category": "Italian",
+      "image": "illustrations/ora-extra-202612-d05.png"
+    },
+    {
+      "title": "Fusilli cu pesto de busuioc și pui",
+      "recipeId": "ora-extra-202612-l10",
+      "sourceIds": [
+        "ora-extra-202612-l10"
+      ],
+      "category": "Italian",
+      "image": "illustrations/ora-extra-202612-l10.png"
+    },
+    {
+      "title": "Paste cu sos de dovlecel, ricotta și șuncă de curcan",
+      "recipeId": "ora-extra-202612-l14",
+      "sourceIds": [
+        "ora-extra-202612-l14"
+      ],
+      "category": "Italian",
+      "image": "illustrations/ora-extra-202612-l14.png"
+    },
+    {
+      "title": "Salată de farfalle cu mozzarella și pui",
+      "recipeId": "ora-extra-202612-l19",
+      "sourceIds": [
+        "ora-extra-202612-l19"
+      ],
+      "category": "Italian",
+      "image": "illustrations/ora-extra-202612-l19.png"
+    },
+    {
+      "title": "Tagliatelle cu creveți și dovlecel",
+      "recipeId": "ora-extra-202612-d09",
+      "sourceIds": [
+        "ora-extra-202612-d09"
+      ],
+      "category": "Italian",
+      "image": "illustrations/ora-extra-202612-d09.png"
+    },
+    {
+      "title": "Ravioli cu ricotta, sos de roșii și pui",
+      "recipeId": "ora-extra-202612-d13",
+      "sourceIds": [
+        "ora-extra-202612-d13"
+      ],
+      "category": "Italian",
+      "image": "illustrations/ora-extra-202612-d13.png"
+    },
+    {
+      "title": "Penne arrabbiata cu cottage și pui",
+      "recipeId": "ora-extra-202612-d17",
+      "sourceIds": [
+        "ora-extra-202612-d17"
+      ],
+      "category": "Italian",
+      "image": "illustrations/ora-extra-202612-d17.png"
+    }
+  ]
+}

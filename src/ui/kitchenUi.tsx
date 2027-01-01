@@ -9,7 +9,7 @@ import {
   createRecipe, draftFromImport, fmtIngredient, kitchenProfile, lastUsed, parseIngredient, recipeMinutes, updateRecipe, type RecipeDraft,
 } from '@/domain/kitchen';
 import { DINNER, planWithPairing } from '@/domain/menu';
-import { CATEGORIES, CATEGORY_LABEL, healthTags, PROTEINS } from '@/domain/recipes';
+import { CATEGORIES, CATEGORY_LABEL, mapCategory, healthTags, PROTEINS } from '@/domain/recipes';
 import { recipeIllustration } from '@/domain/recipeArt';
 import { RECIPE_ART } from '@/domain/recipeArtIndex';
 import { addDays, toLocalDate } from '@/domain/time';
@@ -25,7 +25,7 @@ import { RECIPE_ART_FILES } from './recipeArtFiles';
 import { colors, maxContentWidth, radius, space } from './theme';
 
 const ART_MAX = 236;
-const FADE = 'transparent 3%, #000 5%, #000 95%, transparent 97%';
+const FADE = 'transparent 3%, #000 4%, #000 96%, transparent 97%';
 /** Unele ilustrații au o aură foarte palidă, tăiată drept la margine; o topim în fundal. */
 const SOFT_EDGE = { maskImage: `linear-gradient(to right, ${FADE}), linear-gradient(to bottom, ${FADE})`, maskComposite: 'intersect' };
 
@@ -62,11 +62,14 @@ function OwnImage({ uri, title, onError }: { uri: string; title: string; onError
   return <Image source={{ uri }} resizeMode="contain" style={{ width: w, height: w / ratio, alignSelf: 'center', marginVertical: space.md, borderRadius: radius.sm }} accessibilityLabel={title} />;
 }
 
-function ArtPicker({ onPick, onClose }: { onPick: (key: string) => void; onClose: () => void }) {
+function ArtPicker({ category, onPick, onClose }: { category?: Recipe['category']; onPick: (key: string) => void; onClose: () => void }) {
+  const groups = [...new Set(RECIPE_ART.map((x) => mapCategory(x.category)))];
+  const [cat, setCat] = useState(category && groups.includes(category) ? category : groups[0]);
   return (
     <BottomSheet title="Ilustrații" onClose={onClose}>
+      <Chips>{groups.map((g) => g ? <Chip key={g} small label={CATEGORY_LABEL[g]} selected={cat === g} onPress={() => setCat(g)} /> : null)}</Chips>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
-        {RECIPE_ART.map((x) => (
+        {RECIPE_ART.filter((x) => mapCategory(x.category) === cat).map((x) => (
           <Pressable key={x.key} onPress={() => onPick(x.key)} accessibilityRole="button" accessibilityLabel={x.title} style={({ pressed }) => [{ width: '33.33%', alignItems: 'center', padding: 4, marginBottom: space.sm, backgroundColor: colors.surfaceRaised }, pressed && { opacity: 0.6 }]}>
             <Image source={RECIPE_ART_FILES[x.key].thumb} resizeMode="contain" style={{ width: 92, height: 92, mixBlendMode: 'multiply' } as object} />
             <T v="label" style={{ fontSize: 11, lineHeight: 15, textAlign: 'center' }} numberOfLines={2}>{x.title}</T>
@@ -180,7 +183,7 @@ export function RecipeForm({ recipe, onClose }: { recipe?: Recipe; onClose: () =
           </View>
         </View>
       </Field>
-      {gallery ? <ArtPicker onClose={() => setGallery(false)} onPick={(k) => { setArt(k); setImg(null); setGallery(false); }} /> : null}
+      {gallery ? <ArtPicker category={category} onClose={() => setGallery(false)} onPick={(k) => { setArt(k); setImg(null); setGallery(false); }} /> : null}
     </BottomSheet>
   );
 }
