@@ -1,0 +1,205 @@
+{
+  "version": 1,
+  "collection": "Ora Cookbook · Breakfast",
+  "note": "Images only; match existing records by ID or unique exact title and category. Do not import recipes or modify recipe data.",
+  "recipes": [
+    {
+      "recipeId": "ora-extra-202612-b04",
+      "title": "Bagel mic cu ou, cottage și roșii",
+      "category": "Breakfast",
+      "image": "illustrations/ora-extra-202612-b04.png"
+    },
+    {
+      "recipeId": "ora-extra-202612-b01",
+      "title": "Baked oats cu banană, cacao și skyr",
+      "category": "Breakfast",
+      "image": "illustrations/ora-extra-202612-b01.png"
+    },
+    {
+      "recipeId": "ora-extra-202612-b07",
+      "title": "Borcan cu griș, lapte și skyr",
+      "category": "Breakfast",
+      "image": "illustrations/ora-extra-202612-b07.png"
+    },
+    {
+      "recipeId": "ora-b07",
+      "title": "Brioșe cu ou, spanac și brânză",
+      "category": "Breakfast",
+      "image": "illustrations/ora-b07.png"
+    },
+    {
+      "recipeId": "ora-b05",
+      "title": "Budincă de chia cu iaurt proteic",
+      "category": "Breakfast",
+      "image": "illustrations/ora-b05.png"
+    },
+    {
+      "recipeId": "ora-extra-202612-b15",
+      "title": "Budincă rapidă de ovăz cu vanilie și zmeură",
+      "category": "Breakfast",
+      "image": "illustrations/ora-extra-202612-b15.png"
+    },
+    {
+      "recipeId": "ora-b16",
+      "title": "Burrito mic cu ou și fasole roșie",
+      "category": "Breakfast",
+      "image": "illustrations/ora-b16.png"
+    },
+    {
+      "recipeId": "ora-b14",
+      "title": "Cheesecake la borcan cu fructe",
+      "category": "Breakfast",
+      "image": "illustrations/ora-b14.png"
+    },
+    {
+      "recipeId": "ora-b08",
+      "title": "Clătite cu ovăz, banană și skyr",
+      "category": "Breakfast",
+      "image": "illustrations/ora-b08.png"
+    },
+    {
+      "recipeId": "ora-b06",
+      "title": "Cottage cu măr, nuci și scorțișoară",
+      "category": "Breakfast",
+      "image": "illustrations/ora-b06.png"
+    },
+    {
+      "recipeId": "ora-extra-202612-b02",
+      "title": "French toast integral cu fructe și skyr",
+      "category": "Breakfast",
+      "image": "illustrations/ora-extra-202612-b02.png"
+    },
+    {
+      "recipeId": "ora-b10",
+      "title": "Iaurt cu cacao, ovăz și zmeură",
+      "category": "Breakfast",
+      "image": "illustrations/ora-b10.png"
+    },
+    {
+      "recipeId": "ora-extra-202612-b10",
+      "title": "Iaurt grecesc cu piersică și fulgi de porumb",
+      "category": "Breakfast",
+      "image": "illustrations/ora-extra-202612-b10.png"
+    },
+    {
+      "recipeId": "ora-b13",
+      "title": "Lipie cu cottage, șuncă de curcan și ardei",
+      "category": "Breakfast",
+      "image": "illustrations/ora-b13.png"
+    },
+    {
+      "recipeId": "ora-extra-202612-b08",
+      "title": "Lipie cu omletă, ardei și mozzarella",
+      "category": "Breakfast",
+      "image": "illustrations/ora-extra-202612-b08.png"
+    },
+    {
+      "recipeId": "ora-extra-202612-b05",
+      "title": "Mini clătite cu cottage și afine",
+      "category": "Breakfast",
+      "image": "illustrations/ora-extra-202612-b05.png"
+    },
+    {
+      "recipeId": "ora-b01",
+      "title": "Overnight oats cu skyr și fructe",
+      "category": "Breakfast",
+      "image": "illustrations/ora-b01.png"
+    },
+    {
+      "recipeId": "ora-extra-202612-b12",
+      "title": "Ovăz la rece cu pere și nuci",
+      "category": "Breakfast",
+      "image": "illustrations/ora-extra-202612-b12.png"
+    },
+    {
+      "recipeId": "ora-extra-202612-b03",
+      "title": "Parfait cu skyr, cacao și biscuiți",
+      "category": "Breakfast",
+      "image": "illustrations/ora-extra-202612-b03.png"
+    },
+    {
+      "recipeId": "ora-b15",
+      "title": "Sandviș cu hummus de mazăre și ou",
+      "category": "Breakfast",
+      "image": "illustrations/ora-b15.png"
+    },
+    {
+      "recipeId": "ora-extra-202612-b11",
+      "title": "Sandviș cu pui rece și cremă de brânză",
+      "category": "Breakfast",
+      "image": "illustrations/ora-extra-202612-b11.png"
+    },
+    {
+      "recipeId": "ora-extra-202612-b13",
+      "title": "Sandviș cu telemea, ou și ardei crud",
+      "category": "Breakfast",
+      "image": "illustrations/ora-extra-202612-b13.png"
+    },
+    {
+      "recipeId": "ora-b11",
+      "title": "Sandviș cu ton, iaurt și porumb",
+      "category": "Breakfast",
+      "image": "illustrations/ora-b11.png"
+    },
+    {
+      "recipeId": "ora-b02",
+      "title": "Sandviș integral cu ou și cottage",
+      "category": "Breakfast",
+      "image": "illustrations/ora-b02.png"
+    },
+    {
+      "recipeId": "ora-b03",
+      "title": "Skyr cu banană și granola",
+      "category": "Breakfast",
+      "image": "illustrations/ora-b03.png"
+    },
+    {
+      "recipeId": "ora-b17",
+      "title": "Skyr cu pară și unt de arahide",
+      "category": "Breakfast",
+      "image": "illustrations/ora-b17.png"
+    },
+    {
+      "recipeId": "ora-extra-202612-b14",
+      "title": "Tartine cu cottage și somon afumat",
+      "category": "Breakfast",
+      "image": "illustrations/ora-extra-202612-b14.png"
+    },
+    {
+      "recipeId": "ora-b12",
+      "title": "Terci la rece cu măr și scorțișoară",
+      "category": "Breakfast",
+      "image": "illustrations/ora-b12.png"
+    },
+    {
+      "recipeId": "ora-extra-202612-b06",
+      "title": "Toast cu pastă de avocado, ou și cottage",
+      "category": "Breakfast",
+      "image": "illustrations/ora-extra-202612-b06.png"
+    },
+    {
+      "recipeId": "ora-extra-202612-b09",
+      "title": "Toast cu ricotta, căpșuni și semințe",
+      "category": "Breakfast",
+      "image": "illustrations/ora-extra-202612-b09.png"
+    },
+    {
+      "recipeId": "ora-b09",
+      "title": "Toast cu ricotta, roșii și ou",
+      "category": "Breakfast",
+      "image": "illustrations/ora-b09.png"
+    },
+    {
+      "recipeId": "ora-extra-202612-b16",
+      "title": "Tortilla rece cu cottage, șuncă de curcan și salată",
+      "category": "Breakfast",
+      "image": "illustrations/ora-extra-202612-b16.png"
+    },
+    {
+      "recipeId": "ora-b04",
+      "title": "Wrap mic cu curcan și cremă de brânză",
+      "category": "Breakfast",
+      "image": "illustrations/ora-b04.png"
+    }
+  ]
+}

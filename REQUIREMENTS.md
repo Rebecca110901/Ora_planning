@@ -402,3 +402,10 @@ slogan · disponibilitatea numelui · formulele scorurilor și predicțiilor · 
 | Accentul zilelor în Routine | ✅ | `routineTone`, din produsele serii; doar vizual |
 | Progress: calendar, progres lunar, Morning, Evening | ✅ | statisticile pe ingrediente și din jurnal nu se mai afișează |
 | Sincronizare cu Daily rituals | ✅ | aceleași bife (`skinDayLogs`) |
+
+## Cookbook: ilustrații pentru rețete
+
+- Ilustrația apare doar în pagina rețetei, după titlu și favorit, direct pe fundal (fără ramă, card, umbră). Lista rămâne fără imagini. Fără ilustrație nu se rezervă spațiu.
+- Ordinea: imaginea proprie (`imageUri`) → ilustrația aleasă manual (`illustration`) → ID-ul original → titlul exact, doar în aceeași categorie și doar dacă potrivirea e unică. Se află la afișare; rețetele nu se modifică și nu se reimportă.
+- `illustration`: absent = automat, `null` = fără ilustrație, altfel cheia din colecție. Se schimbă din „Editează” → „Imagine”.
+- Colecție nouă: PNG-urile și `manifest.json` în `assets/cookbook/<colecție>/`, apoi `python3 scripts/cookbook_art.py`.

@@ -129,6 +129,7 @@ export interface RecipeDraft {
   tags?: string[];
   sourceUrl?: string | null;
   imageUri?: string | null;
+  illustration?: string | null;
   notes?: string;
   rating?: number | null;
   category?: Recipe['category'];
@@ -162,7 +163,7 @@ export async function createRecipe(store: Store, d: RecipeDraft, actor: Actor = 
     ...store.base(actor === 'milo' ? 'milo' : d.sourceUrl ? 'import' : 'manual'), title: d.title.trim(), servings: d.servings, ingredients: d.ingredients.filter((i) => i.name.trim()),
     steps: d.steps.map((s) => s.trim()).filter(Boolean), prepMinutes: d.prepMinutes, cookMinutes: d.cookMinutes, estimatedCostMinor: d.estimatedCostMinor ?? null, currency: 'RON',
     imageUri: d.imageUri ?? null, sourceUrl: d.sourceUrl ?? null, tags: [...new Set((d.tags ?? []).map((t) => t.trim().toLowerCase()).filter(Boolean))], rating: d.rating ?? null, notes: d.notes,
-    needsCompletion: !d.ingredients.length || !d.steps.length,
+    needsCompletion: !d.ingredients.length || !d.steps.length, ...(d.illustration !== undefined ? { illustration: d.illustration } : {}),
     ...extras(d), favorite: !!d.favorite, externalId: d.externalId ?? null, lastCookedOn: null,
   };
   await store.commit({ actor, kind: 'recipe.create', description: `Rețetă: ${r.title}`, ops: [{ type: 'put', collection: 'recipes', record: r }] });
@@ -176,7 +177,7 @@ export async function updateRecipe(store: Store, r: Recipe, d: RecipeDraft) {
   const steps = d.steps.map((s) => s.trim()).filter(Boolean);
   return store.commit({ actor: 'user', kind: 'recipe.update', description: `Rețetă modificată: ${d.title}`, ops: [{ type: 'patch', collection: 'recipes', id: r.id, changes: {
     title: d.title.trim(), servings: d.servings, ingredients, steps, prepMinutes: d.prepMinutes, cookMinutes: d.cookMinutes, estimatedCostMinor: d.estimatedCostMinor ?? null,
-    tags: [...new Set((d.tags ?? []).map((t) => t.trim().toLowerCase()).filter(Boolean))], sourceUrl: d.sourceUrl ?? null, imageUri: d.imageUri ?? r.imageUri ?? null, notes: d.notes, rating: d.rating ?? r.rating ?? null,
+    tags: [...new Set((d.tags ?? []).map((t) => t.trim().toLowerCase()).filter(Boolean))], sourceUrl: d.sourceUrl ?? null, imageUri: d.imageUri !== undefined ? d.imageUri : r.imageUri ?? null, ...(d.illustration !== undefined ? { illustration: d.illustration } : {}), notes: d.notes, rating: d.rating ?? r.rating ?? null,
     needsCompletion: !ingredients.length || !steps.length,
     ...extras(d),
   } }] });

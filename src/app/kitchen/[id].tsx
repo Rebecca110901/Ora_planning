@@ -5,13 +5,13 @@ import { useState } from 'react';
 import { Linking, Pressable, View } from 'react-native';
 import { useCollection, useProfile, useStore } from '@/data/StoreProvider';
 import { fmtMoney } from '@/domain/finance';
-import { addRecipeToShopping, deleteRecipe, fmtIngredient, ingredientStatus, kitchenProfile, recipeMinutes, scaleIngredients } from '@/domain/kitchen';
+import { addRecipeToShopping, deleteRecipe, fmtIngredient, ingredientStatus, kitchenProfile, portions, recipeMinutes, scaleIngredients } from '@/domain/kitchen';
 import { avoidHits, CATEGORY_LABEL, detectProtein, HEALTH_TAG_LABEL, healthTags, lastCooked, markCookedToday, toggleFavorite } from '@/domain/recipes';
 import { toLocalDate } from '@/domain/time';
 import { Button, EmptyState, Screen, StatusNote, T } from '@/ui/components';
 import { longDate } from '@/ui/format';
 import { BackButton, kitStyles, Stepper } from '@/ui/kit';
-import { PlanMealSheet, RecipeForm, RecipeImage, useKitchenRun } from '@/ui/kitchenUi';
+import { PlanMealSheet, RecipeArt, RecipeForm, useKitchenRun } from '@/ui/kitchenUi';
 import { colors, fonts, space } from '@/ui/theme';
 
 export default function RecipeScreen() {
@@ -40,7 +40,6 @@ export default function RecipeScreen() {
     <View style={{ flex: 1 }}>
       <Screen bottomInset={64}>
         <BackButton fallback="/kitchen" />
-        {r.imageUri ? <RecipeImage r={r} height={200} /> : null}
         {r.category ? <T v="meta" style={{ marginTop: space.md }}>{CATEGORY_LABEL[r.category]}</T> : null}
         <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: space.sm, marginTop: r.category ? 2 : space.md }}>
           <T v="title" style={{ flex: 1 }}>{r.title}</T>
@@ -48,7 +47,8 @@ export default function RecipeScreen() {
             <Heart size={20} color={r.favorite ? colors.primary : colors.faint} fill={r.favorite ? colors.primary : 'transparent'} strokeWidth={1.5} />
           </Pressable>
         </View>
-        <T v="label">{[mins ? (r.totalMinutes ? `${mins} min` : `${r.prepMinutes ?? 0} min pregătire + ${r.cookMinutes ?? 0} min gătire`) : '', detectProtein(r), cost != null ? `~${fmtMoney(cost)} (estimare)` : ''].filter(Boolean).join(' · ')}</T>
+        <RecipeArt r={r} />
+        <T v="label">{[mins ? (r.totalMinutes ? `${mins} min` : `${r.prepMinutes ?? 0} min pregătire + ${r.cookMinutes ?? 0} min gătire`) : '', portions(servings), detectProtein(r), cost != null ? `~${fmtMoney(cost)} (estimare)` : ''].filter(Boolean).join(' · ')}</T>
         {healthTags(r).length ? <T v="label" style={{ fontSize: 12, marginTop: 2, color: colors.sage }}>{healthTags(r).map((t) => HEALTH_TAG_LABEL[t]).join(' · ')}</T> : null}
         {(() => { const kp = kitchenProfile(profile); const hits = avoidHits(r, [...kp.exclusions, ...(kp.allergies ?? [])]); return hits.length ? <T v="label" style={{ fontSize: 12, marginTop: 2, color: colors.warning }}>Atenție, conține: {hits.join(', ')}{hits.some((h) => /soia|soy|tofu|teriyaki|hoisin|miso|tamari|lecitin|edamame|tempeh/i.test(h)) ? ' (soia)' : ''}</T> : null; })()}
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: 40 }}>

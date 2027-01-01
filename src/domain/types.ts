@@ -446,7 +446,10 @@ export interface Recipe extends BaseEntity {
   cookMinutes?: number;
   estimatedCostMinor?: Minor | null;
   currency?: CurrencyCode;
+  /** imaginea pusă de utilizatoare; are prioritate față de ilustrație */
   imageUri?: string | null;
+  /** ilustrația aleasă manual; absent = potrivită după ID sau titlu, null = fără ilustrație */
+  illustration?: string | null;
   sourceUrl?: string | null;
   tags: string[];
   rating?: number | null;

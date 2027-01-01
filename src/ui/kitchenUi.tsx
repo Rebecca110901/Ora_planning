@@ -1,7 +1,7 @@
 /** Piese pentru My kitchen: imaginea rețetei, formularul de rețetă, planificarea unei mese. */
 import { router } from 'expo-router';
-import { useState } from 'react';
-import { Image, Pressable, StyleSheet, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { Image, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useCollection, useProfile, useStore } from '@/data/StoreProvider';
 import { importRecipe } from '@/data/recipeImport';
 import { parseAmount } from '@/domain/finance';
@@ -10,26 +10,70 @@ import {
 } from '@/domain/kitchen';
 import { DINNER, planWithPairing } from '@/domain/menu';
 import { CATEGORIES, CATEGORY_LABEL, healthTags, PROTEINS } from '@/domain/recipes';
+import { recipeIllustration } from '@/domain/recipeArt';
+import { RECIPE_ART } from '@/domain/recipeArtIndex';
 import { addDays, toLocalDate } from '@/domain/time';
 import type { LocalDate, Recipe } from '@/domain/types';
-import { pickFile } from './attachments';
+import { pickImage } from './attachments';
 import { Button, StatusNote, T } from './components';
 import { longDate } from './format';
 import { BottomSheet, Chip, Chips, DateField, Field, Input, kitStyles, Stepper } from './kit';
 import { TimeField } from './pickers';
 import { useTaskSheet } from './TaskSheet';
 import { RecipePicker } from './menuUi';
-import { colors, radius, space } from './theme';
+import { RECIPE_ART_FILES } from './recipeArtFiles';
+import { colors, maxContentWidth, radius, space } from './theme';
 
-const TINTS = ['#E7EBDF', '#F0E4DC', '#E6E9EE', '#ECE6F0', '#EFE8DA', '#E3ECEA'];
+const ART_MAX = 236;
+const FADE = 'transparent 3%, #000 5%, #000 95%, transparent 97%';
+/** Unele ilustrații au o aură foarte palidă, tăiată drept la margine; o topim în fundal. */
+const SOFT_EDGE = { maskImage: `linear-gradient(to right, ${FADE}), linear-gradient(to bottom, ${FADE})`, maskComposite: 'intersect' };
 
-export function RecipeImage({ r, height = 140, rounded = true }: { r: Pick<Recipe, 'imageUri' | 'title' | 'id'>; height?: number; rounded?: boolean }) {
-  if (r.imageUri) return <Image source={{ uri: r.imageUri }} style={{ width: '100%', height, borderRadius: rounded ? radius.md : 0, backgroundColor: '#EFEBDF' }} resizeMode="cover" accessibilityLabel={r.title} />;
-  const tint = TINTS[(r.id.charCodeAt(r.id.length - 1) || 0) % TINTS.length];
+/**
+ * Imaginea preparatului, direct pe fundalul crem: fără ramă, card sau umbră. Fără imagine, nu ocupă niciun spațiu.
+ * Ilustrațiile se îmbină prin înmulțire, ca albul rămas în jurul farfuriei să dispară în fundal.
+ */
+export function RecipeArt({ r }: { r: Recipe }) {
+  const all = useCollection('recipes');
+  const { width } = useWindowDimensions();
+  const [broken, setBroken] = useState<string | null>(null);
+  if (r.imageUri && broken !== r.imageUri) return <OwnImage uri={r.imageUri} title={r.title} onError={() => setBroken(r.imageUri!)} />;
+  const art = RECIPE_ART_FILES[recipeIllustration(r, all) ?? ''];
+  if (!art) return null;
+  const size = Math.min(ART_MAX, width - 2 * space.xl);
   return (
-    <View style={{ width: '100%', height, borderRadius: rounded ? radius.md : 0, backgroundColor: tint, alignItems: 'center', justifyContent: 'center' }} accessibilityLabel={r.title}>
-      <T v="display" style={{ fontSize: height > 120 ? 54 : 36, lineHeight: height > 120 ? 60 : 40, color: 'rgba(57,61,53,0.35)' }}>{r.title.charAt(0)}</T>
+    <View style={{ height: (art.bottom - art.top) * size + 10, marginVertical: space.md, alignItems: 'center', overflow: 'hidden', backgroundColor: colors.surface, isolation: 'isolate' } as object}>
+      <Image source={art.full} resizeMode="contain" style={{ width: size, height: size, marginTop: -art.top * size, mixBlendMode: 'multiply', ...SOFT_EDGE } as object} accessibilityLabel={`Ilustrație: ${r.title}`} />
     </View>
+  );
+}
+
+/** Imaginea ta: proporțiile reale, cel mult 220 px înălțime. */
+function OwnImage({ uri, title, onError }: { uri: string; title: string; onError?: () => void }) {
+  const { width } = useWindowDimensions();
+  const [ratio, setRatio] = useState<number | null>(null);
+  useEffect(() => {
+    let on = true;
+    Image.getSize(uri, (w, h) => { if (on && w && h) setRatio(w / h); }, () => { if (on) onError?.(); });
+    return () => { on = false; };
+  }, [uri]); // eslint-disable-line react-hooks/exhaustive-deps
+  if (!ratio) return null;
+  const w = Math.min(Math.min(width, maxContentWidth) - 2 * space.xl, 220 * ratio);
+  return <Image source={{ uri }} resizeMode="contain" style={{ width: w, height: w / ratio, alignSelf: 'center', marginVertical: space.md, borderRadius: radius.sm }} accessibilityLabel={title} />;
+}
+
+function ArtPicker({ onPick, onClose }: { onPick: (key: string) => void; onClose: () => void }) {
+  return (
+    <BottomSheet title="Ilustrații" onClose={onClose}>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
+        {RECIPE_ART.map((x) => (
+          <Pressable key={x.key} onPress={() => onPick(x.key)} accessibilityRole="button" accessibilityLabel={x.title} style={({ pressed }) => [{ width: '33.33%', alignItems: 'center', padding: 4, marginBottom: space.sm, backgroundColor: colors.surfaceRaised }, pressed && { opacity: 0.6 }]}>
+            <Image source={RECIPE_ART_FILES[x.key].thumb} resizeMode="contain" style={{ width: 92, height: 92, mixBlendMode: 'multiply' } as object} />
+            <T v="label" style={{ fontSize: 11, lineHeight: 15, textAlign: 'center' }} numberOfLines={2}>{x.title}</T>
+          </Pressable>
+        ))}
+      </View>
+    </BottomSheet>
   );
 }
 
@@ -65,6 +109,10 @@ export function RecipeForm({ recipe, onClose }: { recipe?: Recipe; onClose: () =
   const [url, setUrl] = useState(recipe?.sourceUrl ?? '');
   const [notes, setNotes] = useState(recipe?.notes ?? '');
   const [img, setImg] = useState<string | null>(recipe?.imageUri ?? null);
+  const [art, setArt] = useState(recipe?.illustration);
+  const [gallery, setGallery] = useState(false);
+  const recipes = useCollection('recipes');
+  const shown = img ? null : recipe ? recipeIllustration({ ...recipe, illustration: art }, recipes) : art ?? null;
   const [category, setCategory] = useState<Recipe['category']>(recipe?.category ?? null);
   const [protein, setProtein] = useState<string | null>(recipe?.protein ?? null);
   const [total, setTotal] = useState(recipe?.totalMinutes ? String(recipe.totalMinutes) : '');
@@ -75,10 +123,12 @@ export function RecipeForm({ recipe, onClose }: { recipe?: Recipe; onClose: () =
   const [error, setError] = useState<string | null>(null);
   const num = (x: string) => (x.trim() && Number.isFinite(Number(x.replace(',', '.'))) ? Number(x.replace(',', '.')) : null);
   const save = async () => {
+    // rândurile neatinse rămân exact cum erau (salvarea unei imagini nu rescrie ingredientele)
+    const same = new Map((recipe?.ingredients ?? []).map((i) => [fmtIngredient(i).trim(), i]));
     const d: RecipeDraft = {
-      title, servings, ingredients: ings.split('\n').map((l) => l.trim()).filter(Boolean).map(parseIngredient), steps: steps.split('\n'),
+      title, servings, ingredients: ings.split('\n').map((l) => l.trim()).filter(Boolean).map((l) => same.get(l) ?? parseIngredient(l)), steps: steps.split('\n'),
       prepMinutes: prep ? Number(prep) : undefined, cookMinutes: cook ? Number(cook) : undefined, estimatedCostMinor: cost.trim() ? parseAmount(cost) : null,
-      tags: tags.split(','), sourceUrl: url.trim() || null, imageUri: img, notes: notes.trim() || undefined,
+      tags: tags.split(','), sourceUrl: url.trim() || null, imageUri: img, illustration: art, notes: notes.trim() || undefined,
       category, protein, totalMinutes: num(total), pantry: pantry.split(','), storage: recipe?.storage ?? null, safety: recipe?.safety ?? null,
       nutrition: { kcal: num(nut.kcal), protein: num(nut.protein), carbs: num(nut.carbs), fat: num(nut.fat) }, favorite: recipe?.favorite, externalId: recipe?.externalId ?? null,
     };
@@ -120,14 +170,23 @@ export function RecipeForm({ recipe, onClose }: { recipe?: Recipe; onClose: () =
       <Field label="Link sursă"><Input value={url} onChangeText={setUrl} placeholder="https://…" autoCapitalize="none" keyboardType="url" accessibilityLabel="Link sursă" /></Field>
       </> : null}
       <Field label="Notițe"><Input value={notes} onChangeText={setNotes} multiline placeholder="ex. mai puțină sare data viitoare" accessibilityLabel="Notițe" /></Field>
-      <Field label="Fotografie" hint="Proprie sau din pagina rețetei.">
-        <View style={{ flexDirection: 'row', gap: space.sm }}>
-          <Button label={img ? 'Schimbă fotografia' : 'Adaugă fotografie'} variant="ghost" onPress={async () => { try { const f = await pickFile('image/*'); if (f) setImg(f.dataUrl); } catch (e) { setError((e as Error).message); } }} />
-          {img ? <Button label="Fără fotografie" variant="ghost" onPress={() => setImg(null)} /> : null}
+      <Field label="Imagine" hint="Apare doar în pagina rețetei.">
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.lg }}>
+          {img ? <Image source={{ uri: img }} resizeMode="contain" style={{ width: 84, height: 84, borderRadius: 8 }} accessibilityLabel="Imaginea ta" /> : shown ? <Image source={RECIPE_ART_FILES[shown].thumb} resizeMode="contain" style={{ width: 84, height: 84 }} accessibilityLabel="Ilustrația rețetei" /> : null}
+          <View style={{ flex: 1 }}>
+            <ImageAction label={img ? 'Schimbă imaginea' : 'Încarcă o imagine'} onPress={async () => { try { const f = await pickImage(1200, false, true); if (f) setImg(f.dataUrl); } catch (e) { setError((e as Error).message); } }} />
+            <ImageAction label="Alege o ilustrație" onPress={() => setGallery(true)} />
+            {img || shown ? <ImageAction quiet label={img ? 'Scoate imaginea mea' : 'Fără ilustrație'} onPress={() => (img ? setImg(null) : setArt(null))} /> : null}
+          </View>
         </View>
       </Field>
+      {gallery ? <ArtPicker onClose={() => setGallery(false)} onPick={(k) => { setArt(k); setImg(null); setGallery(false); }} /> : null}
     </BottomSheet>
   );
+}
+
+function ImageAction({ label, onPress, quiet }: { label: string; onPress: () => void; quiet?: boolean }) {
+  return <Pressable onPress={onPress} accessibilityRole="button" style={{ minHeight: 44, justifyContent: 'center' }}><T v="label" style={quiet ? undefined : { color: colors.ink }}>{label}</T></Pressable>;
 }
 
 export function ImportSheet({ onClose }: { onClose: () => void }) {
