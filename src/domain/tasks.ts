@@ -177,6 +177,12 @@ export async function postponeOneDay(store: Store, t: Task, tz: string, actor: A
   return patchTask(store, t, changes, 'task.postpone', `Amânat pe mâine: ${t.title}`, actor);
 }
 
+/** Mută pe altă zi, la aceeași oră (sau tot fără oră). Nu se numără ca amânare. */
+export async function moveToDate(store: Store, t: Task, date: LocalDate, tz: string, actor: Actor = 'user') {
+  if (t.start && t.end) return moveTask(store, t, date, toLocalTime(t.start, tz), tz, actor);
+  return patchTask(store, t, { allDay: true, allDayDate: date }, 'task.move', `Mutat pe ${date}: ${t.title}`, actor);
+}
+
 /**
  * Mută o activitate la o nouă oră de început (păstrează durata și termenul).
  * Mutarea manuală e permisă și pentru activitățile fixe — utilizatorul decide.

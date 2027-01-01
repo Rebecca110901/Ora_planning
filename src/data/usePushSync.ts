@@ -14,6 +14,7 @@ import { healthReminderItems } from '@/domain/health';
 import { hydrationReminderItems, windDownItems } from '@/domain/wellnessDaily';
 import { movementData, movementReminderItems } from '@/domain/movement';
 import { quietProjectIds } from '@/domain/projects';
+import { storeCalendar, workWindow } from '@/domain/dayType';
 import { tasksWithOccurrences } from '@/domain/recurrence';
 import { addDays, toLocalDate } from '@/domain/time';
 import type { NotificationRecord } from '@/domain/types';
@@ -26,9 +27,11 @@ export function computePlan(store: Store, now = new Date()): PlannedNotification
   const permissions = store.all('permissions')[0];
   if (!profile || !permissions) return [];
   const today = toLocalDate(now, profile.timezone);
+  const cal = storeCalendar(store);
   return planNotifications({
-    tasks: tasksWithOccurrences(store.all('tasks'), store.all('recurrences'), today, addDays(today, 7)),
+    tasks: tasksWithOccurrences(store.all('tasks'), store.all('recurrences'), today, addDays(today, 7), cal),
     categories: store.all('categories'), rituals: store.all('rituals'), permissions, profile, now, overlapLinks: store.all('overlapLinks'),
+    workOn: (d) => workWindow(profile, d, cal),
     quietProjects: quietProjectIds(store.all('projects')),
     extraReminders: [
       ...habitReminderItems(store.all('habits'), store.all('habitLogs'), store.all('routines'), [today, addDays(today, 1), addDays(today, 2)], today),

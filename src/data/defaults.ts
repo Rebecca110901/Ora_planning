@@ -2,6 +2,7 @@
  * Configurația inițială a unui utilizator nou. Nu conține date personale.
  */
 import { migrateNoSugar } from '@/domain/habits';
+import { migrateWorkdaySeries } from '@/domain/recurrence';
 import { toLocalDate } from '@/domain/time';
 import { ensureFinanceDefaults } from '@/domain/finance';
 import { kitchenProfile } from '@/domain/kitchen';
@@ -105,6 +106,7 @@ async function ensureDefaultsInner(store: Store) {
   if (store.all('profile').length > 0) {
     await migrateCategories(store);
     await migrateNoSugar(store, toLocalDate(new Date(), store.all('profile')[0].timezone));
+    await migrateWorkdaySeries(store, toLocalDate(new Date(), store.all('profile')[0].timezone));
     // Limita AI implicită devine 5 USD (cât creditul încărcat), dacă utilizatoarea n-a schimbat-o.
     const p = store.all('profile')[0];
     if (p.aiMonthlyBudgetUsd === 10 && !p.budgetSetByUser) {
@@ -172,6 +174,7 @@ async function ensureDefaultsInner(store: Store) {
     dayStart: '07:00',
     dayEnd: '23:00',
     workSchedule: [],
+    smartDays: true,
     palette: 'warm_olive',
     appearance: 'light',
     miloName: 'Milo',

@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { MemoryAdapter } from '@/data/adapters/memory';
 import { Store } from '@/data/store';
+import { storeCalendar } from '@/domain/dayType';
 import {
   addPause, addToHabit, confirmSuccess, createHabit, createRoutine, dayState, habitReminderItems, habitStats, markMissed, setHabitValue,
   todayRing, toggleHabit, toggleRoutineStep, type HabitDraft,
@@ -116,7 +117,7 @@ describe('rutine', () => {
       title: 'Seara', timeOfDay: 'evening', startTime: '21:30',
       steps: [{ title: 'Demachiere', minutes: 5, habitId: skin.id }, { title: 'Citit', minutes: 20, habitId: read.id }],
     }, '2026-12-01', TZ);
-    const occ = tasksWithOccurrences(store.all('tasks'), store.all('recurrences'), TODAY, TODAY).filter((t) => t.routineId === r.id);
+    const occ = tasksWithOccurrences(store.all('tasks'), store.all('recurrences'), TODAY, TODAY, storeCalendar(store)).filter((t) => t.routineId === r.id);
     expect(occ).toHaveLength(1);
     expect(occ[0].estimatedMinutes).toBe(25);
 
@@ -126,13 +127,13 @@ describe('rutine', () => {
     await toggleRoutineStep(store, store.get('routines', r.id)!, TODAY, rr.steps[1].id);
     expect(dayState(H(skin.id), TODAY, logs(), TODAY)).toBe('done');
     expect(dayState(H(read.id), TODAY, logs(), TODAY)).toBe('done');
-    const block = tasksWithOccurrences(store.all('tasks'), store.all('recurrences'), TODAY, TODAY).find((t) => t.routineId === r.id)!;
+    const block = tasksWithOccurrences(store.all('tasks'), store.all('recurrences'), TODAY, TODAY, storeCalendar(store)).find((t) => t.routineId === r.id)!;
     expect(block.status).toBe('done');
 
     // bifarea blocului din planner nu dublează: debifez, apoi bifez blocul
     await setDone(store, block, false);
     expect(logs().filter((l) => !l.deletedAt)).toHaveLength(0);
-    const again = tasksWithOccurrences(store.all('tasks'), store.all('recurrences'), TODAY, TODAY).find((t) => t.routineId === r.id)!;
+    const again = tasksWithOccurrences(store.all('tasks'), store.all('recurrences'), TODAY, TODAY, storeCalendar(store)).find((t) => t.routineId === r.id)!;
     await setDone(store, again, true);
     await setDone(store, again, true).catch(() => undefined);
     expect(logs().find((l) => l.habitId === read.id)!.value).toBe(20);

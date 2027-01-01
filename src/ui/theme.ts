@@ -64,6 +64,13 @@ export function categoryColor(token: string | undefined, p: Palette = colors): s
   return (p as unknown as Record<string, string>)[token] ?? p.faint;
 }
 
+/** Varianta pastel, discretă, a unei culori: amestecată cu fundalul (0 = fundal, 1 = culoarea plină). */
+export function pastel(hex: string, amount = 0.2, base = colors.surface): string {
+  const at = (h: string, i: number) => parseInt(h.slice(1 + i * 2, 3 + i * 2), 16);
+  if (!/^#[0-9a-f]{6}$/i.test(hex)) return base;
+  return '#' + [0, 1, 2].map((i) => Math.round(at(base, i) * (1 - amount) + at(hex, i) * amount).toString(16).padStart(2, '0')).join('');
+}
+
 export const fonts = {
   serif: 'CormorantGaramond_500Medium',
   serifItalic: 'CormorantGaramond_500Medium_Italic',

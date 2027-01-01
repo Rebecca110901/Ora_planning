@@ -3,20 +3,22 @@
  * Oferă alternative prin butoane pentru toate gesturile (finalizare, amânare, ștergere).
  */
 import { router } from 'expo-router';
-import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Switch, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { ChevronLeft, ChevronRight, X } from 'lucide-react-native';
+import { CalendarDays, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, X } from 'lucide-react-native';
 import { useCollection, useProfile, useStore } from '@/data/StoreProvider';
 import type { ActionLogEntry } from '@/data/store';
-import { createTask, deleteTask, firstFreeSlot, postponeOneDay, setActualMinutes, setDone, taskToDraft, updateTask, validateDraft, ValidationError, type DraftErrors, type TaskDraft } from '@/domain/tasks';
-import { convertToRecurrence, createRecurrence, deleteRecurrence, describeRule, updateRecurrence } from '@/domain/recurrence';
-import { useTasksInRange } from '@/data/useTasks';
+import { createTask, deleteTask, firstFreeSlot, moveToDate, postponeOneDay, setActualMinutes, setDone, taskToDraft, updateTask, validateDraft, ValidationError, type DraftErrors, type TaskDraft } from '@/domain/tasks';
+import { dayTypeText, workBusy, type DayCalendar } from '@/domain/dayType';
+import { convertToRecurrence, createRecurrence, deleteRecurrence, describeRule, endRecurrenceFrom, occursOn, splitRecurrence, updateRecurrence } from '@/domain/recurrence';
+import { useDayCalendar, useTasksInRange } from '@/data/useTasks';
 import { addDays, formatDuration, localToInstant, toLocalDate, toLocalTime, weekday } from '@/domain/time';
 import type { LocalDate, RecurrenceTemplate, RepeatRule, Task } from '@/domain/types';
 import { Button, T } from './components';
 import { longDate, weekdayName } from './format';
-import { DateOverlay, TimeField } from './pickers';
+import { CalendarPicker } from './CalendarPicker';
+import { TimeField } from './pickers';
 import { FocusBar, MoveSheet } from './QuickSheets';
 import { activeSession, startFocus } from '@/domain/focus';
 import { dependencyViolation } from '@/domain/projects';
@@ -25,7 +27,7 @@ import { OverlapSheet, type OverlapRequest } from './OverlapSheet';
 import { affectedFromEntry, entryDates, MODE_LABEL, overlapPairs, pendingOverlaps } from '@/domain/parallel';
 import { categoryColor, colors, fonts, hairline, maxContentWidth, radius, space } from './theme';
 
-type OpenArgs = { task: Task } | { date: LocalDate; startTime?: string | null; title?: string; description?: string };
+type OpenArgs = { task: Task } | { date: LocalDate; startTime?: string | null; durationMinutes?: number; title?: string; description?: string };
 
 interface SheetApi {
   open: (args: OpenArgs) => void;
@@ -46,6 +48,8 @@ export const useTaskSheet = () => {
   if (!c) throw new Error('useTaskSheet în afara TaskSheetProvider');
   return c;
 };
+
+type Scope = 'one' | 'future' | 'all';
 
 const DURATIONS = [15, 30, 45, 60, 90, 120, 180];
 
@@ -167,7 +171,7 @@ function Sheet({ args, onClose, notify, onSaved, onOverlap }: { args: OpenArgs; 
           ...('date' in args && args.description ? { description: args.description } : {}),
           date: 'date' in args ? args.date : toLocalDate(new Date(), tz),
           startTime: 'date' in args ? (args.startTime ?? null) : null,
-          durationMinutes: 'date' in args && args.startTime ? 60 : null,
+          durationMinutes: 'date' in args && args.startTime ? (args.durationMinutes ?? 60) : null,
           deadline: null,
         },
   );
@@ -178,15 +182,22 @@ function Sheet({ args, onClose, notify, onSaved, onOverlap }: { args: OpenArgs; 
     ? overlapPairs(allTasks, toLocalDate(existing.start, tz), tz, links).filter((p) => p.a.id === existing.id || p.b.id === existing.id)
     : [];
   const [slotMsg, setSlotMsg] = useState<string | null>(null);
-  const [scope, setScope] = useState<'one' | 'all'>('one');
-  const [repeat, setRepeat] = useState<RepeatState>(() => (rec ? fromRule(rec.rule, rec.until ?? null) : { mode: 'none', weekdays: [weekday(d.date)], until: null }));
-  const [confirmDeleteAll, setConfirmDeleteAll] = useState(false);
+  const [scope, setScope] = useState<Scope>('one');
+  const [panel, setPanel] = useState<'date' | 'duration' | 'repeat' | 'until' | 'deadline' | 'move' | null>(null);
+  const toggle = (p: typeof panel) => setPanel((x) => (x === p ? null : p));
+  const [more, setMore] = useState(false);
+  const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
+  const cal = useDayCalendar();
+  const [repeatTouched, setRepeatTouched] = useState(false);
+  const [repeat, setRepeatState] = useState<RepeatState>(() => (rec ? fromRule(rec.rule, rec.until ?? null) : { mode: 'none', weekdays: [weekday(d.date)], until: null }));
+  const setRepeat = (r: RepeatState) => { setRepeatTouched(true); setRepeatState(r); };
   const [actual, setActual] = useState(existing?.actualMinutes != null ? String(existing.actualMinutes) : '');
   const hasActiveTimer = !!activeSession(useCollection('focusSessions'));
   const [customDur, setCustomDur] = useState(d.durationMinutes && !DURATIONS.includes(d.durationMinutes) ? String(d.durationMinutes) : '');
   const [errors, setErrors] = useState<DraftErrors>({});
   const [busy, setBusy] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [deleteScope, setDeleteScope] = useState<Scope>('one');
   const [depWarn, setDepWarn] = useState<string | null>(null);
   const projects = useCollection('projects').filter((p) => !p.deletedAt && (p.status === 'active' || p.status === 'paused' || p.id === d.projectId));
   const goals = useCollection('goals').filter((g) => !g.deletedAt && (g.status === 'active' || d.goalIds?.includes(g.id)));
@@ -218,11 +229,22 @@ function Sheet({ args, onClose, notify, onSaved, onOverlap }: { args: OpenArgs; 
       if (v) return setDepWarn(v);
     }
     const template: RecurrenceTemplate = {
+      ...(rec?.template ?? {}),
       kind: draft.kind, title: draft.title.trim(), description: draft.description?.trim() || undefined, categoryId: draft.categoryId,
       isPriority: draft.isPriority, fixed: draft.kind === 'event' ? true : draft.fixed, startTime: draft.startTime ?? null, durationMinutes: draft.durationMinutes ?? null,
     };
-    const rule = toRule(repeat, draft.date);
+    // regula neatinsă rămâne exact cum era (ex. „lunar, pe 31” nu devine „pe 28” când deschizi apariția din februarie)
+    const rule = rec && !repeatTouched ? rec.rule : toRule(repeat, draft.date);
+    if (!rule && repeat.mode !== 'none') { setPanel('repeat'); return setErrors({ title: 'Alege cel puțin o zi pentru repetare.' }); }
+    if (rule && repeat.mode !== 'none' && scope !== 'one' && !firstOn(rule, draft.date, repeat.until, cal)) { setPanel('repeat'); return setErrors({ title: 'Cu repetarea asta nu mai urmează nicio zi.' }); }
     if (rec && existing) {
+      if (scope === 'future') {
+        return run(async () => {
+          const e = await splitRecurrence(store, rec.id, seriesKey, { template, rule: rule ?? rec.rule, until: repeat.until });
+          if (!existing.virtual) await updateTask(store, store.get('tasks', existing.id)!, draft, tz);
+          return e;
+        }, 'Salvat de acum înainte.');
+      }
       if (scope === 'all') {
         return run(async () => {
           const e = await updateRecurrence(store, rec, { template, rule: rule ?? rec.rule, until: repeat.until });
@@ -242,7 +264,7 @@ function Sheet({ args, onClose, notify, onSaved, onOverlap }: { args: OpenArgs; 
 
   const pickFreeSlot = () => {
     const minutes = d.durationMinutes ?? 60;
-    const slot = firstFreeSlot(allTasks, d.date, tz, minutes, profile, new Date(), existing?.id);
+    const slot = firstFreeSlot([...allTasks, ...workBusy(profile, d.date, cal)], d.date, tz, minutes, profile, new Date(), existing?.id);
     if (slot) {
       set({ startTime: slot, durationMinutes: minutes });
       setSlotMsg(`Liber de la ${slot} pentru ${formatDuration(minutes)}.`);
@@ -250,6 +272,21 @@ function Sheet({ args, onClose, notify, onSaved, onOverlap }: { args: OpenArgs; 
   };
 
   const isEvent = d.kind === 'event';
+  /** apariția din care începe „De acum înainte” */
+  const seriesKey = existing?.occurrenceKey ?? d.date;
+  const changeScope = (s: Scope) => {
+    setScope(s);
+    // „de acum înainte” și „toată seria” schimbă ora, durata și repetarea, nu ziua acestei apariții
+    if (s !== 'one' && existing) set({ date: existing.start ? toLocalDate(existing.start, tz) : (existing.allDayDate ?? d.date) });
+    setPanel(null);
+  };
+  const today = toLocalDate(new Date(), tz);
+  const repeatRule = rec && !repeatTouched ? rec.rule : toRule(repeat, d.date);
+  const firstDate = repeatRule && !rec ? firstOn(repeatRule, d.date, repeat.until, cal) : null;
+  const category = categories.find((c) => c.id === d.categoryId);
+  const moreSummary = [category?.name, d.isPriority ? 'prioritate' : '', !isEvent && d.fixed ? 'fixă' : '', d.deadline ? 'termen' : '', d.description?.trim() ? 'descriere' : '', projects.find((p) => p.id === d.projectId)?.title].filter(Boolean).join(' · ') || 'categorie, prioritate, termen, note';
+  const existingDate = existing?.start ? toLocalDate(existing.start, tz) : (existing?.allDayDate ?? d.date);
+  const canMove = !!existing && existing.status !== 'done' && !existing.wellnessKey;
 
   return (
     <Modal transparent animationType="slide" visible onRequestClose={onClose}>
@@ -264,7 +301,7 @@ function Sheet({ args, onClose, notify, onSaved, onOverlap }: { args: OpenArgs; 
             </Pressable>
           </View>
 
-          <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: space.lg }}>
+          <ScrollView ref={scroll} keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: space.lg }}>
             {existing?.routineId && existing.occurrenceKey && store.get('routines', existing.routineId) ? (
               <View style={[styles.recBox, { marginBottom: space.sm }]}>
                 <T v="meta" style={{ marginBottom: space.xs }}>Pașii rutinei</T>
@@ -275,7 +312,8 @@ function Sheet({ args, onClose, notify, onSaved, onOverlap }: { args: OpenArgs; 
               <View style={styles.recBox}>
                 <T v="label" style={{ color: colors.ink }}>Se repetă {describeRule(rec.rule, rec.until)}.</T>
                 <T v="label" style={{ fontSize: 13, marginTop: 2 }}>Modificările se aplică pentru:</T>
-                <Segmented value={scope} onChange={(v) => setScope(v as 'one' | 'all')} options={[{ value: 'one', label: 'Doar această zi' }, { value: 'all', label: 'Toată seria' }]} />
+                <Segmented value={scope} onChange={(v) => changeScope(v as Scope)} options={[{ value: 'one', label: 'Doar aceasta' }, { value: 'future', label: 'De acum' }, { value: 'all', label: 'Toată seria' }]} />
+                <T v="label" style={{ fontSize: 12, marginTop: 6 }}>{scope === 'one' ? 'Restul seriei rămâne neschimbat.' : scope === 'future' ? `De la ${longDate(seriesKey)} înainte. Ce a fost până atunci rămâne la fel.` : 'Titlul, ora și durata se schimbă și în zilele trecute nebifate. Ce ai finalizat rămâne.'}</T>
               </View>
             ) : null}
             <Segmented
@@ -283,7 +321,6 @@ function Sheet({ args, onClose, notify, onSaved, onOverlap }: { args: OpenArgs; 
               options={[{ value: 'task', label: 'Sarcină' }, { value: 'event', label: 'Eveniment' }]}
               onChange={(v) => set({ kind: v as Task['kind'] })}
             />
-            <T v="label" style={styles.hint}>{isEvent ? 'Întâlnire sau angajament fix — nu se bifează ca realizat.' : 'Ceva de făcut — se poate bifa și replanifica.'}</T>
 
             <Field label="Titlu" error={errors.title}>
               <TextInput
@@ -298,37 +335,43 @@ function Sheet({ args, onClose, notify, onSaved, onOverlap }: { args: OpenArgs; 
               />
             </Field>
 
-            <Field label="Ziua" error={errors.date}>
-              <View style={styles.stepper}>
-                <StepBtn label="Ziua anterioară" onPress={() => set({ date: addDays(d.date, -1) })} dir="l" />
-                <DateOverlay value={d.date} onChange={(date) => set({ date })} label="Alege ziua">
-                  <T v="body" style={{ textAlign: 'center' }}>{weekdayName(d.date)}, {longDate(d.date)}</T>
-                </DateOverlay>
-                <StepBtn label="Ziua următoare" onPress={() => set({ date: addDays(d.date, 1) })} dir="r" />
-              </View>
-            </Field>
+            {scope === 'one' ? (
+              <Field label="Dată" error={errors.date}>
+                <View style={styles.stepper}>
+                  <StepBtn label="Ziua anterioară" onPress={() => set({ date: addDays(d.date, -1) })} dir="l" />
+                  <Pressable onPress={() => toggle('date')} accessibilityRole="button" accessibilityState={{ expanded: panel === 'date' }} accessibilityLabel={`${weekdayName(d.date)}, ${longDate(d.date)}, ${dayTypeText(cal(d.date))}. Deschide calendarul`} style={styles.dateBtn}>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 7 }}>
+                      <CalendarDays size={16} color={colors.primary} strokeWidth={1.5} />
+                      <T v="body" numberOfLines={1}>{d.date === today ? 'Azi' : d.date === addDays(today, 1) ? 'Mâine' : weekdayName(d.date)}, {longDate(d.date).replace(/ \d{4}$/, d.date.slice(0, 4) === today.slice(0, 4) ? '' : '$&')}</T>
+                    </View>
+                    {!cal(d.date).working ? <T v="label" numberOfLines={1} style={{ fontSize: 12, lineHeight: 15 }}>{dayTypeText(cal(d.date))}</T> : null}
+                  </Pressable>
+                  <StepBtn label="Ziua următoare" onPress={() => set({ date: addDays(d.date, 1) })} dir="r" />
+                </View>
+                {panel === 'date' ? <CalendarPicker value={d.date} onChange={(date) => { set({ date }); setPanel(null); }} /> : null}
+              </Field>
+            ) : null}
 
-            <Field label="Ora de început" error={errors.startTime}>
-              <TimeField
-                value={d.startTime ?? null}
-                label="Ora de început"
-                onChange={(v) => { setSlotMsg(null); set({ startTime: v, durationMinutes: v ? (d.durationMinutes ?? 60) : d.durationMinutes }); }}
-              />
+            <View style={{ flexDirection: 'row', gap: space.md }}>
+              <View style={{ flex: 1 }}>
+                <Field label="Ora de început" error={errors.startTime}>
+                  <TimeField
+                    value={d.startTime ?? null}
+                    label="Ora de început"
+                    onChange={(v) => { setSlotMsg(null); set({ startTime: v, durationMinutes: v ? (d.durationMinutes ?? 60) : d.durationMinutes }); }}
+                  />
+                </Field>
+              </View>
+              <View style={{ flex: 1 }}>
+                <Field label="Durată" error={errors.durationMinutes}>
+                  <Select label="Durată" value={d.durationMinutes ? formatDuration(d.durationMinutes) : '—'} open={panel === 'duration'} onPress={() => toggle('duration')} />
+                </Field>
+              </View>
+            </View>
+            {panel === 'duration' ? (
               <View style={[styles.chips, { marginTop: space.sm }]}>
-                <Chip label="Primul interval liber" selected={false} onPress={pickFreeSlot} />
-                {d.date === toLocalDate(new Date(), tz) ? (
-                  <Chip label="Acum" selected={false} onPress={() => { setSlotMsg(null); const n = new Date(Math.ceil(Date.now() / 300000) * 300000); set({ startTime: toLocalTime(n, tz), durationMinutes: d.durationMinutes ?? 60 }); }} />
-                ) : null}
-                {!isEvent && d.startTime ? <Chip label="Fără oră" selected={false} onPress={() => { setSlotMsg(null); set({ startTime: null }); }} /> : null}
-              </View>
-              {slotMsg ? <T v="label" style={{ marginTop: 6, fontSize: 13 }} accessibilityLiveRegion="polite">{slotMsg}</T> : null}
-              {!d.startTime && !isEvent ? <T v="label" style={{ marginTop: 6, fontSize: 13 }}>Fără oră — apare la „Fără oră” în ziua aleasă.</T> : null}
-            </Field>
-
-            <Field label="Durată" error={errors.durationMinutes}>
-              <View style={styles.chips}>
                 {DURATIONS.map((m) => (
-                  <Chip key={m} label={formatDuration(m)} selected={d.durationMinutes === m && !customDur} onPress={() => { setCustomDur(''); set({ durationMinutes: m }); }} />
+                  <Chip key={m} label={formatDuration(m)} selected={d.durationMinutes === m && !customDur} onPress={() => { setCustomDur(''); set({ durationMinutes: m }); setPanel(null); }} />
                 ))}
                 <TextInput
                   value={customDur}
@@ -340,47 +383,63 @@ function Sheet({ args, onClose, notify, onSaved, onOverlap }: { args: OpenArgs; 
                   accessibilityLabel="Durată personalizată în minute"
                 />
               </View>
-            </Field>
+            ) : null}
+            <View style={[styles.chips, { marginTop: space.sm }]}>
+              {d.date === today && scope === 'one' ? (
+                <Chip small label="Acum" selected={false} onPress={() => { setSlotMsg(null); const n = new Date(Math.ceil(Date.now() / 300000) * 300000); set({ startTime: toLocalTime(n, tz), durationMinutes: d.durationMinutes ?? 60 }); }} />
+              ) : null}
+              <Chip small label="Primul interval liber" selected={false} onPress={pickFreeSlot} />
+              {!isEvent ? <Chip small label="Fără oră" selected={!d.startTime} onPress={() => { setSlotMsg(null); set({ startTime: null }); }} /> : null}
+            </View>
+            {slotMsg ? <T v="label" style={{ marginTop: 6, fontSize: 13 }} accessibilityLiveRegion="polite">{slotMsg}</T> : null}
 
-            {!rec || scope === 'all' ? (
+            {!rec || scope !== 'one' ? (
               <Field label="Repetare">
-                <View style={styles.chips}>
-                  {REPEAT_MODES.filter((m) => !(rec && m.value === 'none')).map((m) => (
-                    <Chip key={m.value} label={m.label} selected={repeat.mode === m.value} onPress={() => setRepeat({ ...repeat, mode: m.value })} />
-                  ))}
-                </View>
-                {repeat.mode === 'weekly' ? (
+                <Select label="Repetare" value={repeatRule ? cap(describeRule(repeatRule, repeat.until)) : repeat.mode === 'none' ? 'Nu se repetă' : 'Alege zilele'} open={panel === 'repeat'} onPress={() => toggle('repeat')} />
+                {panel === 'repeat' || panel === 'until' ? (
                   <View style={[styles.chips, { marginTop: space.sm }]}>
-                    {[1, 2, 3, 4, 5, 6, 0].map((wd) => (
-                      <Chip
-                        key={wd}
-                        label={WD_SHORT[wd]}
-                        selected={repeat.weekdays.includes(wd)}
-                        onPress={() => setRepeat({ ...repeat, weekdays: repeat.weekdays.includes(wd) ? repeat.weekdays.filter((x) => x !== wd) : [...repeat.weekdays, wd] })}
-                      />
+                    {REPEAT_MODES.filter((m) => !(rec && m.value === 'none')).map((m) => (
+                      <Chip small key={m.value} label={m.label} selected={repeat.mode === m.value} onPress={() => setRepeat({ ...repeat, mode: m.value, weekdays: m.value === 'custom' && !repeat.weekdays.length ? [weekday(d.date)] : repeat.weekdays })} />
                     ))}
                   </View>
                 ) : null}
-                {repeat.mode !== 'none' ? (
+                {(panel === 'repeat' || panel === 'until') && repeat.mode === 'custom' ? (
+                  <View style={styles.week}>
+                    {[1, 2, 3, 4, 5, 6, 0].map((wd) => {
+                      const on = repeat.weekdays.includes(wd);
+                      return (
+                        <Pressable key={wd} accessibilityRole="checkbox" accessibilityState={{ checked: on }} accessibilityLabel={WD_LONG[wd]} onPress={() => setRepeat({ ...repeat, weekdays: on ? repeat.weekdays.filter((x) => x !== wd) : [...repeat.weekdays, wd] })} style={[styles.wd, on && styles.chipOn]}>
+                          <T v="label" style={{ color: on ? colors.onPrimary : colors.ink }}>{WD_SHORT[wd]}</T>
+                        </Pressable>
+                      );
+                    })}
+                  </View>
+                ) : null}
+                {(panel === 'repeat' || panel === 'until') && repeat.mode !== 'none' ? (
                   <>
-                    <T v="label" style={{ marginTop: 6, fontSize: 13 }}>
-                      {toRule(repeat, d.date) ? `Se repetă ${describeRule(toRule(repeat, d.date)!, repeat.until)}.` : 'Alege cel puțin o zi.'}
-                    </T>
-                    <ToggleRow label="Are o dată de final" hint="Altfel se repetă fără sfârșit." value={!!repeat.until} onChange={(on) => setRepeat({ ...repeat, until: on ? addDays(d.date, 30) : null })} />
-                    {repeat.until ? (
-                      <View style={[styles.stepper, { marginTop: space.sm }]}>
-                        <StepBtn label="Final cu o zi mai devreme" onPress={() => setRepeat({ ...repeat, until: addDays(repeat.until!, -1) })} dir="l" />
-                        <DateOverlay value={repeat.until} onChange={(until) => setRepeat({ ...repeat, until })} label="Alege data de final">
-                          <T v="body" style={{ textAlign: 'center' }}>până pe {longDate(repeat.until)}</T>
-                        </DateOverlay>
-                        <StepBtn label="Final cu o zi mai târziu" onPress={() => setRepeat({ ...repeat, until: addDays(repeat.until!, 1) })} dir="r" />
-                      </View>
-                    ) : null}
+                    {repeat.mode === 'work' || repeat.mode === 'free' || repeat.mode === 'weekend' ? <T v="label" style={{ marginTop: 6, fontSize: 13 }}>{repeat.mode === 'work' ? 'Se oprește singură în weekend, de sărbătorile legale și în zilele tale libere.' : repeat.mode === 'free' ? 'Weekend, sărbători legale, concediu și zile libere.' : 'Sâmbăta și duminica în care nu lucrezi.'}</T> : null}
+                    <View style={[styles.chips, { marginTop: space.sm }]}>
+                      <Chip small label="Fără sfârșit" selected={!repeat.until} onPress={() => { setRepeat({ ...repeat, until: null }); setPanel('repeat'); }} />
+                      <Chip small label={repeat.until ? `Până pe ${longDate(repeat.until)}` : 'Până la o dată'} selected={!!repeat.until} onPress={() => { if (!repeat.until) setRepeat({ ...repeat, until: addDays(d.date, 30) }); setPanel(panel === 'until' ? 'repeat' : 'until'); }} />
+                    </View>
+                    {panel === 'until' ? <CalendarPicker value={repeat.until} min={d.date} onChange={(until) => { setRepeat({ ...repeat, until }); setPanel('repeat'); }} /> : null}
                   </>
                 ) : null}
+                {firstDate && firstDate !== d.date ? <T v="label" style={{ marginTop: 6, fontSize: 13 }}>Prima dată: {weekdayName(firstDate).toLowerCase()}, {longDate(firstDate)}.</T> : null}
               </Field>
             ) : null}
 
+            <Pressable onPress={() => setMore(!more)} accessibilityRole="button" accessibilityState={{ expanded: more }} accessibilityLabel={`Mai multe opțiuni: ${moreSummary}`} style={styles.moreRow}>
+              <View style={{ flex: 1 }}>
+                <T v="body">Mai multe opțiuni</T>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                  {category ? <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: categoryColor(category.color) }} /> : null}
+                  <T v="label" numberOfLines={1} style={{ fontSize: 13, flexShrink: 1 }}>{moreSummary}</T>
+                </View>
+              </View>
+              {more ? <ChevronUp size={20} color={colors.ink} strokeWidth={1.5} /> : <ChevronDown size={20} color={colors.ink} strokeWidth={1.5} />}
+            </Pressable>
+            {more ? (<>
             <Field label="Categorie">
               <View style={styles.chips}>
                 {[...categories].sort((a, b) => a.order - b.order).filter((c) => !c.hidden || c.id === d.categoryId).map((c) => (
@@ -416,12 +475,9 @@ function Sheet({ args, onClose, notify, onSaved, onOverlap }: { args: OpenArgs; 
             ) : null}
             <ToggleRow label="Are termen-limită" hint="Termenul rămâne neschimbat când muți activitatea." value={!!d.deadline} onChange={(on) => set({ deadline: on ? d.date : null })} />
             {d.deadline ? (
-              <View style={[styles.stepper, { marginTop: space.sm }]}>
-                <StepBtn label="Termen cu o zi mai devreme" onPress={() => set({ deadline: addDays(d.deadline!, -1) })} dir="l" />
-                <DateOverlay value={d.deadline} onChange={(deadline) => set({ deadline })} label="Alege termenul">
-                  <T v="body" style={{ textAlign: 'center' }}>{weekdayName(d.deadline)}, {longDate(d.deadline)}</T>
-                </DateOverlay>
-                <StepBtn label="Termen cu o zi mai târziu" onPress={() => set({ deadline: addDays(d.deadline!, 1) })} dir="r" />
+              <View style={{ marginTop: space.sm }}>
+                <Select label="Termen-limită" value={`${weekdayName(d.deadline)}, ${longDate(d.deadline)}`} open={panel === 'deadline'} onPress={() => toggle('deadline')} />
+                {panel === 'deadline' ? <CalendarPicker value={d.deadline} onChange={(deadline) => { set({ deadline }); setPanel(null); }} /> : null}
               </View>
             ) : null}
 
@@ -465,11 +521,13 @@ function Sheet({ args, onClose, notify, onSaved, onOverlap }: { args: OpenArgs; 
               </Field>
             ) : null}
 
+            </>) : null}
+
             {overlapsHere.length ? (
               <Field label="Suprapuneri">
                 {overlapsHere.map((p) => {
                   const other = p.a.id === existing!.id ? p.b : p.a;
-                  const label = p.mode === 'unconfirmed' ? 'Neconfirmată' : p.mode === 'nested' ? (p.relation?.primaryId === existing!.id ? 'Integrată aici' : 'În interiorul ei') : MODE_LABEL[p.mode];
+                  const label = p.mode === 'unconfirmed' ? 'Simultane' : p.mode === 'nested' ? (p.relation?.primaryId === existing!.id ? 'Integrată aici' : 'În interiorul ei') : MODE_LABEL[p.mode];
                   return (
                     <Pressable
                       key={other.id}
@@ -480,7 +538,7 @@ function Sheet({ args, onClose, notify, onSaved, onOverlap }: { args: OpenArgs; 
                     >
                       <View style={{ flex: 1 }}>
                         <T v="body" numberOfLines={1}>{other.title}</T>
-                        <T v="label" style={{ fontSize: 13, color: p.mode === 'unconfirmed' || p.mode === 'conflict' ? colors.warning : colors.muted }}>
+                        <T v="label" style={{ fontSize: 13, color: p.mode === 'conflict' ? colors.warning : colors.muted }}>
                           {label}{p.relation?.implicit ? ' (automat)' : ''} · {p.minutes} min împreună
                         </T>
                       </View>
@@ -501,21 +559,24 @@ function Sheet({ args, onClose, notify, onSaved, onOverlap }: { args: OpenArgs; 
                     onPress={() => run(() => setDone(store, existing, existing.status !== 'done'), existing.status === 'done' ? 'Redeschis.' : 'Finalizat. Bravo!')}
                   />
                 ) : null}
-                {!existing.fixed && existing.kind === 'task' && existing.status !== 'done' ? (
-                  <Button label="Amână pe mâine" variant="ghost" disabled={busy} onPress={() => run(() => postponeOneDay(store, existing, tz), 'Mutat pe mâine.')} />
+                {canMove ? (
+                  <>
+                    <Button label={existingDate === today ? 'Mută pe mâine' : 'Mută cu o zi'} variant="ghost" disabled={busy} onPress={() => run(() => (!existing.fixed && existing.kind === 'task' ? postponeOneDay(store, existing, tz) : moveToDate(store, existing, addDays(existingDate, 1), tz)), `Mutat pe ${longDate(addDays(existingDate, 1))}.`)} />
+                    <Button label="Altă dată" variant="ghost" disabled={busy} onPress={() => { toggle('move'); setTimeout(() => scroll.current?.scrollToEnd({ animated: true }), 60); }} />
+                  </>
                 ) : null}
-                {confirmDelete ? (
-                  <Button label={rec ? 'Confirm: doar această zi' : 'Confirm ștergerea'} variant="danger" disabled={busy} onPress={() => run(() => deleteTask(store, existing), 'Șters.')} />
-                ) : (
-                  <Button label={rec ? 'Șterge doar această zi' : 'Șterge'} variant="danger" disabled={busy} onPress={() => setConfirmDelete(true)} />
-                )}
-                {rec ? (
-                  confirmDeleteAll ? (
-                    <Button label="Confirm: toată seria" variant="danger" disabled={busy} onPress={() => run(() => deleteRecurrence(store, rec.id), 'Seria a fost oprită. Ce ai finalizat rămâne în istoric.')} />
-                  ) : (
-                    <Button label="Șterge toată seria" variant="danger" disabled={busy} onPress={() => setConfirmDeleteAll(true)} />
-                  )
-                ) : null}
+                {!confirmDelete ? <Button label="Șterge" variant="danger" disabled={busy} onPress={() => setConfirmDelete(true)} /> : null}
+              </View>
+            ) : null}
+            {canMove && panel === 'move' ? <CalendarPicker value={existingDate} onChange={(date) => (date === existingDate ? setPanel(null) : run(() => moveToDate(store, existing, date, tz), `Mutat pe ${longDate(date)}.`))} /> : null}
+            {existing && confirmDelete ? (
+              <View style={[styles.recBox, { marginTop: space.md }]}>
+                <T v="label" style={{ color: colors.ink }}>{rec ? 'Ce ștergi?' : 'Ștergi activitatea?'}</T>
+                {rec ? <Segmented value={deleteScope} onChange={(v) => setDeleteScope(v as Scope)} options={[{ value: 'one', label: 'Doar aceasta' }, { value: 'future', label: 'De acum' }, { value: 'all', label: 'Toată seria' }]} /> : null}
+                <View style={[styles.actions, { marginTop: space.md }]}>
+                  <Button label="Confirm ștergerea" variant="danger" disabled={busy} onPress={() => (!rec || deleteScope === 'one' ? run(() => deleteTask(store, existing), 'Șters.') : deleteScope === 'future' ? run(() => endRecurrenceFrom(store, rec.id, seriesKey), 'Oprit de acum înainte. Istoricul rămâne.') : run(() => deleteRecurrence(store, rec.id), 'Seria a fost oprită. Ce ai finalizat rămâne în istoric.'))} />
+                  <Button label="Renunț" variant="ghost" onPress={() => setConfirmDelete(false)} />
+                </View>
               </View>
             ) : null}
           </ScrollView>
@@ -546,11 +607,21 @@ function Field({ label, error, children }: { label: string; error?: string; chil
   );
 }
 
-function Chip({ label, selected, onPress, dot }: { label: string; selected: boolean; onPress: () => void; dot?: string }) {
+function Chip({ label, selected, onPress, dot, small }: { label: string; selected: boolean; onPress: () => void; dot?: string; small?: boolean }) {
   return (
-    <Pressable onPress={onPress} accessibilityRole="button" accessibilityState={{ selected }} style={[styles.chip, selected && styles.chipOn]}>
+    <Pressable onPress={onPress} accessibilityRole="button" accessibilityState={{ selected }} hitSlop={small ? 4 : undefined} style={[styles.chip, small && { minHeight: 36 }, selected && styles.chipOn]}>
       {dot ? <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: dot }} /> : null}
       <T v="label" style={{ color: selected ? colors.onPrimary : colors.ink }}>{label}</T>
+    </Pressable>
+  );
+}
+
+/** Un rând care arată valoarea aleasă și își deschide opțiunile dedesubt. */
+function Select({ label, value, open, onPress }: { label: string; value: string; open: boolean; onPress: () => void }) {
+  return (
+    <Pressable onPress={onPress} accessibilityRole="button" accessibilityState={{ expanded: open }} accessibilityLabel={`${label}: ${value}`} style={[styles.select, open && { borderColor: colors.primary }]}>
+      <T v="body" numberOfLines={1} style={{ flex: 1 }}>{value}</T>
+      {open ? <ChevronUp size={18} color={colors.muted} strokeWidth={1.5} /> : <ChevronDown size={18} color={colors.muted} strokeWidth={1.5} />}
     </Pressable>
   );
 }
@@ -592,30 +663,42 @@ function StepBtn({ label, onPress, dir }: { label: string; onPress: () => void; 
 
 /* ---------- Repetare ---------- */
 
-type RepeatMode = 'none' | 'daily' | 'weekdays' | 'weekly' | 'monthly';
+type RepeatMode = 'none' | 'daily' | 'work' | 'weekend' | 'free' | 'weekly' | 'monthly' | 'custom';
 interface RepeatState { mode: RepeatMode; weekdays: number[]; until: LocalDate | null }
 const REPEAT_MODES: { value: RepeatMode; label: string }[] = [
   { value: 'none', label: 'Nu se repetă' },
   { value: 'daily', label: 'Zilnic' },
-  { value: 'weekdays', label: 'Zile lucrătoare' },
+  { value: 'work', label: 'Zile lucrătoare' },
+  { value: 'weekend', label: 'Weekend' },
+  { value: 'free', label: 'Zile libere' },
   { value: 'weekly', label: 'Săptămânal' },
   { value: 'monthly', label: 'Lunar' },
+  { value: 'custom', label: 'Alege zilele' },
 ];
 const WD_SHORT = ['D', 'L', 'Ma', 'Mi', 'J', 'V', 'S'];
+const WD_LONG = ['Duminică', 'Luni', 'Marți', 'Miercuri', 'Joi', 'Vineri', 'Sâmbătă'];
+const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 function toRule(r: RepeatState, date: LocalDate): RepeatRule | null {
   if (r.mode === 'none') return null;
   if (r.mode === 'daily') return { freq: 'daily', interval: 1 };
-  if (r.mode === 'weekdays') return { freq: 'weekly', interval: 1, weekdays: [1, 2, 3, 4, 5] };
-  if (r.mode === 'weekly') return r.weekdays.length ? { freq: 'weekly', interval: 1, weekdays: [...r.weekdays].sort() } : null;
+  if (r.mode === 'work' || r.mode === 'weekend' || r.mode === 'free') return { freq: 'daytype', interval: 1, days: r.mode };
+  if (r.mode === 'weekly') return { freq: 'weekly', interval: 1, weekdays: [weekday(date)] };
+  if (r.mode === 'custom') return r.weekdays.length ? { freq: 'weekly', interval: 1, weekdays: [...r.weekdays].sort() } : null;
   return { freq: 'monthly', interval: 1, monthDay: Number(date.slice(8, 10)) };
 }
 
 function fromRule(rule: RepeatRule, until: LocalDate | null): RepeatState {
   if (rule.freq === 'daily') return { mode: 'daily', weekdays: [], until };
   if (rule.freq === 'monthly') return { mode: 'monthly', weekdays: [], until };
-  const wk = [...rule.weekdays].sort().join();
-  return { mode: wk === '1,2,3,4,5' ? 'weekdays' : 'weekly', weekdays: rule.weekdays, until };
+  if (rule.freq === 'daytype') return { mode: rule.days, weekdays: [], until };
+  return { mode: rule.weekdays.length === 1 ? 'weekly' : 'custom', weekdays: rule.weekdays, until };
+}
+
+/** Prima zi, de la `from` încolo, în care regula are o apariție (în următorul an). */
+function firstOn(rule: RepeatRule, from: LocalDate, until: LocalDate | null, cal: DayCalendar): LocalDate | null {
+  for (let i = 0, x = from; i < 370; i++, x = addDays(x, 1)) if (occursOn(rule, from, until, x, cal)) return x;
+  return null;
 }
 
 const styles = StyleSheet.create({
@@ -629,7 +712,11 @@ const styles = StyleSheet.create({
   grabber: { alignSelf: 'center', width: 40, height: 4, borderRadius: 2, backgroundColor: colors.divider, marginBottom: space.sm },
   head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   iconBtn: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
-  hint: { marginTop: space.sm, fontSize: 13 },
+  dateBtn: { flex: 1, minHeight: 48, alignItems: 'center', justifyContent: 'center', paddingVertical: 4 },
+  select: { flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: 46, borderWidth: hairline, borderColor: colors.divider, borderRadius: radius.sm, backgroundColor: colors.surface, paddingHorizontal: space.md },
+  week: { flexDirection: 'row', justifyContent: 'space-between', marginTop: space.sm },
+  wd: { width: 40, height: 40, borderRadius: 20, borderWidth: hairline, borderColor: colors.divider, alignItems: 'center', justifyContent: 'center' },
+  moreRow: { flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 56, marginTop: space.lg, paddingVertical: space.sm, borderTopWidth: hairline, borderBottomWidth: hairline, borderColor: colors.divider },
   input: {
     fontFamily: fonts.sans, fontSize: 16, color: colors.ink, borderWidth: hairline, borderColor: colors.divider,
     borderRadius: radius.sm, paddingHorizontal: space.md, paddingVertical: 12, backgroundColor: colors.surface,

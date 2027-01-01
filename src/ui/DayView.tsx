@@ -16,7 +16,7 @@ import { DayTimeline } from './DayTimeline';
 import { useTaskSheet } from './TaskSheet';
 import { categoryColor, colors, space } from './theme';
 
-export function DayView({ date, now, dense = false, scale, hiddenCategoryIds }: { date: LocalDate; now: Date; dense?: boolean; scale?: number; hiddenCategoryIds?: string[] }) {
+export function DayView({ date, now, dense = false, scale, hiddenCategoryIds, soft }: { date: LocalDate; now: Date; dense?: boolean; scale?: number; hiddenCategoryIds?: string[]; soft?: boolean }) {
   const profile = useProfile();
   const allTasks = useTasksInRange(date, date);
   const tasks = hiddenCategoryIds?.length ? allTasks.filter((t) => !t.categoryId || !hiddenCategoryIds.includes(t.categoryId)) : allTasks;
@@ -82,7 +82,8 @@ export function DayView({ date, now, dense = false, scale, hiddenCategoryIds }: 
         dayEnd={TIMELINE_END}
         now={now}
         onPressTask={(t) => sheet.open({ task: t })}
-        onPressEmpty={(time) => sheet.open({ date, startTime: time })}
+        onPressEmpty={(time, durationMinutes) => sheet.open({ date, startTime: time, durationMinutes })}
+        soft={soft}
         onComplete={sheet.complete}
         onPostpone={sheet.postpone}
         onMove={sheet.openMove}

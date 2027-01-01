@@ -10,7 +10,8 @@ import { miloClient } from '@/data/miloClient';
 import { getAccessCode } from '@/data/secret';
 import { dueRitual, findRitual, generateRitual, ritualKey } from '@/domain/milo/rituals';
 import { useCollection, useProfile, useStore } from '@/data/StoreProvider';
-import { useTasksInRange } from '@/data/useTasks';
+import { useDayCalendar, useTasksInRange } from '@/data/useTasks';
+import { dayTypeText, workWindow } from '@/domain/dayType';
 import { unresolvedConflicts } from '@/domain/parallel';
 import { formatDuration, toLocalDate } from '@/domain/time';
 import { quoteOfDay } from '@/domain/quotes';
@@ -35,7 +36,9 @@ export default function TodayScreen() {
   const today = toLocalDate(now, tz);
   const tasks = useTasksInRange(today, today);
 
-  const ind = dayIndicators(tasks, blocks, today, profile);
+  const cal = useDayCalendar();
+  const dayInfo = cal(today);
+  const ind = dayIndicators(tasks, blocks, today, profile, workWindow(profile, today, cal));
   const { scheduled, unscheduled } = tasksForDay(tasks, today, tz);
   const links = useCollection('overlapLinks');
   const conflicts = unresolvedConflicts(scheduled, tz, links);
@@ -94,6 +97,11 @@ export default function TodayScreen() {
           }
         />
 
+        <Pressable onPress={() => router.push({ pathname: '/schedule', params: { date: today } })} accessibilityRole="link" accessibilityLabel={`${dayTypeText(dayInfo)}. Schimbă tipul zilei`} hitSlop={10} style={styles.dayType}>
+          <View style={[styles.dayDot, { backgroundColor: dayInfo.working ? colors.primary : colors.clay }]} />
+          <T v="label" style={{ fontSize: 13, flexShrink: 1 }}>{dayTypeText(dayInfo)}</T>
+        </Pressable>
+
         <T style={styles.quote} accessibilityLabel={`Gândul zilei: ${quoteOfDay(today)}`}>„{quoteOfDay(today)}”</T>
 
         <View style={styles.milo}>
@@ -130,7 +138,7 @@ export default function TodayScreen() {
         {empty ? (
           <EmptyState title="Ziua e liberă deocamdată." body="Apasă + sau atinge o oră din grila de mai jos ca să adaugi ceva. Timpul liber e legitim." />
         ) : null}
-        <DayView date={today} now={now} scale={0.9} />
+        <DayView date={today} now={now} scale={0.9} soft />
       </Screen>
       <Fab onPress={() => sheet.open({ date: today })} />
     </View>
@@ -156,6 +164,8 @@ function IconButton({ children, label, onPress }: { children: React.ReactNode; l
 
 const styles = StyleSheet.create({
   milo: { flexDirection: 'row', gap: space.md, paddingVertical: space.md, paddingHorizontal: space.lg, borderRadius: radius.lg, backgroundColor: colors.surfaceMilo, marginBottom: space.lg },
+  dayType: { flexDirection: 'row', alignItems: 'center', gap: 7, alignSelf: 'flex-start', marginTop: -space.lg, marginBottom: space.sm },
+  dayDot: { width: 6, height: 6, borderRadius: 3 },
   miloHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 2 },
   quote: { fontFamily: fonts.serifItalic, fontSize: 18, lineHeight: 25, color: colors.muted, marginTop: space.xs, marginBottom: space.lg, paddingRight: space.lg },
   miloText: { ...lining, fontFamily: fonts.serifItalic, fontSize: 17, lineHeight: 22, color: colors.ink },

@@ -45,6 +45,8 @@ export function planNotifications(opts: {
   /** Remindere suplimentare (obiceiuri, rutine, facturi), deja filtrate (nu includ ce e realizat/plătit/pe pauză). */
   /** relațiile Parallel Activities: suprapunerile confirmate nu declanșează Midday check-in */
   overlapLinks?: OverlapLink[];
+  /** programul de lucru dintr-o zi (dayType.ts) */
+  workOn?: (d: LocalDate) => { start: string; end: string } | null;
   /** proiecte în pauză sau încheiate: sarcinile lor nu trimit notificări */
   quietProjects?: Set<string>;
   extraReminders?: { key: string; date: LocalDate; time: LocalTime; fireAt?: string; title: string; body: string; url: string; ignoreQuiet?: boolean }[];
@@ -102,7 +104,7 @@ export function planNotifications(opts: {
     const { scheduled, unscheduled } = tasksForDay(tasks, d, tz);
     const all = [...scheduled, ...unscheduled];
     if (morning?.time) {
-      const ind = dayIndicators(tasks, [], d, profile);
+      const ind = dayIndicators(tasks, [], d, profile, opts.workOn?.(d));
       const fire = localToInstant(d, morning.time, tz).toISOString();
       push({
         key: `ritual:morning:${d}`, fireAt: fire, title: 'Neața! Ziua ta în Ora',

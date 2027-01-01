@@ -5,7 +5,7 @@
  *  - timp liber = fereastra zilei (dayStart–dayEnd) minus timpul planificat; pauzele protejate se raportează separat.
  */
 import { clip, dayRange, freeGaps, localToInstant, totalMinutes, type Interval } from './time';
-import type { LocalDate, ScheduleBlock, Task, UserProfile } from './types';
+import type { LocalDate, LocalTime, ScheduleBlock, Task, UserProfile } from './types';
 
 const INACTIVE: Task['status'][] = ['cancelled', 'skipped'];
 
@@ -40,6 +40,8 @@ export function dayIndicators(
   blocks: ScheduleBlock[],
   date: LocalDate,
   profile: Pick<UserProfile, 'timezone' | 'dayStart' | 'dayEnd'>,
+  /** programul de lucru din ziua asta (dayType.ts), dacă e configurat: nu e timp liber */
+  work?: { start: LocalTime; end: LocalTime } | null,
 ): DayIndicators {
   const tz = profile.timezone;
   const { scheduled, unscheduled, day } = tasksForDay(tasks, date, tz);
@@ -58,7 +60,8 @@ export function dayIndicators(
     .map((b) => clip({ start: Date.parse(b.start), end: Date.parse(b.end) }, window))
     .filter((x): x is Interval => !!x);
 
-  const free = freeGaps(window, [...clippedPlanned, ...breaks]);
+  const atWork = work ? clip({ start: localToInstant(date, work.start, tz).getTime(), end: localToInstant(date, work.end, tz).getTime() }, window) : null;
+  const free = freeGaps(window, [...clippedPlanned, ...breaks, ...(atWork ? [atWork] : [])]);
   return {
     prioritiesDone: priorities.filter((t) => t.status === 'done').length,
     prioritiesTotal: priorities.length,

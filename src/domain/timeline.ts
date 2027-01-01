@@ -1,6 +1,7 @@
 /**
  * Așezarea proporțională a unei zile (spec cap. 4) + Parallel Activities:
  *  - înălțimea = durata × scară (30/60/120 min → 1:2:4); golurile păstrează scara;
+ *  - o activitate foarte scurtă primește o înălțime minimă (`minCard`), cât să i se citească titlul;
  *  - activitatea secundară (`nested`, sau implicit: suplimentul în timpul programului) se desenează
  *    ÎN cardul celei principale, la intervalul ei real, ușor retrasă;
  *  - activitățile simultane (în paralel sau în conflict) se STIVUIESC pe verticală, pe toată lățimea,
@@ -29,7 +30,7 @@ export interface PlacedBlock {
   nestedIn?: string;
   /** grupul stivuit din care face parte */
   group?: string;
-  /** se suprapune neconfirmat (sau conflict păstrat) */
+  /** conflict păstrat ca atare */
   conflict?: boolean;
   /** confirmată „în paralel” cu altă activitate */
   parallel?: boolean;
@@ -75,6 +76,9 @@ export function layoutDay(
     pxPerMinute: number; dayStart: string; dayEnd: string; links?: OverlapLink[]; mode?: 'stack' | 'lanes';
     /** înălțimea titlului cardului principal: o activitate integrată care începe în dreptul lui se mută spre dreapta, ca titlul să rămână lizibil */
     titleStrip?: number;
+    /** înălțimea vizuală minimă a unei activități (px), ca titlul să se vadă; durata și orele rămân cele reale */
+    minCard?: number;
+    minOverlay?: number;
   },
 ): DayLayout {
   const links = opts.links ?? [];
@@ -132,7 +136,7 @@ export function layoutDay(
   const conflictIds = new Set<string>();
   const parallelIds = new Set<string>();
   for (const p of pairs) {
-    if (p.mode === 'unconfirmed' || p.mode === 'conflict') { conflictIds.add(p.a.id); conflictIds.add(p.b.id); }
+    if (p.mode === 'conflict') { conflictIds.add(p.a.id); conflictIds.add(p.b.id); }
     if (p.mode === 'parallel') { parallelIds.add(p.a.id); parallelIds.add(p.b.id); }
   }
 
@@ -156,7 +160,16 @@ export function layoutDay(
     const cards = c.map((x) => STACK.card + ((childCount.get(x) ?? 0) > 0 ? STACK.nestedExtra : 0));
     const need = STACK.header + cards.reduce((a, b) => a + b, 0) + STACK.gap * (c.length - 1) + STACK.pad;
     return { c, S, E, cards, need, extra: Math.max(0, need - px(E - S)) };
-  }).sort((a, b) => a.S - b.S);
+  });
+  // O activitate scurtă, singură: dacă până la următoarea nu e loc pentru un card lizibil, timeline-ul se lărgește local.
+  const minCard = opts.minCard ?? 0;
+  if (mode === 'stack' && minCard) clusters.forEach((c, i) => {
+    const E = Math.max(...c.map((x) => x.e));
+    if (c.length > 1 || px(E - c[0].s) >= minCard) return;
+    const next = clusters[i + 1]?.[0].s ?? we;
+    seg.push({ c, S: c[0].s, E, cards: [], need: minCard, extra: Math.max(0, minCard - px(next - c[0].s)) });
+  });
+  seg.sort((a, b) => a.S - b.S);
   const yAt = (ms: number) => {
     let y = px(ms - ws);
     for (const g of seg) {
@@ -171,7 +184,9 @@ export function layoutDay(
   const placed = new Map<It, PlacedBlock>();
   const flags = (t: Task) => ({ conflict: conflictIds.has(t.id), parallel: parallelIds.has(t.id) });
 
-  const lanesFor = (list: It[], emit: (g: { item: It; lane: number }, lanes: number) => void) => {
+  /** `minMs` = cât ține vizual cea mai scurtă activitate: cele aproape una de alta stau alăturate, nu una peste alta */
+  const lanesFor = (list: It[], emit: (g: { item: It; lane: number }, lanes: number) => void, minMs = 0) => {
+    const shownEnd = (x: It) => Math.max(x.e, x.s + minMs);
     let group: { item: It; lane: number }[] = [];
     let groupEnd = -Infinity;
     const flush = () => {
@@ -182,11 +197,11 @@ export function layoutDay(
     for (const it of list) {
       if (it.s >= groupEnd && group.length) flush();
       const laneEnds: number[] = [];
-      for (const g of group) laneEnds[g.lane] = Math.max(laneEnds[g.lane] ?? -Infinity, g.item.e);
+      for (const g of group) laneEnds[g.lane] = Math.max(laneEnds[g.lane] ?? -Infinity, shownEnd(g.item));
       let lane = laneEnds.findIndex((end) => end <= it.s);
       if (lane === -1) lane = laneEnds.length;
       group.push({ item: it, lane });
-      groupEnd = Math.max(groupEnd, it.e);
+      groupEnd = Math.max(groupEnd, shownEnd(it));
     }
     if (group.length) flush();
   };
@@ -214,8 +229,18 @@ export function layoutDay(
     } else {
       lanesFor(c, (gl, lanes) => {
         const x = gl.item;
-        const top = yAt(x.s);
-        const b: PlacedBlock = { task: x.t, top, height: yAt(x.e) - top, lane: gl.lane, lanes, startMs: x.s, endMs: x.e, left: gl.lane / lanes, width: 1 / lanes, hasNested: (childCount.get(x) ?? 0) > 0, ...flags(x.t) };
+        let top = yAt(x.s);
+        let height = yAt(x.e) - top;
+        if (height < minCard) {
+          // pe coloanele înguste (săptămână) orele rămân aliniate între zile: cardul crește în sus cât e liber, apoi în jos
+          if (mode === 'lanes') {
+            const before = Math.max(ws, ...base.filter((o) => o !== x && o.e <= x.s).map((o) => o.e));
+            const after = Math.min(we, ...base.filter((o) => o !== x && o.s >= x.e).map((o) => o.s));
+            top -= Math.min(Math.max(0, minCard - (yAt(after) - top)), top - yAt(before));
+          }
+          height = minCard;
+        }
+        const b: PlacedBlock = { task: x.t, top, height, lane: gl.lane, lanes, startMs: x.s, endMs: x.e, left: gl.lane / lanes, width: 1 / lanes, hasNested: (childCount.get(x) ?? 0) > 0, ...flags(x.t) };
         placed.set(x, b);
         blocks.push(b);
       });
@@ -223,6 +248,7 @@ export function layoutDay(
   }
 
   // 5. Activitățile integrate: la intervalul lor real, în interiorul cardului principal, ușor retrase.
+  const minOverlay = opts.minOverlay ?? 0;
   const byContainer = new Map<It, It[]>();
   for (const it of over) { const c = containerOf.get(it)!; byContainer.set(c, [...(byContainer.get(c) ?? []), it]); }
   for (const [c, list] of byContainer) {
@@ -234,12 +260,15 @@ export function layoutDay(
     const inset = underTitle ? cb.width * 0.44 : mode === 'stack' ? cb.width * 0.12 : cb.width * 0.1;
     const areaLeft = cb.left + inset, areaWidth = cb.width - inset - cb.width * 0.02;
     lanesFor(list, (g, lanes) => {
-      const top = cb.top + (g.item.s - c.s) * scale;
+      const real = (g.item.e - g.item.s) * scale;
+      const height = Math.max(real, minOverlay);
+      // centrat pe ora reală, fără să iasă din cardul principal
+      const top = Math.max(cb.top, Math.min(cb.top + (g.item.s - c.s) * scale - (height - real) / 2, cb.top + cb.height - height));
       blocks.push({
-        task: g.item.t, top, height: (g.item.e - g.item.s) * scale, lane: g.lane, lanes, startMs: g.item.s, endMs: g.item.e,
+        task: g.item.t, top, height, lane: g.lane, lanes, startMs: g.item.s, endMs: g.item.e,
         left: areaLeft + (g.lane / lanes) * areaWidth, width: areaWidth / lanes, overlay: true, nestedIn: c.t.id, group: cb.group, ...flags(g.item.t),
       });
-    });
+    }, minOverlay / scale);
   }
 
   const hours: DayLayout['hours'] = [];

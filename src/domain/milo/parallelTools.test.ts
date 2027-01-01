@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { MemoryAdapter } from '@/data/adapters/memory';
 import { ensureDefaults } from '@/data/defaults';
 import { Store } from '@/data/store';
+import { storeCalendar } from '@/domain/dayType';
 import { createRecurrence, tasksWithOccurrences } from '../recurrence';
 import { createTask } from '../tasks';
 import { layoutDay } from '../timeline';
@@ -24,7 +25,7 @@ beforeEach(async () => {
   await store.commit({ actor: 'system', kind: 'x', description: 'x', ops: [{ type: 'patch', collection: 'profile', id: p.id, changes: { timezone: TZ } }] });
 });
 const env = () => ({ store, profile: store.all('profile')[0], now: NOW });
-const day = (d = D) => tasksWithOccurrences(store.all('tasks'), store.all('recurrences'), d, d);
+const day = (d = D) => tasksWithOccurrences(store.all('tasks'), store.all('recurrences'), d, d, storeCalendar(store));
 const layout = (d = D) => layoutDay(day(d), d, TZ, { pxPerMinute: 1, dayStart: '06:00', dayEnd: '24:00', links: store.all('overlapLinks') });
 const base = { kind: 'task' as const, isPriority: false, fixed: false, date: D };
 

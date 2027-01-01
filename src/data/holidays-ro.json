@@ -1,0 +1,26 @@
+{
+  "country": "RO",
+  "source": "Codul muncii (Legea nr. 53/2003), art. 139 alin. (1); Paștele și Rusaliile, după calendarul ortodox",
+  "verifiedOn": "2027-01-02",
+  "fixed": [
+    { "day": "01-01", "name": "Anul Nou" },
+    { "day": "01-02", "name": "A doua zi de Anul Nou" },
+    { "day": "01-06", "name": "Boboteaza", "from": 2024 },
+    { "day": "01-07", "name": "Sfântul Ioan Botezătorul", "from": 2024 },
+    { "day": "01-24", "name": "Ziua Unirii Principatelor Române" },
+    { "day": "05-01", "name": "Ziua Muncii" },
+    { "day": "06-01", "name": "Ziua Copilului" },
+    { "day": "08-15", "name": "Adormirea Maicii Domnului" },
+    { "day": "11-30", "name": "Sfântul Andrei" },
+    { "day": "12-01", "name": "Ziua Națională a României" },
+    { "day": "12-25", "name": "Crăciunul" },
+    { "day": "12-26", "name": "A doua zi de Crăciun" }
+  ],
+  "easter": [
+    { "offset": -2, "name": "Vinerea Mare" },
+    { "offset": 0, "name": "Paștele" },
+    { "offset": 1, "name": "A doua zi de Paște" },
+    { "offset": 49, "name": "Rusaliile" },
+    { "offset": 50, "name": "A doua zi de Rusalii" }
+  ]
+}

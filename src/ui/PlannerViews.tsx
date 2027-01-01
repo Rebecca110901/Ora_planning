@@ -56,6 +56,8 @@ export function AgendaView({ days, today, tasks, categories, tz, onPress }: {
 
 const COL_W = 88;
 const WEEK_PX = 0.8;
+/** o activitate scurtă rămâne cât un rând de text, ca să i se vadă titlul */
+const WEEK_MIN = 18;
 
 export function WeekView({ days, today, tasks, categories, tz, dayStart, dayEnd, onPress, onEmpty }: {
   days: LocalDate[]; today: LocalDate; tasks: Task[]; categories: Category[]; tz: string; dayStart: string; dayEnd: string;
@@ -66,7 +68,7 @@ export function WeekView({ days, today, tasks, categories, tz, dayStart, dayEnd,
   const first = days.map((d) => layoutDay(tasks, d, tz, { pxPerMinute: WEEK_PX, dayStart, dayEnd, links, mode: 'lanes' }));
   const startLabel = first.map((l) => l.hours[0]?.label ?? dayStart).sort()[0];
   const endLabel = first.map((l) => l.hours[l.hours.length - 1]?.label ?? dayEnd).sort().reverse()[0];
-  const layouts = days.map((d) => layoutDay(tasks, d, tz, { pxPerMinute: WEEK_PX, dayStart: startLabel, dayEnd: endLabel === '00:00' ? '24:00' : endLabel, links, mode: 'lanes' }));
+  const layouts = days.map((d) => layoutDay(tasks, d, tz, { pxPerMinute: WEEK_PX, dayStart: startLabel, dayEnd: endLabel === '00:00' ? '24:00' : endLabel, links, mode: 'lanes', minCard: WEEK_MIN, minOverlay: WEEK_MIN }));
   const H = Math.max(...layouts.map((l) => l.height));
   const hours = layouts[0].hours;
 
@@ -107,13 +109,11 @@ export function WeekView({ days, today, tasks, categories, tz, dayStart, dayEnd,
                       accessibilityLabel={`${b.task.title}, ${hhmm(b.task.start!, tz)}, ${formatDuration(Math.round((b.endMs - b.startMs) / 60000))}`}
                       hitSlop={{ top: Math.max(0, (44 - b.height) / 2), bottom: Math.max(0, (44 - b.height) / 2) }}
                       style={[styles.wBlock, {
-                        top: b.top, height: Math.max(b.height - 2, 2), left: 3 + b.left * w, width: b.width * w - 2, zIndex: b.overlay ? 2 : 1,
+                        top: b.top, height: b.height - 2, left: 3 + b.left * w, width: b.width * w - 2, zIndex: b.overlay ? 2 : b.endMs - b.startMs < 30 * 60000 ? 2 : 1,
                         borderLeftColor: categoryColor(c?.color), borderColor: b.conflict ? colors.warning : 'transparent',
                       }]}
                     >
-                      {b.height >= 14 ? (
-                        <T numberOfLines={b.height > 30 ? 2 : 1} style={[styles.wTitle, b.task.status === 'done' && { color: colors.muted, textDecorationLine: 'line-through' }]}>{b.task.title}</T>
-                      ) : null}
+                      <T numberOfLines={b.height > 30 ? 2 : 1} style={[styles.wTitle, b.height < 20 && { lineHeight: 12, marginTop: -1 }, b.task.status === 'done' && { color: colors.muted, textDecorationLine: 'line-through' }]}>{b.task.title}</T>
                     </Pressable>
                   );
                 })}

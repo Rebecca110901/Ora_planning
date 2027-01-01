@@ -11,6 +11,7 @@ import { computeProgress, quietProjectIds } from './projects';
 import { addMonths, monthRange, savedAmount } from './finance';
 import { addDays, clip, dayRange, toLocalDate, totalMinutes, unionIntervals, weekday, type Interval } from './time';
 import { dayIndicators } from './today';
+import { dayCalendar } from './dayType';
 import { tasksWithOccurrences } from './recurrence';
 import { overlapPairs } from './parallel';
 import type { Category, Collections, FinanceCategory, Goal, GoalLink, Habit, HabitLog, LocalDate, MealPlan, Milestone, OverlapLink, Project, Recipe, SavingGoal, ScheduleBlock, Task, Transaction, UserProfile } from './types';
@@ -251,7 +252,7 @@ export function summaryText(d: InsightData, r: Range, prev: Range, now: Date) {
 /** Adună datele pentru un interval (cu aparițiile recurente). `get` = store.all sau echivalentul din UI. */
 export function collectInsightData(get: <K extends keyof Collections>(c: K) => Collections[K][], from: LocalDate, to: LocalDate): InsightData {
   return {
-    tasks: tasksWithOccurrences(get('tasks'), get('recurrences'), from, to),
+    tasks: tasksWithOccurrences(get('tasks'), get('recurrences'), from, to, dayCalendar(get('profile')[0] ?? { workSchedule: [] }, get('dayOverrides'))),
     blocks: get('scheduleBlocks'), categories: get('categories'), habits: get('habits'), habitLogs: get('habitLogs'),
     transactions: get('transactions'), financeCategories: get('financeCategories'), savingGoals: get('savingGoals'),
     goals: get('goals'), goalLinks: get('goalLinks'), projects: get('projects'), milestones: get('milestones'),

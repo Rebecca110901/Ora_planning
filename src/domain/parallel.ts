@@ -6,12 +6,13 @@
  *  - în interiorul alteia (`nested`): una secundară, integrată în cardul celei principale
  *    (ca suplimentele în timpul programului) — fiecare rămâne independentă (bifă, editare, mutare);
  *  - conflict păstrat (`conflict`): confirmat de tine, dar rămâne marcat;
- *  - neconfirmate: conflict, până alegi ce sunt.
+ *  - neconfirmate: simultane, fără avertisment, până alegi ce sunt.
  *
  * Relația se memorează (colecția `overlapLinks`), deci aceeași suprapunere nu se mai confirmă.
  * La activitățile recurente se poate aplica doar pentru o zi sau pentru toate aparițiile viitoare.
  */
 import type { ActionLogEntry, Actor, Op, Store } from '@/data/store';
+import { storeCalendar } from './dayType';
 import { tasksWithOccurrences } from './recurrence';
 import { toLocalDate } from './time';
 import type { ID, LocalDate, OverlapLink, OverlapMode, Task } from './types';
@@ -44,7 +45,8 @@ export function containerOf(a: Task, b: Task): Task | null {
 
 /**
  * Integrare implicită, fără confirmare (comportamentul existent pentru suplimente):
- * o doză din Wellness sau o activitate foarte scurtă (≤ 15 min) cuprinsă într-una lungă (≥ 90 min, de cel puțin 2× mai lungă).
+ * o doză din Wellness sau o activitate scurtă cuprinsă într-una mult mai lungă (≤ 15 min într-una de cel puțin o oră;
+ * ≤ 30 min într-una de cel puțin 6× mai lungă).
  */
 export function implicitContainer(a: Task, b: Task): Task | null {
   const c = containerOf(a, b);
@@ -52,7 +54,8 @@ export function implicitContainer(a: Task, b: Task): Task | null {
   const inner = c === a ? b : a;
   const dc = span(c).e - span(c).s, di = span(inner).e - span(inner).s;
   if (inner.wellnessKey?.startsWith('dose|')) return c;
-  if (di <= 15 * 60000 && dc >= 90 * 60000 && dc >= 2 * di) return c;
+  if (di <= 15 * 60000 && dc >= 60 * 60000 && dc >= 3 * di) return c;
+  if (di <= 30 * 60000 && dc >= 6 * di) return c;
   return null;
 }
 
@@ -94,7 +97,7 @@ export interface OverlapPair {
   a: Task;
   b: Task;
   minutes: number;
-  /** `unconfirmed` = încă nu ai ales; se afișează ca un conflict */
+  /** `unconfirmed` = încă nu ai ales; se afișează ca simultane */
   mode: OverlapMode | 'unconfirmed';
   relation: Relation | null;
 }
@@ -116,11 +119,11 @@ export function overlapPairs(tasks: Task[], date: LocalDate, tz: string, links: 
   return out;
 }
 
-/** Conflictele reale (neconfirmate sau păstrate ca atare) — pentru Today, notificări și Milo. */
+/** Conflictele reale: doar cele pe care le-ai păstrat ca atare; simultan nu înseamnă automat conflict — pentru Today, notificări și Milo. */
 export function unresolvedConflicts(tasks: Task[], tz: string, links: OverlapLink[]) {
   const days = new Set(tasks.filter(scheduled).map((t) => toLocalDate(t.start!, tz)));
   return [...days].flatMap((d) => overlapPairs(tasks, d, tz, links))
-    .filter((p) => p.mode === 'unconfirmed' || p.mode === 'conflict')
+    .filter((p) => p.mode === 'conflict')
     .map((p) => ({ a: p.a.id, b: p.b.id, minutes: p.minutes }));
 }
 
@@ -138,7 +141,7 @@ export function affectedFromEntry(entry: ActionLogEntry): { taskIds: Set<ID>; re
 
 /** Suprapunerile încă neconfirmate care implică activitățile atinse (în ziua dată). */
 export function pendingOverlaps(store: Store, date: LocalDate, tz: string, affected: { taskIds: Set<ID>; recIds: Set<ID> }): OverlapPair[] {
-  const tasks = tasksWithOccurrences(store.all('tasks'), store.all('recurrences'), date, date);
+  const tasks = tasksWithOccurrences(store.all('tasks'), store.all('recurrences'), date, date, storeCalendar(store));
   const hit = (t: Task) => affected.taskIds.has(t.id) || (!!t.recurrenceId && affected.recIds.has(t.recurrenceId));
   return overlapPairs(tasks, date, tz, store.all('overlapLinks'))
     .filter((p) => p.mode === 'unconfirmed' && (hit(p.a) || hit(p.b)))

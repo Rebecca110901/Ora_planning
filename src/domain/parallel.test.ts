@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { MemoryAdapter } from '@/data/adapters/memory';
 import { Store } from '@/data/store';
+import { storeCalendar } from '@/domain/dayType';
 import { affectedFromEntry, overlapPairs, pendingOverlaps, refOf, relationBetween, setRelation, unresolvedConflicts } from './parallel';
 import { createRecurrence, tasksWithOccurrences } from './recurrence';
 import { createTask, deleteTask, moveTask, setDone, updateTask, taskToDraft, type TaskDraft } from './tasks';
@@ -14,7 +15,7 @@ const D = '2026-12-18';
 const draft = (o: Partial<TaskDraft> = {}): TaskDraft => ({ kind: 'task', title: 'X', isPriority: false, fixed: false, date: D, startTime: '10:00', durationMinutes: 60, ...o });
 
 let store: Store;
-const day = (date = D) => tasksWithOccurrences(store.all('tasks'), store.all('recurrences'), date, date);
+const day = (date = D) => tasksWithOccurrences(store.all('tasks'), store.all('recurrences'), date, date, storeCalendar(store));
 const byTitle = (list: Task[], title: string) => list.find((t) => t.title === title)!;
 const layout = (date = D) => layoutDay(day(date), date, TZ, { pxPerMinute: 1, dayStart: '06:00', dayEnd: '24:00', links: store.all('overlapLinks') });
 
@@ -28,8 +29,8 @@ describe('Nested Activities', () => {
     await createTask(store, draft({ title: 'Pizza timeee', startTime: '19:10', durationMinutes: 90 }), TZ);
     const read = await createTask(store, draft({ title: 'Lectură', startTime: '19:30', durationMinutes: 30 }), TZ);
     expect(pendingOverlaps(store, D, TZ, { taskIds: new Set([read.id]), recIds: new Set() })).toHaveLength(1);
-    // înainte de confirmare: suprapunere neconfirmată → conflict, stivuite
-    expect(layout().groups[0].kind).toBe('conflict');
+    // înainte de confirmare: simultane, fără conflict, stivuite
+    expect(layout().groups[0].kind).toBe('overlap');
 
     const [pizza, lect] = [byTitle(day(), 'Pizza timeee'), byTitle(day(), 'Lectură')];
     await setRelation(store, lect, pizza, 'nested', 'day', D);

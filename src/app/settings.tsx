@@ -60,6 +60,10 @@ export default function SettingsScreen() {
         <T v="body">Ce știe Milo despre mine</T>
         <T v="label">Vezi ›</T>
       </Pressable>
+      <Pressable onPress={() => router.push('/schedule')} accessibilityRole="button" style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: space.md, borderBottomWidth: 1, borderBottomColor: colors.divider, minHeight: 48 }}>
+        <T v="body">Program de lucru și zile libere</T>
+        <T v="label">Editează ›</T>
+      </Pressable>
       <Pressable onPress={() => router.push('/categories')} accessibilityRole="button" style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: space.md, borderBottomWidth: 1, borderBottomColor: colors.divider, minHeight: 48 }}>
         <T v="body">Categorii</T>
         <T v="label">Editează ›</T>

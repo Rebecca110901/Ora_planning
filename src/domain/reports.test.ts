@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { MemoryAdapter } from '@/data/adapters/memory';
 import { Store } from '@/data/store';
+import { storeCalendar } from '@/domain/dayType';
 import { DEFAULT_RITUALS, ensureDefaults } from '@/data/defaults';
 import { createAccount, createObligation, ensureFinanceDefaults } from './finance';
 import { capture } from './inbox';
@@ -46,7 +47,7 @@ describe('notificări lunare / trimestriale', () => {
     await store.commit({ actor: 'system', kind: 'x', description: 'x', ops: [{ type: 'patch', collection: 'profile', id: p.id, changes: { timezone: TZ } }] });
     const now = new Date('2026-12-30T08:00:00Z');
     const plan = planNotifications({
-      tasks: tasksWithOccurrences(store.all('tasks'), store.all('recurrences'), '2026-12-30', '2027-01-05'),
+      tasks: tasksWithOccurrences(store.all('tasks'), store.all('recurrences'), '2026-12-30', '2027-01-05', storeCalendar(store)),
       categories: store.all('categories'), rituals: store.all('rituals'), permissions: store.all('permissions')[0], profile: store.all('profile')[0], now,
     });
     const periodic = plan.find((n) => n.key === 'ritual:periodic:2027-01-01');

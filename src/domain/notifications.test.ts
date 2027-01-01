@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { MemoryAdapter } from '@/data/adapters/memory';
 import { ensureDefaults } from '@/data/defaults';
 import { Store } from '@/data/store';
+import { storeCalendar } from '@/domain/dayType';
 import { inQuietHours, planNotifications } from './notifications';
 import { createRecurrence, tasksWithOccurrences } from './recurrence';
 import { createTask, setDone } from './tasks';
@@ -18,7 +19,7 @@ beforeEach(async () => {
   await store.commit({ actor: 'system', kind: 'x', description: 'x', ops: [{ type: 'patch', collection: 'profile', id: p.id, changes: { timezone: TZ } }] });
 });
 const plan = () => planNotifications({
-  tasks: tasksWithOccurrences(store.all('tasks'), store.all('recurrences'), '2026-12-01', addDays('2026-12-01', 6)),
+  tasks: tasksWithOccurrences(store.all('tasks'), store.all('recurrences'), '2026-12-01', addDays('2026-12-01', 6), storeCalendar(store)),
   categories: store.all('categories'), rituals: store.all('rituals'), permissions: store.all('permissions')[0], profile: store.all('profile')[0], now: NOW,
 });
 const draft = (o: object) => ({ kind: 'task' as const, title: 'T', isPriority: false, fixed: false, date: '2026-12-01', startTime: '15:00', durationMinutes: 60, ...o });

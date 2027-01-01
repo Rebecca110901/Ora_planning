@@ -1,31 +1,34 @@
 /**
  * Timeline-ul zilei, proporțional cu durata reală (30/60/120 min → 1:2:4).
- * Blocurile foarte scurte păstrează scara; zona de atingere se extinde fără a deforma graficul.
+ * Activitățile foarte scurte au o înălțime minimă, cât să li se citească titlul; durata și orele rămân cele reale.
  *
  * Parallel Activities:
  *  - activitățile integrate apar în cardul celei principale (fundal mai deschis, umbră fină, retrase);
  *  - activitățile simultane se stivuiesc pe toată lățimea, într-un grup cu indicatorul „În paralel”;
- *  - suprapunerile neconfirmate (sau conflictele păstrate) au un contur discret terracotta.
+ *  - suprapunerile neconfirmate apar ca „Simultan”; doar conflictele păstrate de tine au un contur discret terracotta.
  */
 import { useEffect, useRef } from 'react';
 import { Blend, Bookmark, Check, Repeat, Timer, TriangleAlert } from 'lucide-react-native';
-import { Animated, Platform, Pressable, StyleSheet, View } from 'react-native';
+import { Animated, Platform, Pressable, StyleSheet, View, type GestureResponderEvent } from 'react-native';
 import { overlapPairs } from '@/domain/parallel';
 import { useCollection } from '@/data/StoreProvider';
 import { quietProjectIds } from '@/domain/projects';
 import { isOverdue } from '@/domain/tasks';
-import { formatDuration, toLocalDate } from '@/domain/time';
+import { formatDuration, toLocalDate, toLocalTime } from '@/domain/time';
 import { layoutDay, type BlockGroup } from '@/domain/timeline';
 import type { Category, LocalDate, OverlapLink, Task } from '@/domain/types';
 import { T } from './components';
 import { Swipe } from './Swipe';
 import { hhmm } from './format';
-import { categoryColor, colors, fonts, lining, radius, space } from './theme';
+import { categoryColor, colors, fonts, lining, pastel, radius, space } from './theme';
 
 export const PX_PER_MIN = 1.6;
 const TIME_COL = 58;
 const MIN_TOUCH = 44;
 const OVERLAY_MIN = 30;
+/** Cea mai mică înălțime a unei activități: cât să i se citească titlul, oricât de scurtă ar fi. */
+const CARD_MIN = 30;
+const QUARTER = 15 * 60000;
 const GROUP_INSET = 6;
 
 /** Contur terracotta, discret (nuanța de avertizare a paletei, atenuată). */
@@ -33,7 +36,7 @@ const TERRACOTTA = colors.warning;
 const TERRACOTTA_SOFT = 'rgba(183,124,114,0.07)';
 const PARALLEL_SOFT = 'rgba(119,125,89,0.07)';
 
-export function DayTimeline({ tasks, categories, date, tz, dayStart, dayEnd, now, onPressTask, onPressEmpty, pxPerMinute = PX_PER_MIN, onComplete, onPostpone, onMove, activeTaskId, links = [], onResolveOverlap }: {
+export function DayTimeline({ tasks, categories, date, tz, dayStart, dayEnd, now, onPressTask, onPressEmpty, pxPerMinute = PX_PER_MIN, onComplete, onPostpone, onMove, activeTaskId, links = [], onResolveOverlap, soft = false }: {
   tasks: Task[];
   categories: Category[];
   date: LocalDate;
@@ -42,7 +45,10 @@ export function DayTimeline({ tasks, categories, date, tz, dayStart, dayEnd, now
   dayEnd: string;
   now: Date;
   onPressTask: (t: Task) => void;
-  onPressEmpty?: (time: string) => void;
+  /** atingerea unui interval liber: ora precompletată și cât e liber de acolo (max. 60 min) */
+  onPressEmpty?: (time: string, minutes: number) => void;
+  /** Today: cardurile iau nuanța pastel a categoriei, iar ora curentă e marcată mai discret */
+  soft?: boolean;
   pxPerMinute?: number;
   onComplete?: (t: Task) => void;
   onPostpone?: (t: Task) => void;
@@ -54,8 +60,18 @@ export function DayTimeline({ tasks, categories, date, tz, dayStart, dayEnd, now
 }) {
   const quiet = quietProjectIds(useCollection('projects'));
   const PPM = pxPerMinute;
-  const L = layoutDay(tasks, date, tz, { pxPerMinute: PPM, dayStart, dayEnd, links, titleStrip: 46 });
+  const L = layoutDay(tasks, date, tz, { pxPerMinute: PPM, dayStart, dayEnd, links, titleStrip: 46, minCard: CARD_MIN, minOverlay: OVERLAY_MIN });
   const isToday = toLocalDate(now, tz) === date;
+  // Atingerea din grilă → ora din dreptul degetului (la sfert de oră), fără să intre peste activitatea de dinainte.
+  const pressAt = (e: GestureResponderEvent, top: number, hourStart: number) => {
+    const n = e.nativeEvent as unknown as { locationY?: number; offsetY?: number };
+    const y = top + Math.max(0, n.locationY ?? n.offsetY ?? 0);
+    let at = hourStart;
+    while (at + QUARTER < hourStart + 3600000 && L.yAt(at + QUARTER) <= y) at += QUARTER;
+    for (const b of L.blocks) if (b.startMs <= at && b.endMs > at) at = b.endMs;
+    const next = Math.min(L.windowEnd, ...L.blocks.filter((b) => b.startMs >= at).map((b) => b.startMs));
+    onPressEmpty!(toLocalTime(new Date(at), tz), Math.max(5, Math.min(60, Math.round((next - at) / 60000))));
+  };
   const nowTop = isToday && now.getTime() >= L.windowStart && now.getTime() <= L.windowEnd ? L.yAt(now.getTime()) : null;
   const cat = (id?: string) => categories.find((c) => c.id === id);
   const pairs = onResolveOverlap ? overlapPairs(tasks, date, tz, links) : [];
@@ -74,7 +90,7 @@ export function DayTimeline({ tasks, categories, date, tz, dayStart, dayEnd, now
           {onPressEmpty && i < L.hours.length - 1 ? (
             <Pressable
               style={[styles.hourHit, { height: L.hours[i + 1].top - h.top }]}
-              onPress={() => onPressEmpty(h.label)}
+              onPress={(e) => pressAt(e, h.top, L.windowStart + i * 3600000)}
               accessibilityRole="button"
               accessibilityLabel={`Adaugă la ${h.label}`}
             />
@@ -97,20 +113,22 @@ export function DayTimeline({ tasks, categories, date, tz, dayStart, dayEnd, now
           const conflict = !!b.conflict;
           const inGroup = !!b.group && !b.overlay;
           const minutes = Math.round((b.endMs - b.startMs) / 60000);
-          const shownH = b.overlay ? Math.max(b.height, OVERLAY_MIN) : b.height;
+          const shownH = b.height;
           const compact = shownH < (inGroup ? 52 : 64);
           const padV = Math.max(0, (MIN_TOUCH - shownH) / 2);
           const status = done ? 'finalizat' : overdue ? 'restant' : '';
           const canComplete = !!onComplete && t.kind === 'task';
           const canPostpone = !!onPostpone && t.kind === 'task' && !t.fixed && !done;
           const interval = `${hhmm(new Date(b.startMs).toISOString(), tz)}–${hhmm(new Date(b.endMs).toISOString(), tz)}`;
+          // mini-card îngust (două activități scurte alăturate): titlul și ora de început, fără alte semne
+          const narrow = !!b.overlay && b.width < 0.5;
           const rich = inGroup || b.overlay || b.hasNested;
           const container = b.nestedIn ? L.blocks.find((x) => x.task.id === b.nestedIn)?.task : undefined;
           const relationLabel = b.overlay && container ? `, în timpul activității ${container.title}` : b.parallel ? ', în paralel cu altă activitate' : '';
           // în grup: retras puțin de la marginile grupului, pe toată lățimea
           const leftPct = (b.left * 100).toFixed(3);
           const widthPct = (b.width * 100).toFixed(3);
-          const bg = b.overlay ? colors.surfaceRaised : t.kind === 'event' ? '#F1EEE6' : '#F6F2EA';
+          const bg = b.overlay ? (soft && c ? pastel(color, done ? 0.06 : 0.12, colors.surfaceRaised) : colors.surfaceRaised) : soft && c ? pastel(color, done ? 0.12 : 0.22) : t.kind === 'event' ? '#F1EEE6' : '#F6F2EA';
           // conturul: grupul are deja contur → cardurile din grup rămân curate
           const outline = activeTaskId === t.id ? colors.primary : conflict && !inGroup ? TERRACOTTA : 'transparent';
           return (
@@ -119,9 +137,8 @@ export function DayTimeline({ tasks, categories, date, tz, dayStart, dayEnd, now
               style={[
                 styles.block,
                 {
-                  // O activitate integrată foarte scurtă (ex. 5 min) se desenează ca o etichetă lizibilă.
-                  top: b.overlay && b.height < OVERLAY_MIN ? b.top - (OVERLAY_MIN - b.height) / 2 : b.top,
-                  height: b.overlay ? Math.max(b.height - 2, OVERLAY_MIN) : Math.max(b.height - (inGroup ? 0 : 2), 2),
+                  top: b.top,
+                  height: b.height - (inGroup ? 0 : 2),
                   left: inGroup ? GROUP_INSET : (`${leftPct}%` as `${number}%`),
                   width: inGroup ? undefined : (`${widthPct}%` as `${number}%`),
                   right: inGroup ? GROUP_INSET : undefined,
@@ -165,7 +182,7 @@ export function DayTimeline({ tasks, categories, date, tz, dayStart, dayEnd, now
                         >
                           {t.title}
                         </T>
-                        {compact ? <T style={styles.metaInline} numberOfLines={1}>{rich ? interval : formatDuration(minutes)}</T> : null}
+                        {compact ? <T style={styles.metaInline} numberOfLines={1}>{narrow ? hhmm(t.start!, tz) : rich ? interval : formatDuration(minutes)}</T> : null}
                       </View>
                       {!compact ? (
                         <T style={styles.meta} numberOfLines={1}>
@@ -173,9 +190,9 @@ export function DayTimeline({ tasks, categories, date, tz, dayStart, dayEnd, now
                         </T>
                       ) : null}
                     </View>
-                    <View style={styles.marks}>
+                    <View style={[styles.marks, b.hasNested && !compact && { alignSelf: 'flex-start', marginTop: 11 }]}>
                       {activeTaskId === t.id ? <Timer size={15} color={colors.primary} strokeWidth={1.8} /> : null}
-                      {t.recurrenceId ? <Repeat size={13} color={colors.muted} strokeWidth={1.6} /> : null}
+                      {t.recurrenceId && !narrow ? <Repeat size={13} color={colors.muted} strokeWidth={1.6} /> : null}
                       {conflict && !inGroup ? <TriangleAlert size={15} color={TERRACOTTA} strokeWidth={1.6} /> : null}
                       {overdue && !compact ? <T style={[styles.metaInline, { color: colors.warning }]}>Restant</T> : null}
                       {t.isPriority ? <Bookmark size={16} color={colors.primary} fill={colors.primary} strokeWidth={1.4} /> : null}
@@ -191,8 +208,8 @@ export function DayTimeline({ tasks, categories, date, tz, dayStart, dayEnd, now
 
       {nowTop !== null ? (
         <View style={[styles.now, { top: nowTop }]} pointerEvents="none" accessibilityLabel={`Acum, ${hhmm(now.toISOString(), tz)}`}>
-          <View style={styles.nowDot} />
-          <View style={styles.nowLine} />
+          <View style={[styles.nowDot, soft && styles.nowDotSoft]} />
+          <View style={[styles.nowLine, soft && styles.nowLineSoft]} />
         </View>
       ) : null}
     </View>
@@ -225,8 +242,8 @@ function GroupFrame({ g, tz, onResolve }: { g: BlockGroup; tz: string; onResolve
         conflict ? { borderColor: TERRACOTTA, backgroundColor: TERRACOTTA_SOFT, borderStyle: 'dashed' } : { borderColor: 'rgba(119,125,89,0.28)', backgroundColor: PARALLEL_SOFT },
       ]}
     >
-      {onResolve && conflict ? (
-        <Pressable onPress={onResolve} accessibilityRole="button" accessibilityLabel={`${g.count} activități se suprapun, ${range}. Alege cum le afișez.`} hitSlop={{ top: 10, bottom: 10 }} style={{ alignSelf: 'flex-start' }}>
+      {onResolve ? (
+        <Pressable onPress={onResolve} accessibilityRole="button" accessibilityLabel={`${label}: ${g.count} activități, ${range}. Alege cum le afișez.`} hitSlop={{ top: 10, bottom: 10 }} style={{ alignSelf: 'flex-start' }}>
           {Badge}
         </Pressable>
       ) : (
@@ -261,4 +278,6 @@ const styles = StyleSheet.create({
   now: { position: 'absolute', left: TIME_COL - 5, right: 0, flexDirection: 'row', alignItems: 'center', marginTop: -4, zIndex: 5 },
   nowDot: { width: 9, height: 9, borderRadius: 5, backgroundColor: colors.warning },
   nowLine: { flex: 1, height: 1.5, backgroundColor: colors.warning },
+  nowDotSoft: { width: 6, height: 6, borderRadius: 3, marginLeft: 1 },
+  nowLineSoft: { height: 1, opacity: 0.55 },
 });

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { MemoryAdapter } from '@/data/adapters/memory';
 import { Store } from '@/data/store';
+import { storeCalendar } from '@/domain/dayType';
 import { activeSession, elapsedMs, formatClock, pauseFocus, resumeFocus, startFocus, stopFocus } from './focus';
 import { createRecurrence, expandRecurrences } from './recurrence';
 import { createTask } from './tasks';
@@ -50,10 +51,10 @@ describe('cronometru', () => {
     const store = new Store(new MemoryAdapter());
     await store.init();
     await createRecurrence(store, { rule: { freq: 'daily', interval: 1 }, startDate: '2026-12-01', timezone: TZ, template: { kind: 'task', title: 'Sport', isPriority: false, fixed: false, startTime: '18:00', durationMinutes: 60 } });
-    const [occ] = expandRecurrences(store.all('recurrences'), '2026-12-01', '2026-12-01');
+    const [occ] = expandRecurrences(store.all('recurrences'), '2026-12-01', '2026-12-01', storeCalendar(store));
     await startFocus(store, occ, T0);
     expect(store.all('tasks')).toHaveLength(1);
-    expect(expandRecurrences(store.all('recurrences'), '2026-12-01', '2026-12-01')).toHaveLength(0);
+    expect(expandRecurrences(store.all('recurrences'), '2026-12-01', '2026-12-01', storeCalendar(store))).toHaveLength(0);
   });
 
   it('formatare ceas', () => {

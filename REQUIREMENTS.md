@@ -447,3 +447,12 @@ slogan · disponibilitatea numelui · formulele scorurilor și predicțiilor · 
 - Apa: `hydrationLogs` e singura sursă. `editWater` și `deleteWater` lucrează pe o înregistrare și actualizează obiceiul în aceeași salvare; operațiile rulează pe rând, cantitatea e 1–3000 ml, iar totalul nu coboară sub 0.
 - După o înregistrare apare 6 secunde mesajul cu „Anulează”. Aceeași cantitate atinsă de două ori în sub 500 ms se notează o singură dată.
 - Istoricul zilei se deschide din „Istoric ›” (Wellness și fereastra din Today) sau atingând o zi din graficul Hydration.
+
+## Today și Smart Schedule (ianuarie 2027)
+
+- **Tipul zilei** (`src/domain/dayType.ts`) e sursa unică pentru Today, Planner, recurențe, notificări și Milo: alegerea manuală (`dayOverrides`: concediu, zi liberă, lucrez) → sărbătoare legală → weekend / programul obișnuit de lucru.
+- **Sărbătorile legale** stau în `src/data/holidays-ro.json` (Codul muncii, art. 139; `verifiedOn` = ultima verificare). O lege nouă = un rând nou, cu `from` / `until`. Paștele ortodox și Rusaliile se calculează.
+- **Recurențe**: `daytype` (zile lucrătoare / weekend / zile libere). Seriile luni–vineri existente devin „zile lucrătoare” de la data migrării; `past` păstrează regula veche pentru zilele trecute. Rutinele nu sunt atinse. Activitățile reale și cele individuale nu dispar niciodată din cauza tipului zilei.
+- **Editare / ștergere**: doar aceasta, de acum înainte (seria se împarte în două), toată seria.
+- **Timeline**: înălțime vizuală minimă pentru activitățile scurte (durata rămâne reală); simultan nu înseamnă conflict, decât dacă utilizatoarea îl păstrează ca atare. Culorile pastel și ora curentă discretă sunt doar pe Today.
+- **Milo** vede tipul zilei și programul de lucru; orice activitate nouă rămâne o propunere de confirmat.

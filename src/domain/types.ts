@@ -65,6 +65,8 @@ export interface UserProfile extends BaseEntity {
   aiMonthlyBudgetUsd: number;
   categoriesVersion?: number;
   budgetSetByUser?: boolean;
+  /** seriile „zile lucrătoare” țin cont de tipul zilei (migrare făcută) */
+  smartDays?: boolean;
   kitchen?: KitchenProfile;
   /** „Daily rituals.” de pe Today: ordinea și ce e ascuns (`hydration`… sau `h:<id obicei>`) */
   todayRituals?: { order: string[]; hidden: string[] };
@@ -230,6 +232,8 @@ export interface ScheduleBlock extends BaseEntity {
 export type RepeatRule =
   | { freq: 'daily'; interval: number }
   | { freq: 'weekly'; interval: number; weekdays: number[] } // 0 = duminică … 6 = sâmbătă
+  /** după tipul zilei (dayType.ts): zile lucrătoare efective, weekend sau orice zi liberă */
+  | { freq: 'daytype'; interval: number; days: 'work' | 'weekend' | 'free' }
   | { freq: 'monthly'; interval: number; monthDay: number }; // zilele 29–31 se mută pe ultima zi a lunilor scurte
 
 /** Șablonul unei activități recurente; aparițiile se calculează, nu se copiază. */
@@ -253,6 +257,16 @@ export interface Recurrence extends BaseEntity {
   template: RecurrenceTemplate;
   /** Excepții: o apariție sărită sau înlocuită de o activitate reală (modificată/finalizată). */
   exceptions: { occurrenceKey: LocalDate; type: 'skip' | 'override'; taskId?: ID }[];
+  /** Regulile de dinainte, fiecare valabilă până la `until` inclusiv: trecutul nu se rescrie. */
+  past?: { until: LocalDate; rule: RepeatRule }[];
+}
+
+/** Tipul ales manual pentru o zi sau un interval. */
+export interface DayOverride extends BaseEntity {
+  from: LocalDate;
+  to: LocalDate;
+  type: 'work' | 'vacation' | 'off';
+  label?: string | null;
 }
 
 /* ---------- Proiecte & obiective ---------- */
@@ -1434,6 +1448,7 @@ export interface Collections {
   doseLogs: DoseLog;
   wellnessSettings: WellnessSettings;
   hydrationLogs: HydrationLog;
+  dayOverrides: DayOverride;
   sleepLogs: SleepLog;
   wellnessCheckins: WellnessCheckin;
   healthItems: HealthItem;

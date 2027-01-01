@@ -7,12 +7,15 @@ import { Modal, Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useCollection, useProfile, useStore } from '@/data/StoreProvider';
 import type { ActionLogEntry } from '@/data/store';
-import { useTasksInRange } from '@/data/useTasks';
+import { useDayCalendar, useTasksInRange } from '@/data/useTasks';
+import { workBusy } from '@/domain/dayType';
 import { activeSession, elapsedMs, formatClock, pauseFocus, resumeFocus, stopFocus } from '@/domain/focus';
-import { firstFreeSlot, moveTask } from '@/domain/tasks';
+import { firstFreeSlot, moveTask, moveToDate } from '@/domain/tasks';
 import { addDays, formatDuration, toLocalDate, toLocalTime } from '@/domain/time';
 import type { Task } from '@/domain/types';
 import { Button, T } from './components';
+import { CalendarPicker } from './CalendarPicker';
+import { longDate } from './format';
 import { TimeField } from './pickers';
 import { colors, fonts, hairline, lining, maxContentWidth, radius, space } from './theme';
 
@@ -43,7 +46,9 @@ export function MoveSheet({ task, onClose, notify, onMoved }: { task: Task; onCl
     const s = new Date(Date.parse(task.start) + delta * 60000);
     go(() => moveTask(store, task, toLocalDate(s, tz), toLocalTime(s, tz), tz), `Mutat la ${toLocalTime(s, tz)}.`);
   };
-  const free = firstFreeSlot(dayTasks, date, tz, minutes, profile, new Date(), task.id);
+  const cal = useDayCalendar();
+  const [pickDate, setPickDate] = useState(false);
+  const free = firstFreeSlot([...dayTasks, ...workBusy(profile, date, cal)], date, tz, minutes, profile, new Date(), task.id);
 
   return (
     <Modal transparent animationType="slide" visible onRequestClose={onClose}>
@@ -69,12 +74,14 @@ export function MoveSheet({ task, onClose, notify, onMoved }: { task: Task; onCl
                 <T v="label" style={{ color: colors.ink }}>Primul interval liber · {free}</T>
               </Pressable>
             ) : null}
-            {time ? (
-              <Pressable onPress={() => go(() => moveTask(store, task, addDays(date, 1), time, tz), 'Mutat mâine, la aceeași oră.')} accessibilityRole="button" style={styles.chip}>
-                <T v="label" style={{ color: colors.ink }}>Mâine, aceeași oră</T>
-              </Pressable>
-            ) : null}
+            <Pressable onPress={() => go(() => moveToDate(store, task, addDays(date, 1), tz), `Mutat pe ${longDate(addDays(date, 1))}.`)} accessibilityRole="button" style={styles.chip}>
+              <T v="label" style={{ color: colors.ink }}>{date === toLocalDate(new Date(), tz) ? 'Mâine' : 'Ziua următoare'}{task.start ? ', aceeași oră' : ''}</T>
+            </Pressable>
+            <Pressable onPress={() => setPickDate(!pickDate)} accessibilityRole="button" accessibilityState={{ expanded: pickDate }} style={[styles.chip, pickDate && { borderColor: colors.primary }]}>
+              <T v="label" style={{ color: colors.ink }}>Altă dată</T>
+            </Pressable>
           </View>
+          {pickDate ? <CalendarPicker value={date} onChange={(d) => (d === date ? setPickDate(false) : go(() => moveToDate(store, task, d, tz), `Mutat pe ${longDate(d)}.`))} /> : null}
           <T v="meta" style={{ marginTop: space.lg, marginBottom: space.sm }}>Altă oră</T>
           <View style={{ flexDirection: 'row', gap: space.sm, alignItems: 'center' }}>
             <View style={{ flex: 1 }}><TimeField value={time} onChange={setTime} label="Ora nouă" /></View>

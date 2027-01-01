@@ -13,7 +13,8 @@ import { ritualOf } from './dailyRituals';
 import { logActivity } from './movement';
 import { addWater, isHydrationHabit, setWaterTotal, waterOn } from './wellnessDaily';
 import type { Actor, Op, Store } from '@/data/store';
-import { materializeOps, occurrenceTask } from './recurrence';
+import { storeCalendar } from './dayType';
+import { materializeOps, occurrenceTask, recursOn } from './recurrence';
 import { addDays, weekday } from './time';
 import type { Habit, HabitLog, HabitType, ID, LocalDate, LocalTime, Routine, RoutineLog } from './types';
 
@@ -521,7 +522,7 @@ function plannerDoneOps(store: Store, r: Routine, date: LocalDate, done: boolean
   if (!r.recurrenceId) return [];
   const rec = store.get('recurrences', r.recurrenceId);
   if (!rec || rec.deletedAt || date < rec.startDate || (rec.until && date > rec.until)) return [];
-  if (rec.rule.freq === 'weekly' && !rec.rule.weekdays.includes(weekday(date))) return [];
+  if (!recursOn(rec, date, storeCalendar(store))) return [];
   const ex = rec.exceptions.find((e) => e.occurrenceKey === date);
   if (ex?.type === 'skip') return [];
   if (ex?.taskId) {

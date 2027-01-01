@@ -20,6 +20,7 @@ import type { AutonomyLevel, Category, ID, LocalDate, MemoryItem, OverlapMode, R
 import { activeMemories, forget, memoryContext, remember, selectMemories } from '../memory';
 import type { ModuleLine, Route } from './router';
 import { ESCALATE_TOOL, TOOL_GROUPS, type ToolGroup } from './toolNames';
+import { dayTypeText, storeCalendar, workBusy, workWindow } from '../dayType';
 import { tasksWithOccurrences } from '../recurrence';
 import {
   addProjectTask, blockersFor, computeProgress, createProjectPlan, dependencyViolation, nextStep, projectHealth, projectMilestones,
@@ -103,13 +104,13 @@ export const TOOL_DEFS = [
   },
   {
     name: 'create_recurring',
-    description: 'Creează o activitate recurentă. freq: daily | weekdays | weekly (cu weekdays: 0=duminică..6=sâmbătă) | monthly (în ziua lunii din start_date).',
+    description: 'Creează o activitate recurentă. freq: daily | weekdays (doar zilele lucrătoare efective: fără sărbători legale și concedii) | weekend | free_days (orice zi liberă) | weekly (cu weekdays: 0=duminică..6=sâmbătă) | monthly (în ziua lunii din start_date).',
     input_schema: {
       type: 'object',
       properties: {
         title: { type: 'string' },
         start_date: { type: 'string', description: 'YYYY-MM-DD' },
-        freq: { type: 'string', enum: ['daily', 'weekdays', 'weekly', 'monthly'] },
+        freq: { type: 'string', enum: ['daily', 'weekdays', 'weekend', 'free_days', 'weekly', 'monthly'] },
         weekdays: { type: 'array', items: { type: 'integer', minimum: 0, maximum: 6 } },
         until: { type: 'string', description: 'YYYY-MM-DD (opțional)' },
         start_time: { type: 'string', description: 'HH:MM (opțional)' },
@@ -511,7 +512,7 @@ export function resolveTask(store: Store, id: string): Task | undefined {
 }
 
 function dayTasks(store: Store, date: LocalDate) {
-  return tasksWithOccurrences(store.all('tasks'), store.all('recurrences'), date, date);
+  return tasksWithOccurrences(store.all('tasks'), store.all('recurrences'), date, date, storeCalendar(store));
 }
 
 export function describeTask(t: Task, tz: string, cats: Category[]): string {
@@ -526,6 +527,8 @@ export function describeTask(t: Task, tz: string, cats: Category[]): string {
   return bits.filter(Boolean).join(' · ');
 }
 
+const DAY_TYPE_RULE = 'Tipul fiecărei zile e în paranteze drepte: în weekend, sărbători legale, concediu și zile libere nu presupune program de lucru și nu propune muncă; în zilele lucrătoare programul de lucru e ocupat. Activitățile simultane nu sunt conflicte decât dacă scrie ATENȚIE.';
+
 export function describeDay(store: Store, date: LocalDate, profile: UserProfile): string {
   const tz = profile.timezone;
   const { scheduled, unscheduled } = tasksForDay(dayTasks(store, date), date, tz);
@@ -538,7 +541,9 @@ export function describeDay(store: Store, date: LocalDate, profile: UserProfile)
   const rels = overlapPairs(scheduled.filter((t) => !t.wellnessKey), date, tz, links).filter((p) => p.mode === 'parallel' || p.mode === 'nested');
   if (rels.length) lines.push(`  Simultane (confirmat): ${rels.map((p) => p.mode === 'nested' ? `„${(p.relation?.primaryId === p.a.id ? p.b : p.a).title}” în „${(p.relation?.primaryId === p.a.id ? p.a : p.b).title}”` : `„${p.a.title}” ∥ „${p.b.title}”`).join('; ')}`);
   const conflicts = unresolvedConflicts(scheduled.filter((t) => !t.wellnessKey), tz, links);
-  return `${WD[weekday(date)]} ${date}:${lines.length ? '\n' + lines.join('\n') : ' nimic planificat'}${conflicts.length ? `\n  ATENȚIE: ${conflicts.length} suprapuneri` : ''}`;
+  const cal = storeCalendar(store), work = workWindow(profile, date, cal);
+  const kind = ` [${dayTypeText(cal(date))}${work ? `, program de lucru ${work.start}–${work.end}` : ''}]`;
+  return `${WD[weekday(date)]} ${date}${kind}:${lines.length ? '\n' + lines.join('\n') : ' nimic planificat'}${conflicts.length ? `\n  ATENȚIE: ${conflicts.length} suprapuneri` : ''}`;
 }
 
 function policy(store: Store, key: string): AutonomyLevel {
@@ -619,7 +624,8 @@ export async function runTool(name: string, input: Record<string, unknown>, env:
         const minutes = Number(input.duration_minutes);
         if (!Number.isFinite(minutes) || minutes < 5) throw new Error('duration_minutes invalid.');
         const after = input.after ? checkTime(input.after) : undefined;
-        const slots = freeSlots(dayTasks(store, date), date, tz, minutes, profile, now, 3, after);
+        // programul de lucru e ocupat în zilele lucrătoare, chiar dacă nu are o activitate proprie
+        const slots = freeSlots([...dayTasks(store, date), ...workBusy(profile, date, storeCalendar(store))], date, tz, minutes, profile, now, 3, after);
         return { status: 'done', result: slots.length ? slots : `Nu există interval liber de ${minutes} min în ${date}.`, summary: '' };
       }
       case 'create_task': {
@@ -661,7 +667,9 @@ export async function runTool(name: string, input: Record<string, unknown>, env:
         const freq = String(input.freq);
         let rule: RepeatRule;
         if (freq === 'daily') rule = { freq: 'daily', interval: 1 };
-        else if (freq === 'weekdays') rule = { freq: 'weekly', interval: 1, weekdays: [1, 2, 3, 4, 5] };
+        else if (freq === 'weekdays') rule = { freq: 'daytype', interval: 1, days: 'work' };
+        else if (freq === 'weekend') rule = { freq: 'daytype', interval: 1, days: 'weekend' };
+        else if (freq === 'free_days') rule = { freq: 'daytype', interval: 1, days: 'free' };
         else if (freq === 'weekly') {
           const wds = Array.isArray(input.weekdays) ? input.weekdays.map(Number).filter((n) => n >= 0 && n <= 6) : [weekday(startDate)];
           rule = { freq: 'weekly', interval: 1, weekdays: wds.length ? wds : [weekday(startDate)] };
@@ -1181,18 +1189,20 @@ function hasAccess(store: Store, module: 'projects' | 'goals' | 'habits' | 'fina
 
 /** Timpul liber real (din program) între două zile, inclusiv. Max. 120 de zile. */
 function capacityUntil(store: Store, profile: UserProfile, from: LocalDate, to: LocalDate) {
-  const tasks = tasksWithOccurrences(store.all('tasks'), store.all('recurrences'), from, to);
+  const tasks = tasksWithOccurrences(store.all('tasks'), store.all('recurrences'), from, to, storeCalendar(store));
   const blocks = store.all('scheduleBlocks');
+  const cal = storeCalendar(store);
   let sum = 0;
-  for (let i = 0, d = from; d <= to && i < 120; i++, d = addDays(d, 1)) sum += dayIndicators(tasks, blocks, d, profile).freeMinutes;
+  for (let i = 0, d = from; d <= to && i < 120; i++, d = addDays(d, 1)) sum += dayIndicators(tasks, blocks, d, profile, workWindow(profile, d, cal)).freeMinutes;
   return sum;
 }
 
 function freeFn(store: Store, profile: UserProfile, now: Date) {
   const today = toLocalDate(now, profile.timezone);
-  const tasks = tasksWithOccurrences(store.all('tasks'), store.all('recurrences'), today, addDays(today, 120));
+  const tasks = tasksWithOccurrences(store.all('tasks'), store.all('recurrences'), today, addDays(today, 120), storeCalendar(store));
   const blocks = store.all('scheduleBlocks');
-  return (d: LocalDate) => dayIndicators(tasks, blocks, d, profile).freeMinutes;
+  const cal = storeCalendar(store);
+  return (d: LocalDate) => dayIndicators(tasks, blocks, d, profile, workWindow(profile, d, cal)).freeMinutes;
 }
 
 const pct = (x: number | null) => (x == null ? 'fără date' : `${Math.round(x * 100)}%`);
@@ -1348,6 +1358,7 @@ export function buildRoutedContext(store: Store, profile: UserProfile, now: Date
   const stable = [
     `ZIUA: ${WD[weekday(today)]} ${today} (fus ${tz}). Intervalul zilei utilizatoarei: ${profile.dayStart}–${profile.dayEnd}.`,
     r.groups.includes('planner') ? `CATEGORII (id: nume): ${cats.map((c) => `${c.id}: ${c.name}`).join('; ')}` : '',
+    DAY_TYPE_RULE,
     `PROGRAM ${label} (id-urile se folosesc în instrumente; „rec_…” = apariție recurentă; pentru alte zile folosește get_day):`,
     ...days,
     plansContext(store, profile, now, r.modules),
@@ -1381,6 +1392,7 @@ export function buildContext(store: Store, profile: UserProfile, now: Date): str
     `ACUM: ${WD[weekday(today)]} ${today}, ora ${toLocalTime(now, tz)} (fus ${tz}).`,
     `Intervalul zilei utilizatoarei: ${profile.dayStart}–${profile.dayEnd}.`,
     `CATEGORII (id: nume): ${cats.map((c) => `${c.id}: ${c.name}`).join('; ')}`,
+    DAY_TYPE_RULE,
     `PROGRAMUL URMĂTOARELOR 7 ZILE (id-urile se folosesc în instrumente; „rec_…” = apariție recurentă):`,
     ...days,
     `Durate: ${formatDuration(60)} = 60 minute. Pentru alte zile folosește get_day.`,
