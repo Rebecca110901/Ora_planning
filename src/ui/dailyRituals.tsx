@@ -92,7 +92,7 @@ export function DailyRituals({ today }: { today: LocalDate }) {
   };
 
   return (
-    <View style={{ marginBottom: space.xl }}>
+    <View style={{ marginTop: -space.sm, marginBottom: space.md }}>
       <SectionTitle small title="Daily rituals." action={(
         <Pressable onPress={() => setSheet('config')} accessibilityRole="button" accessibilityLabel="Alege și ordonează ritualurile" style={st.config}>
           <SlidersHorizontal size={17} color={colors.muted} strokeWidth={1.4} />
@@ -123,13 +123,13 @@ export function DailyRituals({ today }: { today: LocalDate }) {
 
 /* ---------- Un cerc ---------- */
 
-const SIZE = 60;
-const STROKE = 3;
+const SIZE = 44;
+const STROKE = 2.5;
 
 function Arcs({ parts, color }: { parts: number[]; color: string }) {
   const r = (SIZE - STROKE) / 2;
   const c = 2 * Math.PI * r;
-  const gap = parts.length > 1 ? 7 : 0;
+  const gap = parts.length > 1 ? 6 : 0;
   const len = c / parts.length - gap;
   return (
     <Svg width={SIZE} height={SIZE} style={{ position: 'absolute' }}>
@@ -153,14 +153,14 @@ function RitualCircle({ x, onPress, onLongPress, onWater }: { x: RitualItem; onP
         <View style={st.ring}>
           <Arcs parts={x.segments ?? [x.fraction]} color={l.ring} />
           <View style={[st.bubble, { backgroundColor: x.done ? l.ring : l.soft }]}>
-            {x.done ? <Check size={20} color={colors.onPrimary} strokeWidth={2} /> : <I size={20} color={l.ink} strokeWidth={1.4} />}
+            {x.done ? <Check size={15} color={colors.onPrimary} strokeWidth={2.2} /> : <I size={15} color={l.ink} strokeWidth={1.4} />}
           </View>
         </View>
         <T v="label" numberOfLines={1} maxFontSizeMultiplier={1.2} style={st.name}>{x.title}</T>
         <T v="label" numberOfLines={1} maxFontSizeMultiplier={1.2} style={st.value}>{x.label}</T>
       </Pressable>
       {onWater ? (
-        <Pressable onPress={onWater} hitSlop={{ top: 0, bottom: 10, left: 0, right: 8 }} accessibilityRole="button" accessibilityLabel="Adaugă 250 ml apă" style={({ pressed }) => [st.water, pressed && { opacity: 0.6 }]}>
+        <Pressable onPress={onWater} hitSlop={{ top: 4, bottom: 12, left: 0, right: 8 }} accessibilityRole="button" accessibilityLabel="Adaugă 250 ml apă" style={({ pressed }) => [st.water, pressed && { opacity: 0.6 }]}>
           <T maxFontSizeMultiplier={1.1} style={st.waterText}>+250</T>
         </Pressable>
       ) : null}
@@ -311,20 +311,18 @@ function TodayMovement({ today }: { today: LocalDate }) {
   const c = movementCard(m.d, today, m.mset?.defaultLocationId ?? null);
   const I = c.state === 'rest' ? Leaf : MOVE_ICON[c.type ?? 'other'];
   const min = c.minutes ? (c.minutes[0] === c.minutes[1] ? `${c.minutes[1]} min` : `${c.minutes[0]}–${c.minutes[1]} min`) : null;
-  const when = (d: LocalDate) => (d === addDays(today, 1) ? 'mâine' : `${weekdayName(d).toLowerCase()}, ${shortDate(d)}`);
+  const when = (d: LocalDate) => (d === addDays(today, 1) ? 'mâine' : (d < addDays(today, 7) ? weekdayName(d).toLowerCase() : shortDate(d)));
   const meta = c.state === 'rest' ? (c.next ? `Urmează ${c.next.title}, ${when(c.next.date)}${c.next.time ? `, ${c.next.time}` : ''}` : 'Nimic planificat în perioada următoare')
     : [c.state === 'active' ? 'în desfășurare' : c.state === 'done' ? 'finalizat' : c.state === 'partial' ? 'făcut parțial' : c.time, min, m.locName(c.locationId)].filter(Boolean).join(' · ');
   const also = c.also ? `și ${c.also.title}${c.also.time ? `, ${c.also.time}` : ''}` : null;
   return (
     <Pressable onPress={() => router.push(c.state === 'active' ? '/movement/workout' : '/movement')} accessibilityRole="button" accessibilityLabel={`Today’s movement: ${c.title} ${meta}${also ? `, ${also}` : ''}`} style={({ pressed }) => [st.move, pressed && { opacity: 0.75 }]}>
-      <View style={[st.moveIcon, c.state === 'done' && { backgroundColor: colors.sage }]}>{c.state === 'done' ? <Check size={20} color={colors.onPrimary} strokeWidth={2} /> : <I size={20} color={colors.primary} strokeWidth={1.4} />}</View>
+      <View style={[st.moveIcon, c.state === 'done' && { backgroundColor: colors.sage }]}>{c.state === 'done' ? <Check size={16} color={colors.onPrimary} strokeWidth={2.2} /> : <I size={16} color={colors.primary} strokeWidth={1.4} />}</View>
       <View style={{ flex: 1 }}>
-        <T v="label" style={{ fontSize: 12, lineHeight: 16 }}>Today’s movement</T>
-        <T v="itemTitle" numberOfLines={2}>{c.title}</T>
-        {meta ? <T v="label" style={[lining, { fontSize: 13, lineHeight: 18 }]} numberOfLines={2}>{meta}</T> : null}
-        {also ? <T v="label" style={[lining, { fontSize: 13, lineHeight: 18 }]} numberOfLines={1}>{also}</T> : null}
+        <T v="itemTitle" numberOfLines={1} style={{ fontSize: 18, lineHeight: 22 }}>{c.title}</T>
+        {meta ? <T v="label" style={[lining, { fontSize: 12, lineHeight: 16 }]} numberOfLines={1}>{[meta, also].filter(Boolean).join(' · ')}</T> : null}
       </View>
-      <ChevronRight size={18} color={colors.muted} strokeWidth={1.4} />
+      <ChevronRight size={16} color={colors.muted} strokeWidth={1.4} />
     </Pressable>
   );
 }
@@ -332,20 +330,20 @@ function TodayMovement({ today }: { today: LocalDate }) {
 const st = StyleSheet.create({
   config: { width: 44, height: 36, alignItems: 'flex-end', justifyContent: 'center' },
   scroller: { flexGrow: 0, marginHorizontal: -space.xl },
-  row: { paddingHorizontal: space.xl - 12, paddingTop: 2, paddingBottom: space.md },
-  item: { width: 84, alignItems: 'center' },
+  row: { paddingHorizontal: space.xl - 13, paddingBottom: space.sm },
+  item: { width: 71, alignItems: 'center' },
   ring: { width: SIZE, height: SIZE, alignItems: 'center', justifyContent: 'center' },
-  bubble: { width: 46, height: 46, borderRadius: 23, alignItems: 'center', justifyContent: 'center' },
-  name: { fontSize: 12, lineHeight: 16, color: colors.ink, marginTop: 8, maxWidth: 82, textAlign: 'center' },
-  value: { ...lining, fontSize: 11, lineHeight: 15, maxWidth: 82, textAlign: 'center' },
-  water: { position: 'absolute', top: 42, right: -3, minHeight: 24, paddingHorizontal: 7, borderRadius: radius.pill, borderWidth: hairline, borderColor: '#C6D6E2', backgroundColor: colors.surfaceRaised, justifyContent: 'center' },
-  waterText: { fontFamily: fonts.sansMedium, fontSize: 10.5, lineHeight: 14, color: '#56788F' },
+  bubble: { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center' },
+  name: { fontSize: 11, lineHeight: 14, color: colors.ink, marginTop: 5, maxWidth: 71, textAlign: 'center' },
+  value: { ...lining, fontSize: 10, lineHeight: 13, maxWidth: 71, textAlign: 'center' },
+  water: { position: 'absolute', top: 31, right: -2, minHeight: 17, paddingHorizontal: 5, borderRadius: radius.pill, borderWidth: hairline, borderColor: '#C6D6E2', backgroundColor: colors.surfaceRaised, justifyContent: 'center' },
+  waterText: { fontFamily: fonts.sansMedium, fontSize: 9.5, lineHeight: 12, color: '#56788F' },
   more: { flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 48, marginTop: space.md },
   tick: { width: 24, height: 24, borderRadius: 12, borderWidth: 1.4, alignItems: 'center', justifyContent: 'center' },
   planned: { flexDirection: 'row', alignItems: 'center', gap: space.md },
   cfg: { borderBottomWidth: hairline, borderBottomColor: colors.divider },
   cfgName: { flex: 1, marginLeft: space.md, minHeight: 56, justifyContent: 'center' },
   arrow: { width: 36, height: 44, alignItems: 'center', justifyContent: 'center' },
-  move: { flexDirection: 'row', alignItems: 'center', gap: space.md, backgroundColor: '#EFF1E8', borderRadius: radius.lg, paddingVertical: space.md, paddingHorizontal: space.lg, minHeight: 72 },
-  moveIcon: { width: 42, height: 42, borderRadius: 21, backgroundColor: colors.surfaceRaised, alignItems: 'center', justifyContent: 'center' },
+  move: { flexDirection: 'row', alignItems: 'center', gap: space.md, backgroundColor: '#EFF1E8', borderRadius: radius.md, paddingVertical: 7, paddingHorizontal: space.md, minHeight: 52 },
+  moveIcon: { width: 32, height: 32, borderRadius: 16, backgroundColor: colors.surfaceRaised, alignItems: 'center', justifyContent: 'center' },
 });
