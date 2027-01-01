@@ -60,7 +60,7 @@ export function JourneyTab() {
         {kind !== 'all' ? <Pressable onPress={() => shift(1)} accessibilityRole="button" accessibilityLabel="Perioada următoare" style={kitStyles.iconBtn}><ChevronRight size={20} color={colors.muted} strokeWidth={1.5} /></Pressable> : <View style={kitStyles.iconBtn} />}
       </View>
 
-      <T style={[s.h, { marginTop: space.md }]}>Reading bookshelf</T>
+      <T style={[s.h, { marginTop: space.xs }]}>Reading bookshelf</T>
       <Bookshelf key={`${period.from}:${period.to}`} books={st.finished} onOpen={openBook}>
         <T style={{ fontFamily: fonts.serifItalic, ...lining, fontSize: 20, lineHeight: 26, color: colors.ink }}>Raftul așteaptă prima carte terminată.</T>
         {kind === 'year' && lastYear ? (
@@ -133,10 +133,10 @@ const openBook = (b: Pick<Book, 'id'>) => router.push({ pathname: '/reading/book
 function Tile({ value, label, tone, note, star }: { star?: boolean; value: string; label: string; tone: string; note?: string }) {
   return (
     <View style={[s.tile, { backgroundColor: tone }]} accessible accessibilityLabel={`${label}: ${value}${note ? `, ${note}` : ''}`}>
-      <T style={{ fontFamily: fonts.serif, ...lining, fontSize: value.length > 9 ? 21 : 29, lineHeight: value.length > 9 ? 24 : 34, color: colors.ink }} numberOfLines={2}>{value}{star ? <T style={{ fontSize: 17, color: READ_ACCENT }}> ★</T> : null}</T>
+      <T style={{ fontFamily: fonts.serif, ...lining, fontSize: value.length > 9 ? 19 : 24, lineHeight: value.length > 9 ? 21 : 27, color: colors.ink }} numberOfLines={2}>{value}{star ? <T style={{ fontSize: 14, color: READ_ACCENT }}> ★</T> : null}</T>
       <View>
-        <T v="label" style={{ fontSize: 13, lineHeight: 17 }}>{label}</T>
-        {note ? <T v="label" style={{ fontSize: 11, lineHeight: 15 }}>{note}</T> : null}
+        <T v="label" style={{ fontSize: 12, lineHeight: 16 }}>{label}</T>
+        {note ? <T v="label" style={{ fontSize: 11, lineHeight: 14 }}>{note}</T> : null}
       </View>
     </View>
   );
@@ -144,12 +144,12 @@ function Tile({ value, label, tone, note, star }: { star?: boolean; value: strin
 
 function Highlight({ label, b, pages }: { label: string; b: Book; pages?: boolean }) {
   return (
-    <Pressable onPress={() => openBook(b)} accessibilityRole="button" style={{ flexDirection: 'row', alignItems: 'center', gap: space.lg, paddingVertical: space.lg }}>
-      <SpineMini b={b} height={70} />
+    <Pressable onPress={() => openBook(b)} accessibilityRole="button" style={{ flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: space.md }}>
+      <SpineMini b={b} height={52} />
       <View style={{ flex: 1 }}>
-        <T v="meta" style={{ fontSize: 10, marginBottom: 4 }}>{label}</T>
-        <BookTitle b={b} size={23} italic />
-        {pages ? <T v="label" style={{ marginTop: 2 }}>{fmtInt(b.pages!)} pagini</T> : b.rating ? <View style={{ marginTop: 6 }}><Stars value={b.rating} size={12} /></View> : null}
+        <T v="meta" style={{ fontSize: 10, marginBottom: 2 }}>{label}</T>
+        <BookTitle b={b} size={19} italic />
+        {pages ? <T v="label">{fmtInt(b.pages!)} pagini</T> : b.rating ? <View style={{ marginTop: 3 }}><Stars value={b.rating} size={11} /></View> : null}
       </View>
     </Pressable>
   );
@@ -285,32 +285,32 @@ function ChallengeCard({ d, year, today }: { d: ReadingData; year: number; today
   return (
     <View>
       <T style={s.h}>Reading challenge</T>
-      <View style={{ backgroundColor: paper.sage, borderRadius: radius.lg, padding: space.lg + 2 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.lg }}>
-          <ThinRing fraction={c.fraction} size={112}>
-            <T style={{ fontFamily: fonts.serif, ...lining, fontSize: 34, lineHeight: 38, color: colors.ink }}>{c.books}</T>
-            {c.goal ? <T v="label" style={{ fontSize: 12 }}>din {c.goal}</T> : null}
+      <View style={{ backgroundColor: paper.sage, borderRadius: radius.lg, padding: 14 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
+          <ThinRing fraction={c.fraction} size={74}>
+            <T style={{ fontFamily: fonts.serif, ...lining, fontSize: 25, lineHeight: 27, color: colors.ink }}>{c.books}</T>
+            {c.goal ? <T v="label" style={{ fontSize: 11, lineHeight: 13 }}>din {c.goal}</T> : null}
           </ThinRing>
           <View style={{ flex: 1 }}>
-            <T v="meta" style={{ marginBottom: 4 }}>{year}</T>
-            <T style={{ fontFamily: fonts.serifItalic, ...lining, fontSize: 22, lineHeight: 26, color: colors.ink }}>{booksCount(c.books)} {c.books === 1 ? 'terminată' : 'terminate'}{c.goal ? ` din ${c.goal}` : ''}</T>
+            <T v="meta" style={{ marginBottom: 2 }}>{year}</T>
+            <T style={{ fontFamily: fonts.serifItalic, ...lining, fontSize: 19, lineHeight: 23, color: colors.ink }}>{booksCount(c.books)} {c.books === 1 ? 'terminată' : 'terminate'}{c.goal ? ` din ${c.goal}` : ''}</T>
             {c.goal ? (
               <>
-                <T v="label" style={{ marginTop: 4 }}>{c.percent}% · {c.remaining ? `${c.remaining} ${c.remaining === 1 ? 'rămasă' : 'rămase'}` : c.books > c.goal ? `depășit cu ${c.books - c.goal} ✓` : 'obiectiv atins ✓'}</T>
-                {c.perMonth ? <T v="label">~{String(c.perMonth).replace('.', ',')} pe lună până la final de an</T> : null}
+                <T v="label" style={{ fontSize: 13 }}>{c.percent}% · {c.remaining ? `${c.remaining} ${c.remaining === 1 ? 'rămasă' : 'rămase'}` : c.books > c.goal ? `depășit cu ${c.books - c.goal} ✓` : 'obiectiv atins ✓'}</T>
+                {c.perMonth ? <T v="label" style={{ fontSize: 13 }}>~{String(c.perMonth).replace('.', ',')} pe lună până la final de an</T> : null}
               </>
-            ) : <T v="label" style={{ marginTop: 4 }}>{isPast ? 'Fără obiectiv în acest an.' : 'Niciun obiectiv setat — e în regulă și așa.'}</T>}
+            ) : <T v="label" style={{ fontSize: 13 }}>{isPast ? 'Fără obiectiv în acest an.' : 'Niciun obiectiv setat — e în regulă și așa.'}</T>}
           </View>
+          <Pressable onPress={() => setEdit(true)} accessibilityRole="button" accessibilityLabel={c.goal ? 'Modifică obiectivul' : 'Setează un obiectiv'} style={{ width: 44, height: 44, marginRight: -space.sm, alignItems: 'center', justifyContent: 'center' }}>
+            <Pencil size={16} color={colors.ink} strokeWidth={1.5} />
+          </Pressable>
         </View>
         {c.pagesGoal ? (
-          <View style={{ marginTop: space.lg }}>
+          <View style={{ marginTop: space.md }}>
             <ProgressBar value={c.pagesFraction} color={READ_ACCENT} height={4} label="Progres pagini" />
             <T v="label" style={{ marginTop: 6 }}>{fmtInt(c.pages)} / {fmtInt(c.pagesGoal)} pagini</T>
           </View>
         ) : null}
-        <Pressable onPress={() => setEdit(true)} accessibilityRole="button" style={{ minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: space.sm, marginBottom: -space.sm }}>
-          <Pencil size={14} color={colors.ink} strokeWidth={1.5} /><T v="label" style={{ color: colors.ink, fontFamily: fonts.sansMedium }}>{c.goal ? 'Modifică obiectivul' : 'Setează un obiectiv'}</T>
-        </Pressable>
       </View>
       {edit ? <ChallengeSheet d={d} year={year} onClose={() => setEdit(false)} onSave={(ch) => saveYear(store, d, year, ch)} /> : null}
     </View>
@@ -430,11 +430,11 @@ function Settings({ d }: { d: ReadingData }) {
 }
 
 const s = StyleSheet.create({
-  nav: { flexDirection: 'row', alignItems: 'center', marginVertical: space.md },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
-  tile: { flexGrow: 1, flexBasis: '45%', minHeight: 96, borderRadius: radius.md, padding: space.md + 2, justifyContent: 'space-between', gap: space.sm },
-  editorial: { backgroundColor: paper.cream, borderWidth: hairline, borderColor: paper.edge, borderRadius: radius.lg, paddingHorizontal: space.lg, marginTop: space.lg },
-  h: { fontFamily: fonts.serifItalic, ...lining, fontSize: 21, color: colors.ink, marginTop: space.xxl, marginBottom: space.md },
+  nav: { flexDirection: 'row', alignItems: 'center', marginVertical: 2 },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
+  tile: { flexGrow: 1, flexBasis: '45%', borderRadius: radius.sm + 2, paddingVertical: space.sm + 1, paddingHorizontal: space.md },
+  editorial: { backgroundColor: paper.cream, borderWidth: hairline, borderColor: paper.edge, borderRadius: radius.lg, paddingHorizontal: 14, marginTop: space.md },
+  h: { fontFamily: fonts.serifItalic, ...lining, fontSize: 20, lineHeight: 25, color: colors.ink, marginTop: space.xl, marginBottom: space.sm },
   calCell: { flex: 1, alignItems: 'center', paddingVertical: 3, minHeight: 42 },
   calDot: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
   tdot: { width: 4, height: 4, borderRadius: 2, backgroundColor: READ_ACCENT, marginTop: 1 },

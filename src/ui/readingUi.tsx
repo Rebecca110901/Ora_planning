@@ -130,26 +130,25 @@ export function ThoughtItem({ t, d, keep, onPress, onFavorite }: { t: Thought; d
   const book = t.bookId ? d.books.find((b) => b.id === t.bookId) : null;
   const author = t.author && t.author !== book?.title ? t.author : null;
   const meta = [author, t.page ? `p. ${t.page}` : null].filter(Boolean).join(' · ');
-  const size = t.text.length > 320 ? 19 : keep ? 23 : 21;
+  const size = t.text.length > 320 ? 17 : 19;
   const body = (
     <>
-      <View style={{ flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', minHeight: 26, marginBottom: space.sm }}>
-        {t.type === 'quote' ? <QuoteMark size={keep ? 36 : 30} /> : <T v="meta" style={{ fontSize: 10, paddingTop: 4 }}>{THOUGHT_LABEL[t.type]}</T>}
+      <View style={{ flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', minHeight: 18, marginBottom: 6 }}>
+        {t.type === 'quote' ? <QuoteMark size={24} /> : <T v="meta" style={{ fontSize: 10, paddingTop: 2 }}>{THOUGHT_LABEL[t.type]}</T>}
         {onFavorite ? (
           <Pressable onPress={onFavorite} accessibilityRole="button" accessibilityLabel={t.favorite ? 'Scoate de la favorite' : 'Favorită'} style={{ width: 44, height: 44, margin: -12, alignItems: 'center', justifyContent: 'center' }}>
             <Star size={18} color={t.favorite ? READ_ACCENT : colors.faint} fill={t.favorite ? READ_ACCENT : 'transparent'} strokeWidth={1.4} />
           </Pressable>
         ) : null}
       </View>
-      <T style={{ fontFamily: fonts.serifItalic, ...lining, fontSize: size, lineHeight: size * 1.36, color: colors.ink }}>{t.text}</T>
+      <T style={{ fontFamily: fonts.serifItalic, ...lining, fontSize: size, lineHeight: size * 1.3, color: colors.ink }}>{t.text}</T>
       {book || meta ? (
-        <View style={{ marginTop: space.lg }}>
-          <View style={{ width: 26, height: 1, backgroundColor: READ_ACCENT, opacity: 0.7, marginBottom: space.sm }} />
-          {book ? <T style={{ fontFamily: fonts.serif, ...lining, fontSize: 17, lineHeight: 21, color: colors.ink }}>{book.title}</T> : null}
-          {meta ? <T v="label" style={{ marginTop: 2 }}>{meta}</T> : null}
+        <View style={{ marginTop: space.sm }}>
+          {book ? <T style={{ fontFamily: fonts.serif, ...lining, fontSize: 16, lineHeight: 19, color: colors.ink }}>{book.title}</T> : null}
+          {meta ? <T v="label" style={{ fontSize: 13, lineHeight: 17 }}>{meta}</T> : null}
         </View>
       ) : null}
-      {!keep ? <T v="label" style={{ fontSize: 12, marginTop: book || meta ? 4 : space.md }}>{longDate(t.date)}{t.tags.length ? ` · ${t.tags.map((x) => `#${x}`).join(' ')}` : ''}</T> : null}
+      {!keep ? <T v="label" style={{ fontSize: 12, marginTop: book || meta ? 2 : 6 }}>{longDate(t.date)}{t.tags.length ? ` · ${t.tags.map((x) => `#${x}`).join(' ')}` : ''}</T> : null}
     </>
   );
   const box = [s.thought, { backgroundColor: keep ? paper.beige : PAPER[t.type], borderColor: keep ? paper.beige : paper.edge }];
@@ -525,6 +524,6 @@ const s = StyleSheet.create({
   sourceBtn: { minHeight: 40, justifyContent: 'center', paddingHorizontal: 2 },
   sourceText: { fontFamily: fonts.serifItalic, fontSize: 17, color: colors.ink, textDecorationLine: 'underline', textDecorationColor: colors.divider },
   dot: { marginHorizontal: 10, color: colors.faint },
-  thought: { padding: space.lg + 2, borderRadius: radius.md, borderWidth: hairline, marginTop: space.md },
+  thought: { paddingVertical: space.md, paddingHorizontal: 14, borderRadius: radius.md, borderWidth: hairline, marginTop: space.sm },
   today: { flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingVertical: space.md, borderTopWidth: hairline, borderTopColor: colors.divider },
 });

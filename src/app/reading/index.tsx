@@ -63,7 +63,7 @@ function ReadingTab({ onTab }: { onTab: (t: TabId) => void }) {
 
   return (
     <View>
-      <T v="meta" style={{ marginBottom: space.xl }}>{year} · {st.finishedCount} {st.finishedCount === 1 ? 'carte terminată' : 'cărți terminate'} · {fmtInt(st.pages)} pagini · {st.thoughts} {st.thoughts === 1 ? 'idee' : 'idei'}</T>
+      <T v="meta" style={{ marginBottom: space.lg }}>{year} · {st.finishedCount} {st.finishedCount === 1 ? 'carte terminată' : 'cărți terminate'} · {fmtInt(st.pages)} pagini · {st.thoughts} {st.thoughts === 1 ? 'idee' : 'idei'}</T>
 
       <T style={s.section}>Currently reading</T>
       {reading.length ? reading.map((b) => {
@@ -73,21 +73,21 @@ function ReadingTab({ onTab }: { onTab: (t: TabId) => void }) {
             <Pressable onPress={() => router.push({ pathname: '/reading/book/[id]', params: { id: b.id } })} accessibilityRole="button">
               <View style={{ flexDirection: 'row', gap: space.md }}>
                 <View style={{ flex: 1, justifyContent: 'center' }}>
-                  <BookTitle b={b} size={b.title.length > 45 ? 22 : 27} italic />
-                  {b.startedOn ? <T v="label" style={{ fontSize: 12, marginTop: space.sm }}>din {longDate(b.startedOn)}</T> : null}
+                  <BookTitle b={b} size={b.title.length > 45 ? 19 : 23} italic />
+                  {b.startedOn ? <T v="label" style={{ fontSize: 12 }}>din {longDate(b.startedOn)}</T> : null}
                 </View>
-                <BookArt b={b} />
+                <BookArt b={b} size={68} />
               </View>
-              <View style={{ marginTop: space.lg }}><ProgressBar value={p.fraction} color={colors.sage} height={5} label={`Progres ${b.title}`} /></View>
+              <View style={{ marginTop: space.md }}><ProgressBar value={p.fraction} color={colors.sage} height={4} label={`Progres ${b.title}`} /></View>
               {p.total ? (
-                <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: space.md, marginTop: space.sm }}>
+                <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: space.md, marginTop: 6 }}>
                   <T v="label" style={{ color: colors.ink, flexShrink: 1 }}>p. {p.page} / {p.total}<T v="label"> · {p.remaining} rămase</T></T>
                   <T v="label" style={{ color: colors.ink, fontFamily: fonts.sansMedium }}>{p.percent}%</T>
                 </View>
               ) : <T v="label" style={{ marginTop: space.sm }}>p. {p.page} · adaugă numărul de pagini pentru procent</T>}
             </Pressable>
-            <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', columnGap: space.lg, rowGap: space.xs, marginTop: space.lg }}>
-              <Button label="Log progress" onPress={() => setLog(b)} />
+            <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', columnGap: space.lg, marginTop: 6 }}>
+              <Pressable onPress={() => setLog(b)} accessibilityRole="button" style={({ pressed }) => [{ minHeight: 44, justifyContent: 'center' }, pressed && { opacity: 0.75 }]}><View style={s.pill}><T v="label" style={{ color: colors.onPrimary, fontFamily: fonts.sansSemi }}>Log progress</T></View></Pressable>
               <Pressable onPress={() => setThought(b)} accessibilityRole="button" style={[s.link, { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 6 }]}><Bookmark size={16} color={colors.ink} strokeWidth={1.5} /><T v="label" style={s.linkText}>Save a thought</T></Pressable>
             </View>
           </View>
@@ -100,15 +100,15 @@ function ReadingTab({ onTab }: { onTab: (t: TabId) => void }) {
         </View>
       )}
 
-      <T style={[s.section, { marginTop: space.xxl }]}>Up next</T>
+      <T style={[s.section, { marginTop: space.xl }]}>Up next</T>
       {next.length ? next.map((b) => (
-        <Pressable key={b.id} onPress={() => router.push({ pathname: '/reading/book/[id]', params: { id: b.id } })} accessibilityRole="button" style={[s.row, s.withSpine, { paddingVertical: space.sm + 2 }]}>
-          <SpineMini b={b} height={42} />
-          <View style={{ flex: 1 }}><BookTitle b={b} size={18} italic /></View>
+        <Pressable key={b.id} onPress={() => router.push({ pathname: '/reading/book/[id]', params: { id: b.id } })} accessibilityRole="button" style={[s.row, s.withSpine, { paddingVertical: 6 }]}>
+          <SpineMini b={b} height={36} />
+          <View style={{ flex: 1 }}><BookTitle b={b} size={17} italic /></View>
         </Pressable>
       )) : <T v="label">Nimic pe listă. <T v="label" style={{ color: colors.ink }} onPress={() => onTab('library')}>Adaugă în Library ›</T></T>}
 
-      <T style={[s.section, { marginTop: space.xxl }]}>A thought to keep</T>
+      <T style={[s.section, { marginTop: space.xl }]}>A thought to keep</T>
       {shown ? (
         <>
           <ThoughtItem t={shown} d={d} keep />
@@ -188,19 +188,19 @@ function LibraryTab() {
         {list.map((b) => {
           const p = b.status === 'reading' || b.status === 'on_hold' ? bookProgress(b, d.sessions) : null;
           return (
-            <Pressable key={b.id} onPress={() => router.push({ pathname: '/reading/book/[id]', params: { id: b.id } })} accessibilityRole="button" style={[s.row, s.withSpine]}>
-              <SpineMini b={b} height={58} />
+            <Pressable key={b.id} onPress={() => router.push({ pathname: '/reading/book/[id]', params: { id: b.id } })} accessibilityRole="button" style={[s.row, s.withSpine, { paddingVertical: space.sm }]}>
+              <SpineMini b={b} height={46} />
               <View style={{ flex: 1 }}>
                 <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: space.md }}>
-                  <View style={{ flex: 1 }}><BookTitle b={b} size={20} italic /></View>
+                  <View style={{ flex: 1 }}><BookTitle b={b} size={18} italic /></View>
                   {b.favorite ? <T style={{ color: READ_ACCENT }} accessibilityLabel="Favorită">★</T> : null}
                 </View>
-                <View style={{ flexDirection: 'row', alignItems: 'center', columnGap: space.md, marginTop: 4, flexWrap: 'wrap' }}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', columnGap: space.md, flexWrap: 'wrap' }}>
                   <T v="label" style={{ fontSize: 12 }}>{[STATUS_LABEL[b.status], b.genre, b.status === 'finished' && b.finishedOn ? longDate(b.finishedOn) : null, b.toBuy ? 'to buy' : null].filter(Boolean).join(' · ')}</T>
                   {b.rating ? <Stars value={b.rating} size={11} /> : null}
                 </View>
                 {p?.total && p.page ? (
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, marginTop: 6 }}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, marginTop: 2 }}>
                     <View style={{ flex: 1 }}><ProgressBar value={p.fraction} color={colors.sage} height={3} label={`Progres ${b.title}`} /></View>
                     <T v="label" style={{ fontSize: 12 }}>{p.percent}%</T>
                   </View>
@@ -389,8 +389,9 @@ function ThoughtsTab() {
 }
 
 const s = StyleSheet.create({
-  section: { fontFamily: fonts.serifItalic, ...lining, fontSize: 24, color: colors.ink, marginBottom: space.sm },
-  reading: { backgroundColor: paper.sage, borderRadius: radius.lg, padding: space.lg + 2, marginTop: space.sm, marginBottom: space.sm },
+  section: { fontFamily: fonts.serifItalic, ...lining, fontSize: 22, lineHeight: 27, color: colors.ink, marginBottom: 6 },
+  reading: { backgroundColor: paper.sage, borderRadius: radius.lg, paddingHorizontal: 14, paddingTop: 14, paddingBottom: space.sm, marginBottom: space.sm },
+  pill: { backgroundColor: colors.primary, borderRadius: radius.pill, paddingHorizontal: space.lg, height: 36, justifyContent: 'center' },
   withSpine: { flexDirection: 'row', alignItems: 'center', gap: space.md },
   row: { paddingVertical: space.md, borderBottomWidth: hairline, borderBottomColor: colors.divider },
   link: { minHeight: 40, justifyContent: 'center' },

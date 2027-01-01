@@ -17,8 +17,8 @@ export function spineLook(b: Pick<Book, 'id' | 'pages'>) {
   return {
     tone: h % SPINE_TONES,
     variant: (h >>> 5) % SPINE_VARIANTS,
-    height: 104 + ((h >>> 9) % 9) * 4,
-    width: b.pages ? 24 + Math.round((Math.min(b.pages, 800) / 800) * 14) : 26 + ((h >>> 14) % 4) * 3,
+    height: 82 + ((h >>> 9) % 9) * 3,
+    width: b.pages ? 21 + Math.round((Math.min(b.pages, 800) / 800) * 11) : 22 + ((h >>> 14) % 4) * 3,
   };
 }
 

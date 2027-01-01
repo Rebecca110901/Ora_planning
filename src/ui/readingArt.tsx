@@ -24,7 +24,7 @@ export function Spine({ b, width, height }: { b: B; width: number; height: numbe
   const { tone, variant } = spineLook(b);
   const [fill, deep] = TONES[tone];
   const w = width, h = height;
-  const k = Math.min(1, h / 90); // detaliile se strâng pe cotoarele mici
+  const k = Math.min(0.9, h / 90); // detaliile se strâng pe cotoarele mici
   const band = (y: number, t = 1) => <Line x1={0} x2={w} y1={y} y2={y} stroke={deep} strokeWidth={t} opacity={0.75} />;
   return (
     <Svg width={w} height={h} viewBox={`0 0 ${w} ${h}`}>
@@ -42,8 +42,8 @@ export function Spine({ b, width, height }: { b: B; width: number; height: numbe
 /** Cotorul mic din liste; proporțiile rămân ale cărții. */
 export function SpineMini({ b, height = 54 }: { b: B; height?: number }) {
   const l = spineLook(b);
-  const h = Math.round(height * (0.86 + (l.height - 104) / 230));
-  return <View style={{ width: 20, height, justifyContent: 'flex-end', alignItems: 'center' }} aria-hidden><Spine b={b} width={Math.round(l.width * (height / 120)) + 1} height={h} /></View>;
+  const h = Math.round(height * (0.86 + (l.height - 82) / 172));
+  return <View style={{ width: Math.round(height * 0.36), height, justifyContent: 'flex-end', alignItems: 'center' }} aria-hidden><Spine b={b} width={Math.round(l.width * (height / 100)) + 1} height={h} /></View>;
 }
 
 /** Cartea cu semn de carte de pe cardul Currently reading, în culoarea ei. */
@@ -75,7 +75,7 @@ export function QuoteMark({ size = 30, color = GOLD }: { size?: number; color?: 
 
 export const booksCount = (n: number) => (n === 1 ? '1 carte' : `${n} ${n === 0 || (n % 100 > 0 && n % 100 < 20) ? '' : 'de '}cărți`);
 
-const GAP = 3, PAD = 14, ROWS = 4;
+const GAP = 3, PAD = 12, ROWS = 3;
 
 export function Bookshelf({ books, onOpen, children }: { books: Book[]; onOpen: (b: Book) => void; children?: React.ReactNode }) {
   const [w, setW] = useState(0);
@@ -83,16 +83,16 @@ export function Bookshelf({ books, onOpen, children }: { books: Book[]; onOpen: 
   const rows = w ? packShelf(books.map((b) => ({ b, ...spineLook(b) })), w - 2 * PAD, GAP) : [];
   const shown = all ? rows : rows.slice(-ROWS); // cele mai recente rămân la vedere
   return (
-    <View style={{ backgroundColor: paper.beige, borderRadius: radius.lg, paddingTop: space.lg, paddingBottom: space.lg }}>
+    <View style={{ backgroundColor: paper.beige, borderRadius: radius.lg, paddingTop: space.md, paddingBottom: space.md }}>
       <View onLayout={(e) => setW(e.nativeEvent.layout.width)}>
         {shown.map((row, i) => (
-          <View key={i} style={{ marginTop: i ? space.lg : 0 }}>
+          <View key={i} style={{ marginTop: i ? space.md : 0 }}>
             <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: GAP, paddingHorizontal: PAD }}>
               {row.map(({ b, width, height, variant }) => (
                 <Pressable key={b.id} onPress={() => onOpen(b)} accessibilityRole="button" accessibilityLabel={`${b.title}${b.author ? `, ${b.author}` : ''}`} style={({ pressed }) => ({ width, height, transform: [{ translateY: pressed ? -5 : 0 }] })}>
                   <Spine b={b} width={width} height={height} />
-                  <View pointerEvents="none" style={{ position: 'absolute', width: height, height: width, left: (width - height) / 2, top: (height - width) / 2, transform: [{ rotate: '-90deg' }], justifyContent: 'center', paddingHorizontal: variant === 2 || variant === 4 ? 18 : 14 }}>
-                    <T style={{ fontFamily: fonts.serifSemiItalic, ...lining, fontSize: 12.5, lineHeight: 15, color: colors.ink, textAlign: 'center' }} numberOfLines={1}>{b.title}</T>
+                  <View pointerEvents="none" style={{ position: 'absolute', width: height, height: width, left: (width - height) / 2, top: (height - width) / 2, transform: [{ rotate: '-90deg' }], justifyContent: 'center', paddingHorizontal: variant === 2 || variant === 4 ? 14 : 11 }}>
+                    <T style={{ fontFamily: fonts.serifSemiItalic, ...lining, fontSize: 11.5, lineHeight: 14, color: colors.ink, textAlign: 'center' }} numberOfLines={1}>{b.title}</T>
                   </View>
                 </Pressable>
               ))}
@@ -100,10 +100,10 @@ export function Bookshelf({ books, onOpen, children }: { books: Book[]; onOpen: 
             <Board />
           </View>
         ))}
-        {!books.length ? <View style={{ paddingTop: space.lg }}><View style={{ paddingHorizontal: space.lg, paddingBottom: space.lg }}>{children}</View><Board /></View> : null}
+        {!books.length ? <View><View style={{ paddingHorizontal: space.md, paddingBottom: space.sm }}>{children}</View><Board /></View> : null}
       </View>
       {rows.length > ROWS ? (
-        <Pressable onPress={() => setAll((x) => !x)} accessibilityRole="button" style={{ minHeight: 44, justifyContent: 'center', alignItems: 'center', marginTop: space.sm, marginBottom: -space.sm }}>
+        <Pressable onPress={() => setAll((x) => !x)} accessibilityRole="button" style={{ minHeight: 44, justifyContent: 'center', alignItems: 'center', marginBottom: -space.md }}>
           <T v="label" style={{ color: colors.ink }}>{all ? 'Arată mai puține' : `Arată toate cele ${booksCount(books.length)}`}</T>
         </Pressable>
       ) : null}
