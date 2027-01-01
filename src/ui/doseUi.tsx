@@ -16,12 +16,14 @@ import { ensureWellnessSettings } from '@/domain/movement';
 import { addDays, daysInMonth, toLocalDate, weekday } from '@/domain/time';
 import { accentOf, isTreatment, shiftStart, spacingConflicts, treatmentProgress } from '@/domain/treatment';
 import type { DoseMoment, LocalDate, Supplement } from '@/domain/types';
+import { supplementArt } from '@/domain/wellnessArt';
 import { Button, StatusNote, T } from './components';
 import { longDate, monthName, startOfWeek } from './format';
 import { BottomSheet, Chip, Chips, DateField, Field, Input, kitStyles, ProgressBar } from './kit';
 import { TimeField } from './pickers';
 import { colors, fonts, hairline, lining, space } from './theme';
 import { TreatmentCards, TreatmentSheet } from './treatmentUi';
+import { SupplementPicture } from './wellnessArt';
 import { BEIGE, DAY_SHORT, QuickNumber, SAGE, WeekRow } from './wellnessUi';
 
 const STATUS_FILL = { complete: SAGE, partial: BEIGE, none: '#E4E1DB', neutral: undefined } as const;
@@ -118,6 +120,7 @@ export function DoseTab({ d, focus }: { d: DoseData; focus?: { date?: string; ti
                 <Pressable onPress={() => toggleTaken(store, it)} accessibilityRole="checkbox" accessibilityState={{ checked: taken }} accessibilityLabel={`${it.supplement.name}, ${doseText(it.supplement.dose, it.supplement.doseUnit)}`} style={s.checkHit}>
                   <View style={[s.check, it.supplement.accent && { borderColor: accentOf(it.supplement) }, taken && { backgroundColor: it.supplement.accent ? accentOf(it.supplement) : SAGE, borderColor: it.supplement.accent ? accentOf(it.supplement) : SAGE }]}>{taken ? <Check size={15} color={colors.onPrimary} strokeWidth={2.4} /> : null}</View>
                 </Pressable>
+                {!isTreatment(it.supplement) && supplementArt(it.supplement) ? <SupplementPicture s={it.supplement} size={34} /> : null}
                 <Pressable onPress={() => toggleTaken(store, it)} onLongPress={() => setSkipFor(it)} style={{ flex: 1 }} accessibilityRole="button" accessibilityHint="Apasă lung pentru „omis”">
                   <T v="body" style={[{ fontFamily: fonts.sansMedium }, taken && { textDecorationLine: 'line-through' }]}>{it.supplement.name} <T v="body" style={{ color: colors.muted, ...lining }}>— {doseText(it.supplement.dose, it.supplement.doseUnit)}</T></T>
                   <T v="label" style={{ fontSize: 12, ...lining }} numberOfLines={2}>{it.slot.time}{it.supplement.instructions ? ` · ${it.supplement.instructions}` : ''}{skipped ? ' · omis' : ''}</T>

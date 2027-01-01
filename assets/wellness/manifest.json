@@ -1,0 +1,13 @@
+{
+  "version":1,
+  "collection":"Ora Wellness",
+  "supplements":[
+    {"key":"zenyth_d3_k2","label":"Zenyth Vitamin D3 + K2 Forte","image":"illustrations/zenyth_d3_k2.png"},
+    {"key":"sideral_forte","label":"SiderAL Forte INT","image":"illustrations/sideral_forte.png"}
+  ],
+  "shared":[
+    {"key":"walking","image":"illustrations/walking.png","reuseExistingHabitAsset":true},
+    {"key":"sleep","image":"illustrations/sleep.png","reuseExistingHabitAsset":true}
+  ],
+  "hydration":{"base":"illustrations/carafe_empty.png","mask":"illustrations/carafe_inside_mask.png"}
+}

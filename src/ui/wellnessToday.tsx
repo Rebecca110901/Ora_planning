@@ -9,20 +9,24 @@ import { dayProgress } from '@/domain/dose';
 import { addDays, toLocalDate, weekday } from '@/domain/time';
 import type { LocalDate, LocalTime, WellnessCheckin } from '@/domain/types';
 import {
-  addWater, CHECKIN, checkinDate, fmtHours, glassesFilled, hydrationGoal, hydrationSettings, MOVE_GOALS, rampFrom, saveCheckin, saveSleep, saveWellnessSettings,
+  addWater, CHECKIN, checkinDate, fmtHours, hydrationGoal, hydrationSettings, MOVE_GOALS, rampFrom, saveCheckin, saveSleep, saveWellnessSettings,
   sleepMinutes, sleepSettings, sleepStats, splitDay, undoWater, waterMessage, waterOn, waterStats, weekStartOf,
 } from '@/domain/wellnessDaily';
+import { waterLevel } from '@/domain/wellnessArt';
 import { Button, StatusNote, T } from './components';
 import { longDate } from './format';
 import { BottomSheet, Chip, Chips, Field, Input, kitStyles, ProgressBar } from './kit';
 import { TimeField } from './pickers';
-import { colors, fonts, hairline, lining, space } from './theme';
+import { colors, fonts, hairline, lining, radius, space } from './theme';
+import { Carafe } from './wellnessArt';
 import { DAY_SHORT, QuickNumber, useDoseData, useMovementData } from './wellnessUi';
 
 export const BLUE = '#A9C2D6';
 export const BLUE_DEEP = '#7FA2BE';
 export const LAVENDER = '#BFB4D2';
 const ROSE = '#D9AFA8';
+
+const fmtMl = (n: number) => n.toLocaleString('ro-RO');
 
 function useSettings() {
   return useCollection('wellnessSettings').filter((x) => !x.deletedAt)[0] ?? null;
@@ -55,38 +59,30 @@ export function HydrationWidget({ date, compact }: { date: LocalDate; compact?: 
   const h = hydrationSettings(st);
   const goal = hydrationGoal(st, date);
   const total = waterOn(logs, date);
-  const glasses = Math.max(1, Math.round(goal / h.glassMl));
-  const full = glassesFilled(total, h.glassMl);
+  const level = waterLevel(total, goal);
   const [custom, setCustom] = useState<number | null>(null);
   const [more, setMore] = useState(false);
   return (
     <View>
-      <View style={s.glasses} accessibilityLabel={`${total} din ${goal} ml`}>
-        {Array.from({ length: Math.max(glasses, full) }, (_, i) => {
-          const on = i < full;
-          return (
-            <Pressable key={i} onPress={() => (on && i === full - 1 ? undoWater(store, date) : addWater(store, date, h.glassMl))} accessibilityRole="button"
-              accessibilityLabel={on ? (i === full - 1 ? `Paharul ${i + 1}, plin. Atinge ca să-l golești` : `Paharul ${i + 1}, plin`) : `Paharul ${i + 1}, gol. Adaugă ${h.glassMl} ml`} style={s.glassHit}>
-              <View style={[s.glass, on && { backgroundColor: BLUE, borderColor: BLUE }]}>
-                <View style={[s.glassFill, { height: on ? '100%' : '0%' }]} />
-              </View>
-            </Pressable>
-          );
-        })}
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.lg }}>
+        <Carafe level={level} />
+        <View style={{ flex: 1 }}>
+          <T v="body" style={lining} accessibilityLabel={`${total} din ${goal} ml`}>{fmtMl(total)}{level != null ? ` / ${fmtMl(goal)}` : ''} ml</T>
+          <View style={{ marginTop: space.sm }}><ProgressBar value={level} color={BLUE_DEEP} height={4} label="Hidratare" /></View>
+          <T v="label" style={{ fontSize: 12, marginTop: 6, ...lining }}>{level == null ? 'Fără obiectiv setat' : total < goal ? `încă ${fmtMl(goal - total)} ml` : 'obiectiv atins'}</T>
+          <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', columnGap: space.md, marginTop: 4 }}>
+            <Pressable onPress={() => addWater(store, date, h.glassMl)} accessibilityRole="button" accessibilityLabel={`Adaugă ${h.glassMl} ml`} style={({ pressed }) => [s.hit, pressed && { opacity: 0.6 }]}><View style={s.add}><T v="label" style={{ color: colors.ink, fontFamily: fonts.sansMedium, ...lining }}>+{h.glassMl} ml</T></View></Pressable>
+            <Pressable onPress={() => setMore(!more)} accessibilityRole="button" accessibilityState={{ expanded: more }} style={s.hit}><T v="label" style={{ color: colors.ink }}>{more ? 'Gata' : 'Altă cantitate'}</T></Pressable>
+          </View>
+        </View>
       </View>
-      <View style={{ marginTop: space.sm }}><ProgressBar value={total / goal} color={BLUE_DEEP} height={3} label="Hidratare" /></View>
-      <View style={{ flexDirection: 'row', marginTop: 6 }}>
-        <T v="label" style={{ flex: 1, ...lining }}>{total} ml{total < goal ? ` · încă ${goal - total} ml` : ''}</T>
-        <T v="label" style={{ fontSize: 12, ...lining }}>obiectiv {goal} ml</T>
-      </View>
-      {!compact ? <T style={{ fontFamily: fonts.serifItalic, fontSize: 16, color: colors.muted, marginTop: 4 }}>{waterMessage(total, goal, date)}</T> : null}
-      <Pressable onPress={() => setMore(!more)} accessibilityRole="button" style={{ minHeight: 36, justifyContent: 'center' }}><T v="label" style={{ fontSize: 12, color: colors.ink }}>{more ? 'Gata' : 'Altă cantitate'}</T></Pressable>
+      {!compact ? <T style={{ fontFamily: fonts.serifItalic, fontSize: 16, color: colors.muted, marginTop: space.sm }}>{waterMessage(total, goal, date)}</T> : null}
       {more ? (
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, flexWrap: 'wrap' }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, flexWrap: 'wrap', marginTop: space.sm }}>
           <Chips>{[100, 200, 330, 500].map((ml) => <Chip key={ml} small selected={false} label={`${ml} ml`} onPress={() => addWater(store, date, ml)} />)}</Chips>
           <QuickNumber value={custom} onChange={setCustom} step={50} label="Mililitri" suffix="ml" width={52} />
           <Button label="Adaugă" variant="ghost" disabled={!custom} onPress={async () => { await addWater(store, date, custom ?? 0); setCustom(null); }} />
-          {total ? <Pressable onPress={() => undoWater(store, date)} accessibilityRole="button" style={{ minHeight: 36, justifyContent: 'center' }}><T v="label" style={{ fontSize: 12 }}>Anulează ultima</T></Pressable> : null}
+          {total ? <Pressable onPress={() => undoWater(store, date)} accessibilityRole="button" style={s.hit}><T v="label" style={{ fontSize: 13, color: colors.ink }}>Anulează ultima</T></Pressable> : null}
         </View>
       ) : null}
     </View>
@@ -306,10 +302,8 @@ export function CheckinSheet({ date, onClose }: { date: LocalDate; onClose: () =
 }
 
 const s = StyleSheet.create({
-  glasses: { flexDirection: 'row', flexWrap: 'wrap', gap: 2 },
-  glassHit: { width: 40, height: 52, alignItems: 'center', justifyContent: 'center' },
-  glass: { width: 24, height: 34, borderWidth: 1.2, borderColor: BLUE, borderTopWidth: 0, borderBottomLeftRadius: 6, borderBottomRightRadius: 6, overflow: 'hidden', justifyContent: 'flex-end' },
-  glassFill: { width: '100%', backgroundColor: BLUE },
+  hit: { minHeight: 44, justifyContent: 'center' },
+  add: { height: 36, paddingHorizontal: space.lg, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.primary, justifyContent: 'center' },
   statsRow: { flexDirection: 'row', marginBottom: space.md },
   bars: { flexDirection: 'row', gap: 3, height: 80, alignItems: 'flex-end', marginBottom: space.xs },
   barTrack: { width: '100%', height: 64, justifyContent: 'flex-end', backgroundColor: '#F1EDE6', borderRadius: 3, overflow: 'hidden' },

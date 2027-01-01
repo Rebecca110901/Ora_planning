@@ -109,11 +109,6 @@ export async function setWaterTotal(store: Store, date: LocalDate, target: numbe
   await store.commit({ actor: 'user', kind: 'water.set', description: `Apă: ${target} ml`, ops: [...ops, ...hydrationHabitOps(store, date, target)] });
 }
 
-/** Paharul i (0-based) e plin? — umplere vizuală din cantitatea totală. */
-export function glassesFilled(total: number, glassMl: number) {
-  return Math.floor(total / glassMl);
-}
-
 export function waterStats(logs: HydrationLog[], from: LocalDate, to: LocalDate, today: LocalDate) {
   let sum = 0, days = 0;
   // media pornește din prima zi în care ai notat apă (zilele dinainte nu trag media în jos)

@@ -425,3 +425,11 @@ slogan · disponibilitatea numelui · formulele scorurilor și predicțiilor · 
 - `Habit.illustration`: cheie aleasă, `null` = iconița clasică, absent = obicei neconfigurat (primește implicit ilustrația doar la cele cinci nume exacte). Se reține la redenumire.
 - Etichetele și aliasurile servesc doar căutării din selector. Nu se creează obiceiuri și nu se schimbă istoricul, obiectivele sau frecvențele.
 - Today rămâne cu iconițele lui: bulina de acolo e prea mică pentru ilustrații.
+
+## Wellness: ilustrații și carafa de apă (ianuarie 2027)
+
+- Registru: `assets/wellness/manifest.json`. Produs nou = PNG + o intrare în `supplements` cu numele exact; fără asociere sau fără fișier apare iconița generică.
+- Carafa (`src/ui/wellnessArt.tsx`) arată `total / obiectiv` limitat la 0–1, din `hydrationLogs`, sursa unică pentru Wellness, Today și My Habits. Cifra rămâne cea reală și peste obiectiv. Tranziție de 420 ms, oprită la prefers-reduced-motion.
+- „+250 ml” folosește mărimea paharului din setări; corecția e „Altă cantitate” → „Anulează ultima”.
+- Movement și Sleep & Recovery refolosesc ilustrațiile `walking` și `sleep` din My Habits.
+- În Treatment ilustrația stă pe rândul cu progres; în lista zilei apare doar la suplimentele fără tratament.

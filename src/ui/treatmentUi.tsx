@@ -16,6 +16,7 @@ import { Button, StatusNote, T } from './components';
 import { longDate, monthName } from './format';
 import { BottomSheet, Field, Input, kitStyles, ProgressBar } from './kit';
 import { colors, fonts, hairline, lining, space } from './theme';
+import { SupplementPicture } from './wellnessArt';
 import { DAY_SHORT, QuickNumber } from './wellnessUi';
 
 const pct = (x: number | null) => (x == null ? '—' : `${Math.round(x * 100)}%`);
@@ -44,13 +45,17 @@ export function TreatmentCards({ d, today, onEdit }: { d: DoseData; today: Local
         const st = treatmentDayStatus(s, d.logs, today, today);
         return (
           <Pressable key={s.id} onPress={() => setOpen(s)} style={st2.card} accessibilityRole="button" accessibilityLabel={`${s.name}, ${p.taken} din ${p.total} administrări`}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
-              <View style={[st2.dot, { backgroundColor: accentOf(s) }]} />
-              <T v="body" style={{ flex: 1, fontFamily: fonts.sansMedium }} numberOfLines={1}>{s.name}</T>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
+              <SupplementPicture s={s} size={38} color={accentOf(s)} />
+              <View style={{ flex: 1 }}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
+              <T v="body" style={{ flex: 1, fontFamily: fonts.sansMedium }} numberOfLines={2}>{s.name}</T>
               <T v="label" style={{ fontSize: 12 }}>{s.startDate > today ? `din ${longDate(s.startDate)}` : STATUS_LABEL[st]}</T>
             </View>
             <View style={{ marginTop: 8 }}><ProgressBar value={p.total ? p.taken / p.total : 0} color={accentOf(s)} height={3} label={`Progres ${s.name}`} /></View>
             <T v="label" style={{ fontSize: 12, marginTop: 6, ...lining }}>{p.taken} din {p.total} · {p.remaining} rămase · până pe {longDate(s.endDate!)}</T>
+            </View>
+            </View>
           </Pressable>
         );
       })}
