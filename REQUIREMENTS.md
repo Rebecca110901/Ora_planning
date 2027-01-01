@@ -440,3 +440,10 @@ slogan · disponibilitatea numelui · formulele scorurilor și predicțiilor · 
 - Calendar: plin = înregistrat, contur punctat = intervalul în care ar putea începe următoarea (`earliest`–`latest`), contur închis = azi, contur roz subțire = zile presupuse când sfârșitul nu e notat.
 - Istoric: bară doar la ciclurile finalizate care intră și în calcule; ciclul curent e separat, fără bară.
 - Simptome: proporțiile și energia medie apar de la 5 zile cu check-in; sub acest prag se arată doar ce s-a notat.
+
+## No sugar și istoricul hidratării (ianuarie 2027)
+
+- „No sugar” trece o singură dată din `quit` în `check` (`migrateNoSugar`, la pornire): zilele confirmate rămân realizate, alunecările rămân nerealizate, zilele fără înregistrare rămân neatinse. `uncheckedFrom` = de când o zi încheiată fără bifă e nerealizată. Tipul „Renunțare” există în continuare pentru alte obiceiuri.
+- Apa: `hydrationLogs` e singura sursă. `editWater` și `deleteWater` lucrează pe o înregistrare și actualizează obiceiul în aceeași salvare; operațiile rulează pe rând, cantitatea e 1–3000 ml, iar totalul nu coboară sub 0.
+- După o înregistrare apare 6 secunde mesajul cu „Anulează”. Aceeași cantitate atinsă de două ori în sub 500 ms se notează o singură dată.
+- Istoricul zilei se deschide din „Istoric ›” (Wellness și fereastra din Today) sau atingând o zi din graficul Hydration.

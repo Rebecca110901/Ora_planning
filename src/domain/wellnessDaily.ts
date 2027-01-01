@@ -38,19 +38,70 @@ export function waterOn(logs: HydrationLog[], date: LocalDate) {
   return live(logs).filter((l) => l.date === date).reduce((s, l) => s + l.ml, 0);
 }
 
-export async function addWater(store: Store, date: LocalDate, ml: number, now = new Date()) {
-  if (!(ml > 0) || ml > 3000) throw new Error('Cantitatea e între 1 și 3000 ml.');
-  const rec: HydrationLog = { ...store.base('manual'), date, ml: Math.round(ml), at: now.toISOString() };
-  const total = waterOn(store.all('hydrationLogs'), date) + rec.ml;
-  await store.commit({ actor: 'user', kind: 'water.add', description: `Apă +${rec.ml} ml`, ops: [{ type: 'put', collection: 'hydrationLogs', record: rec }, ...hydrationHabitOps(store, date, total)] });
+/** Înregistrările unei zile, cea mai recentă prima. */
+export function waterEntries(logs: HydrationLog[], date: LocalDate) {
+  return live(logs).filter((l) => l.date === date).sort((a, b) => b.at.localeCompare(a.at) || b.createdAt.localeCompare(a.createdAt));
 }
 
-/** Scoate ultima înregistrare a zilei (paharul atins din greșeală). */
+// Operațiile pe apă se fac pe rând: fiecare își calculează totalul după ce s-a salvat cea dinainte.
+const waterQueue = new WeakMap<Store, Promise<unknown>>();
+function inOrder<R>(store: Store, fn: () => Promise<R>): Promise<R> {
+  const next = (waterQueue.get(store) ?? Promise.resolve()).then(fn, fn);
+  waterQueue.set(store, next.catch(() => undefined));
+  return next;
+}
+
+const validMl = (ml: number) => { if (!(ml >= 1) || ml > 3000) throw new Error('Cantitatea e între 1 și 3000 ml.'); return Math.round(ml); };
+
+export function addWater(store: Store, date: LocalDate, ml: number, now = new Date()) {
+  return inOrder(store, async () => {
+    const rec: HydrationLog = { ...store.base('manual'), date, ml: validMl(ml), at: now.toISOString() };
+    const total = waterOn(store.all('hydrationLogs'), date) + rec.ml;
+    return store.commit({ actor: 'user', kind: 'water.add', description: `Apă +${rec.ml} ml`, ops: [{ type: 'put', collection: 'hydrationLogs', record: rec }, ...hydrationHabitOps(store, date, total)] });
+  });
+}
+
+/** Corectează o singură înregistrare; totalul zilei și obiceiul se recalculează în aceeași salvare. */
+export function editWater(store: Store, id: string, changes: { ml: number; at?: string }) {
+  return inOrder(store, async () => {
+    const cur = live(store.all('hydrationLogs')).find((l) => l.id === id);
+    if (!cur) throw new Error('Înregistrarea nu mai există.');
+    const ml = validMl(changes.ml);
+    const total = waterOn(store.all('hydrationLogs'), cur.date) - cur.ml + ml;
+    return store.commit({ actor: 'user', kind: 'water.edit', description: `Apă: ${cur.ml} → ${ml} ml`, ops: [{ type: 'patch', collection: 'hydrationLogs', id, changes: { ml, at: changes.at ?? cur.at } }, ...hydrationHabitOps(store, cur.date, total)] });
+  });
+}
+
+/** Șterge o singură înregistrare. A doua ștergere a aceleiași înregistrări nu mai scade nimic. */
+export function deleteWater(store: Store, id: string) {
+  return inOrder(store, async () => {
+    const cur = live(store.all('hydrationLogs')).find((l) => l.id === id);
+    if (!cur) return null;
+    const total = Math.max(0, waterOn(store.all('hydrationLogs'), cur.date) - cur.ml);
+    return store.commit({ actor: 'user', kind: 'water.undo', description: `Apă −${cur.ml} ml`, ops: [{ type: 'delete', collection: 'hydrationLogs', id, hard: true }, ...hydrationHabitOps(store, cur.date, total)] });
+  });
+}
+
+/** Scoate ultima înregistrare a zilei. */
 export async function undoWater(store: Store, date: LocalDate) {
-  const last = live(store.all('hydrationLogs')).filter((l) => l.date === date).sort((a, b) => b.at.localeCompare(a.at) || b.createdAt.localeCompare(a.createdAt))[0];
-  if (!last) return;
-  const total = waterOn(store.all('hydrationLogs'), date) - last.ml;
-  await store.commit({ actor: 'user', kind: 'water.undo', description: `Apă −${last.ml} ml`, ops: [{ type: 'delete', collection: 'hydrationLogs', id: last.id, hard: true }, ...hydrationHabitOps(store, date, total)] });
+  const last = waterEntries(store.all('hydrationLogs'), date)[0];
+  return last ? deleteWater(store, last.id) : null;
+}
+
+/** „Anulează” de după o înregistrare. O adăugare se scoate după ID, chiar dacă între timp s-a mai notat apă. */
+export function undoWaterAction(store: Store, actionId: string) {
+  const entry = store.history(200).find((x) => x.id === actionId);
+  const added = entry?.kind === 'water.add' ? entry.changes.find((c) => c.collection === 'hydrationLogs')?.id : undefined;
+  return added ? deleteWater(store, added) : inOrder(store, () => store.undo(actionId));
+}
+
+let lastTap = { at: 0, key: '' };
+/** Aceeași cantitate apăsată de două ori în mai puțin de jumătate de secundă = o atingere dublă, nu două pahare. */
+export function isDoubleTap(date: LocalDate, ml: number, now = Date.now()) {
+  const key = `${date}:${ml}`;
+  const dup = lastTap.key === key && now - lastTap.at < 500;
+  if (!dup) lastTap = { at: now, key };
+  return dup;
 }
 
 /* ---------- Obiceiul „Hidratare” legat de tracker ---------- */
@@ -99,14 +150,17 @@ export async function syncHydrationHabit(store: Store, date: LocalDate) {
 }
 
 /** Din obicei: +250 ml sau o valoare exactă se înregistrează în tracker (nu separat). */
-export async function setWaterTotal(store: Store, date: LocalDate, target: number) {
-  const logs = live(store.all('hydrationLogs')).filter((l) => l.date === date).sort((a, b) => b.at.localeCompare(a.at) || b.createdAt.localeCompare(a.createdAt));
-  let total = logs.reduce((s, l) => s + l.ml, 0);
-  const ops: Op[] = [];
-  for (const l of logs) { if (total <= target) break; ops.push({ type: 'delete', collection: 'hydrationLogs', id: l.id, hard: true }); total -= l.ml; }
-  if (target > total) ops.push({ type: 'put', collection: 'hydrationLogs', record: { ...store.base('manual'), date, ml: Math.round(target - total), at: new Date().toISOString() } as HydrationLog });
-  if (!ops.length) return;
-  await store.commit({ actor: 'user', kind: 'water.set', description: `Apă: ${target} ml`, ops: [...ops, ...hydrationHabitOps(store, date, target)] });
+export function setWaterTotal(store: Store, date: LocalDate, wanted: number) {
+  return inOrder(store, async () => {
+    const target = Math.max(0, Math.round(wanted));
+    const logs = waterEntries(store.all('hydrationLogs'), date);
+    let total = logs.reduce((s, l) => s + l.ml, 0);
+    const ops: Op[] = [];
+    for (const l of logs) { if (total <= target) break; ops.push({ type: 'delete', collection: 'hydrationLogs', id: l.id, hard: true }); total -= l.ml; }
+    if (target > total) ops.push({ type: 'put', collection: 'hydrationLogs', record: { ...store.base('manual'), date, ml: target - total, at: new Date().toISOString() } as HydrationLog });
+    if (!ops.length) return;
+    await store.commit({ actor: 'user', kind: 'water.set', description: `Apă: ${target} ml`, ops: [...ops, ...hydrationHabitOps(store, date, target)] });
+  });
 }
 
 export function waterStats(logs: HydrationLog[], from: LocalDate, to: LocalDate, today: LocalDate) {

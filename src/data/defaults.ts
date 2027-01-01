@@ -1,6 +1,8 @@
 /**
  * Configurația inițială a unui utilizator nou. Nu conține date personale.
  */
+import { migrateNoSugar } from '@/domain/habits';
+import { toLocalDate } from '@/domain/time';
 import { ensureFinanceDefaults } from '@/domain/finance';
 import { kitchenProfile } from '@/domain/kitchen';
 import type { Category, Permissions, Ritual, UserProfile } from '@/domain/types';
@@ -102,6 +104,7 @@ export async function ensureDefaults(store: Store) {
 async function ensureDefaultsInner(store: Store) {
   if (store.all('profile').length > 0) {
     await migrateCategories(store);
+    await migrateNoSugar(store, toLocalDate(new Date(), store.all('profile')[0].timezone));
     // Limita AI implicită devine 5 USD (cât creditul încărcat), dacă utilizatoarea n-a schimbat-o.
     const p = store.all('profile')[0];
     if (p.aiMonthlyBudgetUsd === 10 && !p.budgetSetByUser) {

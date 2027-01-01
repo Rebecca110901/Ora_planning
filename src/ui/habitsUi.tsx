@@ -19,6 +19,7 @@ import {
 import { HABIT_ART, habitIllustration } from '@/domain/habitArt';
 import { daysInMonth, toLocalDate, weekday } from '@/domain/time';
 import type { Habit, HabitLog, HabitType, LocalDate, Routine } from '@/domain/types';
+import { isDoubleTap, isHydrationHabit } from '@/domain/wellnessDaily';
 import { newId } from '@/data/ids';
 import { Button, T } from './components';
 import { HabitArtPicker, HabitPicture } from './habitArt';
@@ -109,7 +110,7 @@ export function HabitRow({ h, date, today, logs, onOpen, onRoutine }: { h: Habit
   if (h.type === 'quantity' || h.type === 'duration') {
     const step = h.quickAdd ?? (h.type === 'duration' ? 5 : 1);
     action = (
-      <Pressable onPress={() => run(() => addToHabit(store, h, date, step))} accessibilityRole="button" accessibilityLabel={`Adaugă ${step} ${h.unit ?? (h.type === 'duration' ? 'minute' : '')} la ${h.title}`} style={[styles.pill, { borderColor: color }]}>
+      <Pressable onPress={() => { if (!isHydrationHabit(h)) void run(() => addToHabit(store, h, date, step)); else if (!isDoubleTap(date, step)) void run(() => addToHabit(store, h, date, step), `+${step} ml apă.`); }} accessibilityRole="button" accessibilityLabel={`Adaugă ${step} ${h.unit ?? (h.type === 'duration' ? 'minute' : '')} la ${h.title}`} style={[styles.pill, { borderColor: color }]}>
         <T v="label" style={{ color: colors.ink, fontFamily: fonts.sansSemi }}>+{step}{h.unit ? ` ${h.unit}` : h.type === 'duration' ? ' min' : ''}</T>
       </Pressable>
     );

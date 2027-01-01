@@ -555,6 +555,8 @@ export interface Habit extends BaseEntity {
   goalId?: ID | null;
   /** Pentru tipul „rutină”: rutina a cărei finalizare înseamnă reușita zilei. */
   routineId?: ID | null;
+  /** La bifare simplă: din această zi, o zi încheiată fără bifă înseamnă „nerealizat” (absent = rămâne „neînregistrat”). */
+  uncheckedFrom?: LocalDate | null;
   pauses: { from: LocalDate; to: LocalDate; reason?: string }[];
   archived: boolean;
   /** De când se urmărește (zilele de dinainte nu intră în statistici). */

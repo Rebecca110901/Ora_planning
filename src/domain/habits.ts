@@ -76,7 +76,7 @@ export function dayState(h: Habit, date: LocalDate, logs: HabitLog[], today: Loc
     return date === today ? 'pending' : 'not_scheduled'; // o zi fără sală nu e eșec
   }
   if (!isScheduled(h, date)) return log && log.value > 0 ? 'done' : 'not_scheduled';
-  if (!log) return date === today ? 'pending' : 'unlogged';
+  if (!log) return date === today ? 'pending' : h.type === 'check' && h.uncheckedFrom && date >= h.uncheckedFrom ? 'missed' : 'unlogged';
   if (log.status === 'missed') return 'missed';
   switch (h.type) {
     case 'quantity':
@@ -300,8 +300,8 @@ export async function addToHabit(store: Store, h: Habit, date: LocalDate, delta:
   if (!Number.isFinite(delta) || delta === 0) throw new Error('Valoare invalidă.');
   if (isHydrationHabit(h) && (h.type === 'quantity' || h.type === 'duration')) {
     // Hidratarea are o singură sursă: trackerul din Wellness.
-    if (delta > 0) await addWater(store, date, delta);
-    else await setWaterTotal(store, date, Math.max(0, waterOn(store.all('hydrationLogs'), date) + delta));
+    if (delta > 0) return addWater(store, date, delta);
+    await setWaterTotal(store, date, Math.max(0, waterOn(store.all('hydrationLogs'), date) + delta));
     return store.history(1)[0];
   }
   if (h.type === 'duration' && ritualOf(h) === 'walk') return walkIntoMovement(store, date, delta);
@@ -329,12 +329,27 @@ export async function toggleHabit(store: Store, h: Habit, date: LocalDate, actor
   return store.commit({ actor, kind: 'habit.log', description: `${h.title}: realizat`, ops: logOps(store, h, date, { value: 1, status: 'done', sources: cur?.sources }, actor) });
 }
 
+/**
+ * „No sugar” devine bifă simplă (o singură dată). Zilele confirmate rămân realizate, cele notate ca alunecare rămân nerealizate,
+ * cele fără înregistrare rămân neatinse. Valorile vechi se găsesc în jurnalul de acțiuni.
+ */
+export async function migrateNoSugar(store: Store, today: LocalDate) {
+  for (const h of store.all('habits').filter((x) => !x.deletedAt && x.type === 'quit' && !x.uncheckedFrom && x.title.trim().toLowerCase() === 'no sugar')) {
+    const ops: Op[] = [{ type: 'patch', collection: 'habits', id: h.id, changes: { type: 'check', uncheckedFrom: today } }];
+    for (const l of store.all('habitLogs').filter((x) => x.habitId === h.id && !x.deletedAt)) {
+      const next = l.status === 'success_confirmed' ? { value: 1, status: 'done' as const } : l.status === 'missed' || l.value > 0 ? { value: 0, status: 'missed' as const } : null;
+      if (next) ops.push({ type: 'patch', collection: 'habitLogs', id: l.id, changes: next });
+    }
+    await store.commit({ actor: 'system', kind: 'migrate.habit', description: `${h.title}: bifare simplă`, ops });
+  }
+}
+
 /** Confirmă explicit o zi reușită la renunțare/limitare (lipsa datelor nu e succes). */
 export async function confirmSuccess(store: Store, h: Habit, date: LocalDate, actor: Actor = 'user') {
   const cur = logFor(store.all('habitLogs'), h.id, date);
-  const value = h.type === 'limit' ? (cur?.value ?? 0) : 0;
+  const value = h.type === 'limit' ? (cur?.value ?? 0) : h.type === 'check' ? 1 : 0;
   if (h.type === 'limit' && h.target != null && value > h.target) throw new Error('Ziua a depășit maximul — nu poate fi confirmată ca reușită.');
-  return store.commit({ actor, kind: 'habit.log', description: `${h.title}: zi reușită`, ops: logOps(store, h, date, { value, status: 'success_confirmed', sources: cur?.sources }, actor) });
+  return store.commit({ actor, kind: 'habit.log', description: `${h.title}: zi reușită`, ops: logOps(store, h, date, { value, status: h.type === 'check' ? 'done' : 'success_confirmed', sources: cur?.sources }, actor) });
 }
 
 /** Marchează explicit „nu am reușit azi” (alunecare la renunțare, nerealizat la celelalte). */

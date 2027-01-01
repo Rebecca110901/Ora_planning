@@ -17,7 +17,7 @@ import { saveSettings } from '@/domain/reading';
 import { currentSlot } from '@/domain/skin';
 import { addDays, toLocalTime } from '@/domain/time';
 import type { Habit, LocalDate, MovementType } from '@/domain/types';
-import { addWater, defaultIntensity } from '@/domain/wellnessDaily';
+import { addWater, defaultIntensity, isDoubleTap } from '@/domain/wellnessDaily';
 import { Button, SectionTitle, T } from './components';
 import { weekdayName } from './format';
 import { HABIT_ICONS, tint } from './habitsUi';
@@ -100,7 +100,7 @@ export function DailyRituals({ today }: { today: LocalDate }) {
       )} />
       {items.length ? (
         <ScrollView horizontal showsHorizontalScrollIndicator={false} style={st.scroller} contentContainerStyle={st.row}>
-          {items.map((x) => <RitualCircle key={x.id} x={x} onPress={() => tap(x)} onLongPress={() => details(x)} onWater={x.builtIn === 'hydration' ? () => run(() => addWater(store, today, 250), '+250 ml apă.') : undefined} />)}
+          {items.map((x) => <RitualCircle key={x.id} x={x} onPress={() => tap(x)} onLongPress={() => details(x)} onWater={x.builtIn === 'hydration' ? () => { if (!isDoubleTap(today, 250)) void run(() => addWater(store, today, 250), '+250 ml apă.'); } : undefined} />)}
         </ScrollView>
       ) : (
         <Pressable onPress={() => setSheet('config')} accessibilityRole="button" style={{ minHeight: 44, justifyContent: 'center' }}><T v="label">Niciun ritual afișat. Alege ce vrei să vezi aici.</T></Pressable>
