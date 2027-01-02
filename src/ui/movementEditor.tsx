@@ -4,14 +4,15 @@
 import { ArrowDown, ArrowUp, Plus, Trash2 } from 'lucide-react-native';
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
+import { newId } from '@/data/ids';
 import { useStore } from '@/data/StoreProvider';
-import { duplicateRoutine, saveRoutine, setRoutineArchived, TYPE_LABEL } from '@/domain/movement';
-import { entryFor, hasWeight, isCardio, isHold } from '@/domain/movementLibrary';
-import { editSession, validateEntries } from '@/domain/movementProgram';
+import { saveRoutine, TYPE_LABEL } from '@/domain/movement';
+import { entryFor, hasWeight, isCardio, isHold, muscleGroups, MUSCLES } from '@/domain/movementLibrary';
+import { editSession, hasSeries, validateEntries } from '@/domain/movementProgram';
 import type { EntrySection, ExerciseTemplate, MovementType, PlannedSession, WorkoutRoutine } from '@/domain/types';
 import { Button, T } from './components';
-import { BottomSheet, Chip, Chips, Field, Input, kitStyles } from './kit';
-import { Art, ExercisePicker, LinkBtn, mStyles, NumInput, type Movement } from './movementKit';
+import { BottomSheet, Chip, Chips, Field, Input } from './kit';
+import { Art, ExercisePicker, LinkBtn, mStyles, NumInput, useAct, type Movement } from './movementKit';
 import { colors, fonts, hairline, space } from './theme';
 
 export const SECTIONS: { id: EntrySection; label: string }[] = [{ id: 'warmup', label: 'Warm up' }, { id: 'main', label: 'Strength training' }, { id: 'cooldown', label: 'Cool down' }];
@@ -19,7 +20,7 @@ const secOf = (e: ExerciseTemplate): EntrySection => e.section ?? 'main';
 
 export function EntryEditor({ m, entries, onChange, weights }: { m: Movement; entries: ExerciseTemplate[]; onChange: (xs: ExerciseTemplate[]) => void; weights?: boolean }) {
   const [pick, setPick] = useState<{ section: EntrySection; replace?: ExerciseTemplate } | null>(null);
-  const set = (id: string, ch: Partial<ExerciseTemplate>) => onChange(entries.map((e) => (e.id === id ? { ...e, ...ch } : e)));
+  const set = (id: string, ch: Partial<ExerciseTemplate>) => onChange(entries.map((e) => (e.id === id ? { ...e, ...ch, setPlan: null } : e)));
   const move = (e: ExerciseTemplate, dir: -1 | 1) => {
     const same = entries.filter((x) => secOf(x) === secOf(e));
     const other = same[same.indexOf(e) + dir];
@@ -88,89 +89,68 @@ function insert(xs: ExerciseTemplate[], e: ExerciseTemplate) {
 
 /* ---------- Doar acum sau și de acum înainte ---------- */
 
-export function ScopeSheet({ code, onPick, onClose }: { code: string | null; onPick: (x: 'this' | 'future') => void; onClose: () => void }) {
+export function ScopeSheet({ onPick, onClose }: { onPick: (x: 'this' | 'future') => void; onClose: () => void }) {
   return (
-    <BottomSheet title="Unde aplic schimbarea?" onClose={onClose} footer={<View style={{ gap: space.sm }}><Button label="Doar în sesiunea asta" onPress={() => onPick('this')} /><Button label={`Și în sesiunile ${code ?? ''} viitoare`} variant="ghost" onPress={() => onPick('future')} /></View>}>
-      <T v="label">Antrenamentele terminate nu se schimbă. În sesiunile viitoare duc doar ce ai modificat; seriile și repetările fiecărei săptămâni rămân.</T>
+    <BottomSheet title="Unde aplic schimbarea?" onClose={onClose} footer={<View style={{ gap: space.sm }}><Button label="Doar azi" onPress={() => onPick('this')} /><Button label="Și în viitoarele, de același tip" variant="ghost" onPress={() => onPick('future')} /></View>}>
+      <T v="label" style={{ lineHeight: 20 }}>Antrenamentele terminate nu se schimbă. În sesiunile viitoare duc doar ce ai modificat; restul fiecărei săptămâni rămâne.</T>
     </BottomSheet>
   );
 }
 
-export function SessionEditor({ m, session, onClose, onDone }: { m: Movement; session: PlannedSession; onClose: () => void; onDone: (x: string) => void }) {
+export function SessionEditor({ m, session, onClose }: { m: Movement; session: PlannedSession; onClose: () => void }) {
   const store = useStore();
+  const act = useAct();
   const [title, setTitle] = useState(session.title);
   const [entries, setEntries] = useState(session.entries);
   const [scope, setScope] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const save = async (x: 'this' | 'future') => {
-    try { const n = await editSession(store, session, { title: title !== session.title ? title : undefined, entries }, x, m.today); onDone(n > 1 ? `Modificat în ${n} sesiuni.` : 'Sesiunea e modificată.'); onClose(); } catch (e) { setScope(false); setErr((e as Error).message); }
+    setScope(false); onClose();
+    await act(() => editSession(store, session, { title: title !== session.title ? title : undefined, entries }, x, m.today), x === 'future' ? 'Modificat aici și în viitoarele.' : 'Sesiunea e modificată.');
   };
-  const next = () => { const e = !title.trim() ? 'Dă un nume sesiunii.' : validateEntries(entries); if (e) return setErr(e); if (session.programId) setScope(true); else void save('this'); };
+  const next = () => { const e = !title.trim() ? 'Dă un nume sesiunii.' : validateEntries(entries); if (e) return setErr(e); if (hasSeries(session)) setScope(true); else void save('this'); };
   return (
     <BottomSheet title="Editează sesiunea" onClose={onClose} footer={<View>{err ? <T v="label" style={{ color: colors.warning, marginBottom: space.sm }}>{err}</T> : null}<Button label="Salvează" onPress={next} /></View>}>
       <Field label="Denumire"><Input value={title} onChangeText={setTitle} /></Field>
       <EntryEditor m={m} entries={entries} onChange={(x) => { setErr(null); setEntries(x); }} />
-      {scope ? <ScopeSheet code={session.code} onPick={save} onClose={() => setScope(false)} /> : null}
+      {scope ? <ScopeSheet onPick={save} onClose={() => setScope(false)} /> : null}
     </BottomSheet>
   );
 }
 
-/* ---------- Șabloanele mele ---------- */
+/* ---------- My Workouts: formularul ---------- */
 
-const TYPES: MovementType[] = ['strength', 'pilates', 'cardio', 'walking', 'stretching', 'yoga', 'other'];
+const TYPES: MovementType[] = ['strength', 'pilates', 'yoga', 'stretching', 'mobility', 'cardio', 'walking', 'cycling', 'other'];
 
-export function TemplatesSheet({ m, onClose, initial }: { m: Movement; onClose: () => void; initial?: ExerciseTemplate[] }) {
+export function WorkoutForm({ m, routine, initial, onClose }: { m: Movement; routine?: WorkoutRoutine | null; initial?: { name: string; entries: ExerciseTemplate[]; estMinutes?: number | null }; onClose: () => void }) {
   const store = useStore();
-  const [edit, setEdit] = useState<WorkoutRoutine | 'new' | null>(initial ? 'new' : null);
-  const [archived, setArchived] = useState(false);
-  const list = m.d.routines.filter((r) => archived || !r.archived);
-  return (
-    <BottomSheet title="Șabloanele mele" onClose={onClose} footer={<Button label="Șablon nou" onPress={() => setEdit('new')} />}>
-      {list.map((r) => (
-        <View key={r.id} style={[kitStyles.row, { flexWrap: 'wrap', gap: 0 }, r.archived && { opacity: 0.6 }]}>
-          <Pressable onPress={() => setEdit(r)} style={{ width: '100%', minHeight: 44 }} accessibilityRole="button">
-            <T style={{ fontFamily: fonts.serif, fontSize: 20, color: colors.ink }}>{r.name}</T>
-            <T v="label" style={{ fontSize: 12.5 }}>{TYPE_LABEL[r.type]} · {r.exercises.length} exerciții{r.estMinutes ? ` · ~${r.estMinutes} min` : ''}{r.archived ? ' · arhivat' : ''}</T>
-          </Pressable>
-          <View style={{ flexDirection: 'row', gap: space.xl }}>
-            <LinkBtn label="Duplică" onPress={() => duplicateRoutine(store, r)} />
-            <LinkBtn label={r.archived ? 'Readu' : 'Arhivează'} onPress={() => setRoutineArchived(store, r, !r.archived)} />
-          </View>
-        </View>
-      ))}
-      {!m.d.routines.length ? <T v="label">Salvează o combinație de exerciții și o pui oricând în plan.</T> : null}
-      {m.d.routines.some((r) => r.archived) ? <LinkBtn label={archived ? 'Ascunde arhivate' : 'Arată arhivate'} onPress={() => setArchived((x) => !x)} /> : null}
-      {edit ? <TemplateForm m={m} routine={edit === 'new' ? null : edit} initial={initial} onClose={() => setEdit(null)} /> : null}
-    </BottomSheet>
-  );
-}
-
-function TemplateForm({ m, routine, initial, onClose }: { m: Movement; routine: WorkoutRoutine | null; initial?: ExerciseTemplate[]; onClose: () => void }) {
-  const store = useStore();
-  const [name, setName] = useState(routine?.name ?? '');
+  const act = useAct();
+  const [name, setName] = useState(routine?.name ?? initial?.name ?? '');
   const [type, setType] = useState<MovementType>(routine?.type ?? 'strength');
-  const [est, setEst] = useState<number | null>(routine?.estMinutes ?? null);
-  const [xs, setXs] = useState<ExerciseTemplate[]>(routine?.exercises ?? initial ?? []);
+  const [est, setEst] = useState<number | null>(routine?.estMinutes ?? initial?.estMinutes ?? null);
+  const [xs, setXs] = useState<ExerciseTemplate[]>(routine?.exercises ?? initial?.entries.map((e) => ({ ...e, id: newId() })) ?? []);
+  const [muscles, setMuscles] = useState<string[] | null>(routine?.muscles ?? null);
   const [notes, setNotes] = useState(routine?.notes ?? '');
   const [err, setErr] = useState<string | null>(null);
+  const auto = routineMuscles(m, { muscles: null, exercises: xs });
+  const shown = muscles ?? auto;
   const save = async () => {
-    try {
-      const e = xs.length ? validateEntries(xs) : null;
-      if (e) throw new Error(e);
-      await saveRoutine(store, { name, type, estMinutes: est, intensity: routine?.intensity ?? null, notes: notes.trim() || null, exercises: xs }, routine?.id);
-      onClose();
-    } catch (e) { setErr((e as Error).message); }
+    const e = !name.trim() ? 'Dă un nume antrenamentului.' : xs.length ? validateEntries(xs) : null;
+    if (e) return setErr(e);
+    if (await act(() => saveRoutine(store, { name, type, estMinutes: est, intensity: routine?.intensity ?? null, muscles, notes: notes.trim() || null, exercises: xs }, routine?.id), routine ? 'Antrenamentul e modificat. Ce ai făcut deja rămâne la fel.' : `${name.trim()} e în My Workouts.`)) onClose();
   };
   return (
-    <BottomSheet title={routine ? 'Editează șablonul' : 'Șablon nou'} onClose={onClose} footer={<View>{err ? <T v="label" style={{ color: colors.warning, marginBottom: space.sm }}>{err}</T> : null}<Button label="Salvează" onPress={save} /></View>}>
-      <Field label="Denumire"><Input value={name} onChangeText={setName} placeholder="ex. Lower Body" /></Field>
+    <BottomSheet title={routine ? 'Editează antrenamentul' : 'Antrenament nou'} onClose={onClose} footer={<View>{err ? <T v="label" style={{ color: colors.warning, marginBottom: space.sm }}>{err}</T> : null}<Button label="Salvează" onPress={save} /></View>}>
+      <Field label="Denumire"><Input value={name} onChangeText={(x) => { setErr(null); setName(x); }} placeholder="ex. Glute Day" accessibilityLabel="Denumirea antrenamentului" /></Field>
       <Field label="Tip"><Chips>{TYPES.map((t) => <Chip key={t} small label={TYPE_LABEL[t]} selected={type === t} onPress={() => setType(t)} />)}</Chips></Field>
-      <Field label="Durata estimată"><View style={{ alignSelf: 'flex-start' }}><NumInput value={est} onChange={(v) => setEst(v || null)} label="Durata estimată" unit="minute" /></View></Field>
-      <EntryEditor m={m} entries={xs} onChange={setXs} weights />
-      <Field label="Observații (opțional)"><Input value={notes} onChangeText={setNotes} multiline /></Field>
+      <Field label="Durata estimată (opțional)"><View style={{ alignSelf: 'flex-start' }}><NumInput value={est} onChange={(v) => setEst(v || null)} label="Durata estimată" unit="minute" /></View></Field>
+      <EntryEditor m={m} entries={xs} onChange={(x) => { setErr(null); setXs(x); }} weights />
+      <Field label="Grupe musculare" hint={muscles ? undefined : 'Deduse din exerciții; le poți schimba.'}><Chips>{MUSCLES.map((x) => <Chip key={x} small label={x} selected={shown.includes(x)} onPress={() => setMuscles(shown.includes(x) ? shown.filter((y) => y !== x) : [...shown, x])} />)}</Chips></Field>
+      <Field label="Notițe (opțional)"><Input value={notes} onChangeText={setNotes} multiline accessibilityLabel="Notițe" /></Field>
     </BottomSheet>
   );
 }
+export const routineMuscles = (m: Movement, r: Pick<WorkoutRoutine, 'muscles' | 'exercises'>) => r.muscles ?? [...new Set(r.exercises.flatMap((e) => { const d = m.byId.get(e.exerciseId ?? ''); return d ? muscleGroups(d) : []; }))];
 
 const s = StyleSheet.create({
   item: { paddingVertical: space.md, borderBottomWidth: hairline, borderBottomColor: colors.divider },

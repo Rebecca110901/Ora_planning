@@ -466,3 +466,15 @@ slogan · disponibilitatea numelui · formulele scorurilor și predicțiilor · 
 - **Momente**: obiective, etape, proiecte, economii, cărți, recorduri (doar față de un rezultat anterior), serii de minimum 7 zile. Data încheierii unui obiectiv sau proiect vine din jurnalul de acțiuni; dacă lipsește, din ultima modificare.
 - **Milo** scrie doar la cerere; textul se salvează și nu se plătește din nou la deschidere. Rezumatul trimis respectă permisiunile pe module și nu conține bani sau ciclu.
 - Secțiunile vechi (planificat vs. efectiv, amânări, bani, obiective, bucătărie, rapoarte) sunt în „Detalii și rapoarte”.
+
+## Movement flexibil (ianuarie 2027)
+
+Planul se adaptează vieții, nu invers. Patru lucruri stau separat: șabloanele (`routines`), sesiunile planificate (`plannedSessions`), sesiunile făcute (`workouts`, cu instantaneul lor) și biblioteca (`exercises`). Modificarea unui șablon sau a planului nu atinge niciodată ce s-a făcut.
+
+- **Înainte de start** seriile, greutățile și omisiunile se scriu în planul zilei (`setPlan`, `skip`); cronometrul pornește la „Start Workout” sau la prima serie bifată. Schimbările de structură întreabă „Doar azi” sau „Și în viitoarele, de același tip” (`useStructure`).
+- **Mutare**: orice dată, păstrare alături, schimb de zile sau mutarea programului întreg, mereu la alegere. Evenimentul din Planner urmează sesiunea. `originalDate` ține data inițială; „Restaurează programul” readuce sesiunile neîncepute, fără istoric.
+- **Rezumatul** (`/movement/session/[id]`) e aceeași înregistrare ca în Progress; corectura sau ștergerea recalculează totul.
+- **Minute** (`movementMinutes.ts`): timpul suprapus al unei activități cu altă înregistrare se numără o dată. **Calorii**: valoarea introdusă are prioritate; altfel MET − 1 (2024 Adult Compendium) × kg × ore, afișat cu „≈”; fără greutate nu se estimează. `external` e pregătit pentru Apple Health, neimplementat.
+- **Provocări**: progresul se calculează din activități la fiecare afișare, nu se salvează. Cerculețele = pașii țintei; calendarul perioadei e separat.
+- **Evoluția** compară doar același exercițiu, pe același aparat, cu aceeași citire a greutății. Nu recomandă greutăți și nu interpretează o scădere.
+- Mesajele sunt toast-uri cu „Anulează” (`useAct`).

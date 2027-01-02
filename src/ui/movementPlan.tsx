@@ -3,29 +3,32 @@
  * și șabloanele. Datele vin din ziua de început confirmată de tine.
  */
 import { ChevronLeft, ChevronRight } from 'lucide-react-native';
-import { router } from 'expo-router';
+import { router, type Href } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Switch, View } from 'react-native';
-import { useStore } from '@/data/StoreProvider';
+import { useProfile, useStore } from '@/data/StoreProvider';
+import { useTasksInRange } from '@/data/useTasks';
 import { activeProgram, addPlannedOn, plannedOn, sessionLog, sessionsOn, sessionState, startSession, type SessionState } from '@/domain/movement';
 import { importLibrary, parseJson, parseLibrary, planText, previewLibrary, LIBRARY_KIND, type LibraryFile, type LibraryPreview } from '@/domain/movementLibrary';
-import { activateProgram, addedDays, addSession, cloneProgram, editSession, exportProgram, importProgram, importState, moveSession, parseProgram, pauseProgram, programWeekOn, removeSession, setSessionSkipped, showInAgenda, type ImportState, type ParsedProgram } from '@/domain/movementProgram';
+import { activateProgram, addedDays, addSession, cloneProgram, duplicateSession, editSession, exportProgram, hasSeries, importProgram, importState, moveSession, originalDate, parseProgram, pauseProgram, programChanges, programWeekOn, removeSession, restoreProgram, restoreSession, setSessionSkipped, showInAgenda, swapSessions, validateEntries, type ImportState, type ParsedProgram } from '@/domain/movementProgram';
 import { exportHistory, exportLibrary } from '@/domain/movementStats';
-import { addDays } from '@/domain/time';
+import { addDays, localToInstant } from '@/domain/time';
 import type { ExerciseTemplate, ID, LocalDate, PlannedSession, TrainingProgram } from '@/domain/types';
 import { downloadText, pickFile } from './attachments';
+import { CalendarPicker } from './CalendarPicker';
 import { Button, StatusNote, T } from './components';
 import { longDate, rangeLabel, startOfWeek, weekdayName } from './format';
 import { BottomSheet, Chip, Chips, DateField, Field, Input, kitStyles } from './kit';
-import { EntryEditor, ScopeSheet, SECTIONS, SessionEditor, TemplatesSheet } from './movementEditor';
-import { Art, LinkBtn, LocationSheet, mStyles, shortDate, type Movement } from './movementKit';
-import { MenuRow } from './movementToday';
+import { EntryEditor, ScopeSheet, SECTIONS, SessionEditor, WorkoutForm } from './movementEditor';
+import { Art, LinkBtn, LocationSheet, MenuRow, mStyles, shortDate, useAct, type Movement } from './movementKit';
+import { openSession } from './movementSession';
 import { PlannedRows, PlanSheet } from './movementUi';
 import { TimeField } from './pickers';
+import { useTaskSheet } from './TaskSheet';
 import { colors, fonts, hairline, lining, space } from './theme';
 import { SAGE } from './wellnessUi';
 
-const STATE: Record<SessionState, string> = { done: 'făcută', partial: 'parțială', active: 'în desfășurare', skipped: 'omisă', planned: '' };
+const STATE: Record<SessionState, string> = { done: 'făcută', partial: 'parțială', active: 'în desfășurare', skipped: 'anulată', planned: '' };
 
 export function PlanTab({ m }: { m: Movement }) {
   const store = useStore();
@@ -39,8 +42,10 @@ export function PlanTab({ m }: { m: Movement }) {
   const ws = addDays(base, offset * 7);
   const [open, setOpen] = useState<ID | null>(null);
   const [add, setAdd] = useState<LocalDate | null>(null);
-  const [sheet, setSheet] = useState<null | 'program' | 'templates' | 'weekly' | 'data'>(null);
-  const [msg, setMsg] = useState<string | null>(null);
+  const [sheet, setSheet] = useState<null | 'program' | 'weekly' | 'data'>(null);
+  const { notify: setMsg } = useTaskSheet();
+  const act = useAct();
+  const mine = d.routines.filter((r) => !r.archived).length;
   const wk = programWeekOn(program, ws);
   const info = wk ? program!.weeks[wk - 1] : null;
   const ready = d.programs.filter((p) => p.status !== 'active');
@@ -76,28 +81,24 @@ export function PlanTab({ m }: { m: Movement }) {
               </View>
               <View style={{ flex: 1 }}>
                 {ss.map((p) => <SessionRow key={p.id} m={m} p={p} onPress={() => setOpen(p.id)} />)}
-                <PlannedRows compact d={d} date={x} today={today} onMsg={setMsg} onStart={(p) => { void startSession(store, d, m.ctx, { entries: p.routine.exercises, name: p.routine.name, date: today, locationId: m.mset?.defaultLocationId ?? null, routineId: p.routine.id }).then(() => router.push('/movement/workout'), (e: Error) => setMsg(e.message)); }} />
-                <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-                  {!ss.length && !plannedOn(d, x).length ? <T v="label" style={{ flex: 1 }}>Odihnă</T> : <View style={{ flex: 1 }} />}
-                  {x >= today ? <Pressable onPress={() => setAdd(x)} accessibilityRole="button" accessibilityLabel={`Adaugă o sesiune ${weekdayName(x).toLowerCase()}, ${shortDate(x)}`} style={{ minWidth: 44, minHeight: 44, alignItems: 'flex-end', justifyContent: 'center' }}><T v="label" style={{ fontSize: 20, lineHeight: 24 }}>+</T></Pressable> : null}
-                </View>
+                <PlannedRows compact d={d} date={x} today={today} onMsg={setMsg} onStart={(p) => { void act(() => startSession(store, d, m.ctx, { entries: p.routine.exercises, name: p.routine.name, date: today, locationId: m.mset?.defaultLocationId ?? null, routineId: p.routine.id })).then((ok) => { if (ok) router.push('/movement/workout'); }); }} />
+                {!ss.length && !plannedOn(d, x).length ? <T v="label" style={{ minHeight: 44, lineHeight: 44 }}>Odihnă</T> : null}
               </View>
+              {x >= today ? <Pressable onPress={() => setAdd(x)} accessibilityRole="button" accessibilityLabel={`Adaugă o sesiune ${weekdayName(x).toLowerCase()}, ${shortDate(x)}`} style={{ width: 36, minHeight: 44, alignSelf: 'flex-start', alignItems: 'flex-end', justifyContent: 'center' }}><T v="label" style={{ fontSize: 20, lineHeight: 24 }}>+</T></Pressable> : null}
             </View>
           );
         })}
       </View>
-      {msg ? <StatusNote>{msg}</StatusNote> : null}
 
       <View style={mStyles.nav}>
-        {([['Programul', 'program'], ['Șabloanele mele', 'templates'], ['Plan săptămânal recurent', 'weekly'], ['Import și export', 'data']] as const).map(([l, k]) => (
-          <Pressable key={k} onPress={() => setSheet(k)} accessibilityRole="button" style={mStyles.navRow}><T v="body" style={{ flex: 1 }}>{l}</T><ChevronRight size={16} color={colors.faint} strokeWidth={1.4} /></Pressable>
+        {([['My Workouts', mine ? `${mine} ${mine === 1 ? 'antrenament salvat' : 'antrenamente salvate'}` : 'Antrenamentele tale, de refolosit', () => router.push('/movement/workouts' as Href)], ['Exercise Library', `${m.list.length} exerciții`, () => router.push('/movement/library' as Href)], ['Programul', program ? program.name : 'niciunul activ', () => setSheet('program')], ['Plan săptămânal recurent', '', () => setSheet('weekly')], ['Import și export', '', () => setSheet('data')]] as [string, string, () => void][]).map(([l, sub, go]) => (
+          <Pressable key={l} onPress={go} accessibilityRole="button" style={mStyles.navRow}><View style={{ flex: 1, paddingVertical: 6 }}><T v="body">{l}</T>{sub ? <T v="label" style={{ fontSize: 13, ...lining }} numberOfLines={1}>{sub}</T> : null}</View><ChevronRight size={16} color={colors.faint} strokeWidth={1.4} /></Pressable>
         ))}
       </View>
 
-      {session ? <SessionSheet m={m} p={session} onClose={() => setOpen(null)} onMsg={setMsg} /> : null}
-      {add ? <AddSheet m={m} date={add} onClose={() => setAdd(null)} onMsg={setMsg} /> : null}
+      {session ? <SessionSheet m={m} p={session} onClose={() => setOpen(null)} /> : null}
+      {add ? <AddSheet m={m} date={add} onClose={() => setAdd(null)} /> : null}
       {sheet === 'program' ? <ProgramSheet m={m} onClose={() => setSheet(null)} onMsg={(x) => { setOffset(0); setMsg(x); }} onImport={() => setSheet('data')} /> : null}
-      {sheet === 'templates' ? <TemplatesSheet m={m} onClose={() => setSheet(null)} /> : null}
       {sheet === 'weekly' ? <PlanSheet d={d} onClose={() => setSheet(null)} /> : null}
       {sheet === 'data' ? <DataSheet m={m} onClose={() => setSheet(null)} onActivate={() => setSheet('program')} /> : null}
     </View>
@@ -106,7 +107,7 @@ export function PlanTab({ m }: { m: Movement }) {
 
 function SessionRow({ m, p, onPress }: { m: Movement; p: PlannedSession; onPress: () => void }) {
   const st = sessionState(m.d, p);
-  const extra = [p.time, `${p.estimatedMinutes[1] === p.estimatedMinutes[0] ? '~' : `${p.estimatedMinutes[0]}–`}${p.estimatedMinutes[1]} min`, p.required ? '' : 'opțional', STATE[st]].filter(Boolean).join(' · ');
+  const extra = [p.time, `${p.estimatedMinutes[1] === p.estimatedMinutes[0] ? '~' : `${p.estimatedMinutes[0]}–`}${p.estimatedMinutes[1]} min`, p.required || !p.programId ? '' : 'opțional', STATE[st] || (p.date < m.today ? 'nefăcută încă' : '')].filter(Boolean).join(' · ');
   return (
     <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={`${p.title}. ${extra}`} style={[{ flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 48 }, st === 'skipped' && { opacity: 0.55 }]}>
       <View style={{ flex: 1 }}><T style={{ fontFamily: fonts.serif, fontSize: 20, lineHeight: 24, color: colors.ink }}>{p.title}</T><T v="label" style={{ fontSize: 13, ...lining }}>{extra}</T></View>
@@ -117,27 +118,41 @@ function SessionRow({ m, p, onPress }: { m: Movement; p: PlannedSession; onPress
 
 /* ---------- O sesiune ---------- */
 
-function SessionSheet({ m, p, onClose, onMsg }: { m: Movement; p: PlannedSession; onClose: () => void; onMsg: (x: string) => void }) {
+function SessionSheet({ m, p, onClose }: { m: Movement; p: PlannedSession; onClose: () => void }) {
   const store = useStore();
+  const act = useAct();
   const { d, today } = m;
-  const [mode, setMode] = useState<null | 'edit' | 'move' | 'loc' | 'template'>(null);
+  const [mode, setMode] = useState<null | 'edit' | 'move' | 'copy' | 'loc' | 'template' | 'delete'>(null);
   const [loc, setLoc] = useState<ID | null>(null);
   const st = sessionState(d, p);
   const log = sessionLog(d, p);
   const free = st === 'planned' || st === 'skipped';
-  const run = async (fn: () => Promise<unknown>, ok: string) => { try { await fn(); onMsg(ok); } catch (e) { onMsg((e as Error).message); } onClose(); };
+  const home = originalDate(p, d.programs.find((x) => x.id === p.programId));
+  const run = (fn: () => Promise<unknown>, ok: string) => { onClose(); void act(fn, ok); };
   const begin = async () => {
-    try {
+    onClose();
+    if (await act(async () => {
       if (!log && p.date > today) await moveSession(store, p, today, null, today);
-      await startSession(store, d, m.ctx, { session: p, date: today, locationId: p.locationId ?? m.mset?.defaultLocationId ?? null });
-      onClose(); router.push('/movement/workout');
-    } catch (e) { onMsg((e as Error).message); onClose(); }
+      await startSession(store, d, m.ctx, { session: store.get('plannedSessions', p.id) ?? p, date: today, locationId: p.locationId ?? m.mset?.defaultLocationId ?? null });
+    })) router.push('/movement/workout');
   };
   return (
-    <BottomSheet title={p.title} onClose={onClose} footer={st === 'planned' || st === 'active' ? <Button label={st === 'active' ? 'Continuă' : p.date > today ? 'Mută pe azi și începe' : 'Start Workout'} onPress={begin} /> : undefined}>
-      <T v="label" style={{ ...lining }}>{weekdayName(p.date)}, {longDate(p.date)}{p.time ? `, la ${p.time}` : ''}{m.locName(p.locationId) ? ` · ${m.locName(p.locationId)}` : ''}</T>
-      <T v="label" style={lining}>{[STATE[st], p.required ? '' : 'opțional', p.customized ? 'modificată de tine' : ''].filter(Boolean).join(' · ')}</T>
-      {p.targetRir ? <T v="label" style={lining}>{p.targetRir.min}–{p.targetRir.max} repetări în rezervă</T> : null}
+    <BottomSheet title={p.title} onClose={onClose} footer={st === 'planned' || st === 'active' ? <Button label={st === 'active' ? 'Continuă' : p.date > today ? 'Mută pe azi și începe' : 'Start Workout'} onPress={begin} /> : log && log.status === 'done' ? <Button label="Vezi rezumatul" variant="ghost" onPress={() => { onClose(); openSession(log.id); }} /> : undefined}>
+      <T v="label" style={lining}>{weekdayName(p.date)}, {longDate(p.date)}{p.time ? `, la ${p.time}` : ''}{m.locName(p.locationId) ? ` · ${m.locName(p.locationId)}` : ''}</T>
+      <T v="label" style={lining}>{[STATE[st], p.required || !p.programId ? '' : 'opțional', p.customized ? 'modificată de tine' : '', p.date !== home ? `inițial pe ${shortDate(home)}` : ''].filter(Boolean).join(' · ')}</T>
+      <View style={{ marginTop: space.sm, borderTopWidth: hairline, borderTopColor: colors.divider }}>
+        {free ? <MenuRow label="Editează" onPress={() => setMode('edit')} /> : null}
+        {free ? <MenuRow label="Mută la altă dată" onPress={() => setMode('move')} /> : null}
+        {free && p.date !== home ? <MenuRow label={`Revino la data inițială, ${shortDate(home)}`} onPress={() => run(() => moveSession(store, p, home, p.time, today), `${p.title}: din nou pe ${shortDate(home)}.`)} /> : null}
+        <MenuRow label="Duplică" onPress={() => setMode('copy')} />
+        {free ? <MenuRow label="Schimbă locația" onPress={() => setMode('loc')} /> : null}
+        {free && (p.customized || p.fullVersion) ? <MenuRow label="Restaurează varianta originală" onPress={() => run(() => restoreSession(store, p, today), 'Varianta originală e înapoi.')} /> : null}
+        <MenuRow label="Salvează în My Workouts" onPress={() => setMode('template')} />
+        {free && p.agenda?.hidden ? <MenuRow label="Arată din nou în agendă" onPress={() => run(() => showInAgenda(store, p, today), 'Evenimentul e din nou în agendă.')} /> : null}
+        {free ? <MenuRow label={p.status === 'skipped' ? 'Readu în plan' : 'Anulează'} hint={p.status === 'skipped' ? undefined : 'Rămâne vizibilă în plan, fără eveniment în agendă'} onPress={() => run(() => setSessionSkipped(store, p, p.status !== 'skipped', today), p.status === 'skipped' ? 'Din nou în plan.' : 'Anulată. Nu trebuie recuperată.')} /> : null}
+        {free ? <MenuRow danger label="Șterge" onPress={() => setMode('delete')} /> : null}
+      </View>
+      {p.targetRir ? <T v="label" style={{ marginTop: space.md, ...lining }}>{p.targetRir.min}–{p.targetRir.max} repetări în rezervă</T> : null}
       {SECTIONS.map((sec) => { const xs = p.entries.filter((e) => (e.section ?? 'main') === sec.id); return xs.length ? (
         <View key={sec.id}>
           <T v="meta" style={{ marginTop: space.lg }}>{sec.label}</T>
@@ -145,36 +160,74 @@ function SessionSheet({ m, p, onClose, onMsg }: { m: Movement; p: PlannedSession
         </View>
       ) : null; })}
       {p.notes ? <T v="label" style={{ marginTop: space.md, lineHeight: 20 }}>{p.notes}</T> : null}
-      <View style={{ marginTop: space.lg, borderTopWidth: hairline, borderTopColor: colors.divider }}>
-        {free ? <MenuRow label="Editează exercițiile" onPress={() => setMode('edit')} /> : null}
-        {free ? <MenuRow label="Mută pe altă dată" onPress={() => setMode('move')} /> : null}
-        {free ? <MenuRow label="Schimbă locația" onPress={() => setMode('loc')} /> : null}
-        {free && p.programId ? <MenuRow label={p.status === 'skipped' ? 'Readu în plan' : 'Omite sesiunea'} onPress={() => run(() => setSessionSkipped(store, p, p.status !== 'skipped', today), p.status === 'skipped' ? 'Din nou în plan.' : 'Omisă. Nu trebuie recuperată.')} /> : null}
-        {free && p.agenda?.hidden ? <MenuRow label="Arată din nou în agendă" onPress={() => run(() => showInAgenda(store, p, today), 'Evenimentul e din nou în agendă.')} /> : null}
-        <MenuRow label="Salvează ca șablon" onPress={() => setMode('template')} />
-        {!p.programId && free ? <MenuRow label="Șterge sesiunea" onPress={() => run(() => removeSession(store, p), 'Sesiunea a fost ștearsă.')} /> : null}
-      </View>
-      {mode === 'edit' ? <SessionEditor m={m} session={p} onClose={() => { setMode(null); onClose(); }} onDone={onMsg} /> : null}
-      {mode === 'move' ? <MoveSessionSheet m={m} p={p} onClose={() => setMode(null)} onMove={(to, t, all) => run(() => moveSession(store, p, to, t, today, all), `${p.title}: ${longDate(to)}.`)} /> : null}
-      {mode === 'loc' ? <LocationSheet m={m} value={p.locationId} onClose={() => setMode(null)} onPick={(id) => { if (p.programId) setLoc(id); else void run(() => editSession(store, p, { locationId: id }, 'this', today), 'Locația e schimbată.'); }} /> : null}
-      {loc ? <ScopeSheet code={p.code} onClose={() => setLoc(null)} onPick={(x) => run(() => editSession(store, p, { locationId: loc }, x, today), 'Locația e schimbată.')} /> : null}
-      {mode === 'template' ? <TemplatesSheet m={m} initial={p.entries} onClose={() => setMode(null)} /> : null}
+      {mode === 'edit' ? <SessionEditor m={m} session={p} onClose={() => { setMode(null); onClose(); }} /> : null}
+      {mode === 'move' ? <MoveSessionSheet m={m} p={p} onClose={() => setMode(null)} onDone={onClose} /> : null}
+      {mode === 'copy' ? <PickDateSheet m={m} title={`Duplică ${p.title}`} label="Adaugă copia" time={p.time} onClose={() => setMode(null)} onPick={(x, t) => run(() => duplicateSession(store, p, x, t, today), `${p.title}: și pe ${shortDate(x)}.`)} /> : null}
+      {mode === 'loc' ? <LocationSheet m={m} value={p.locationId} onClose={() => setMode(null)} onPick={(id) => { if (hasSeries(p)) setLoc(id); else run(() => editSession(store, p, { locationId: id }, 'this', today), 'Locația e schimbată.'); }} /> : null}
+      {loc ? <ScopeSheet onClose={() => setLoc(null)} onPick={(x) => run(() => editSession(store, p, { locationId: loc }, x, today), 'Locația e schimbată.')} /> : null}
+      {mode === 'template' ? <WorkoutForm m={m} initial={{ name: p.title, entries: p.entries, estMinutes: p.estimatedMinutes[1] }} onClose={() => { setMode(null); onClose(); }} /> : null}
+      {mode === 'delete' ? (
+        <BottomSheet title="Ștergi sesiunea?" onClose={() => setMode(null)} footer={<View style={{ gap: space.sm }}><Button label="Șterge" variant="danger" onPress={() => run(() => removeSession(store, p), `${p.title}: ștearsă din plan.`)} /><Button label="Păstrează" variant="ghost" onPress={() => setMode(null)} /></View>}>
+          <T v="label" style={{ lineHeight: 20 }}>{p.programId ? 'Dispare din plan, din Today și din Planner. Revine dacă restaurezi programul.' : 'Dispare din plan, din Today și din Planner.'} Istoricul antrenamentelor nu se schimbă.</T>
+        </BottomSheet>
+      ) : null}
     </BottomSheet>
   );
 }
 
-function MoveSessionSheet({ m, p, onClose, onMove }: { m: Movement; p: PlannedSession; onClose: () => void; onMove: (to: LocalDate, time: string | null, following: boolean) => void }) {
-  const [to, setTo] = useState<LocalDate | null>(p.date < m.today ? m.today : p.date);
+/** Data (calendar), ora și ce se află deja acolo. */
+function DateAndTime({ m, to, setTo, time, setTime, minutes, selfId }: { m: Movement; to: LocalDate; setTo: (x: LocalDate) => void; time: string | null; setTime: (x: string | null) => void; minutes: number; selfId?: ID }) {
+  const tz = useProfile().timezone;
+  const tasks = useTasksInRange(to, to);
+  const a = time ? localToInstant(to, time, tz).getTime() : 0, b = a + minutes * 60000;
+  const clash = time ? tasks.filter((t) => t.start && t.end && !['done', 'cancelled', 'skipped'].includes(t.status) && t.movementSessionId !== selfId && Date.parse(t.start) < b && Date.parse(t.end) > a) : [];
+  return (
+    <View>
+      <T v="body" style={{ marginTop: space.sm }}>{weekdayName(to)}, {longDate(to)}</T>
+      <CalendarPicker value={to} onChange={setTo} min={m.today} />
+      <Field label="Ora (opțional)"><TimeField label="Ora" value={time} onChange={setTime} /></Field>
+      {clash.length ? <T v="label" style={{ marginTop: space.sm, lineHeight: 20 }}>La ora asta ai și: {clash.slice(0, 3).map((t) => t.title).join(', ')}. Nu se mută nimic singur.</T> : null}
+    </View>
+  );
+}
+
+export function PickDateSheet({ m, title, label, time: t0 = null, minutes = 45, onPick, onClose }: { m: Movement; title: string; label: string; time?: string | null; minutes?: number; onPick: (x: LocalDate, time: string | null) => void; onClose: () => void }) {
+  const [to, setTo] = useState<LocalDate>(m.today);
+  const [time, setTime] = useState<string | null>(t0);
+  const there = sessionsOn(m.d, to).filter((s) => sessionState(m.d, s) !== 'skipped');
+  return (
+    <BottomSheet title={title} onClose={onClose} footer={<Button label={`${label}, ${shortDate(to)}`} onPress={() => onPick(to, time)} />}>
+      <DateAndTime m={m} to={to} setTo={setTo} time={time} setTime={setTime} minutes={minutes} />
+      {there.length ? <T v="label" style={{ marginTop: space.sm }}>În ziua asta ai deja {there.map((s) => s.title).join(', ')}. Rămân amândouă.</T> : null}
+    </BottomSheet>
+  );
+}
+
+function MoveSessionSheet({ m, p, onClose, onDone }: { m: Movement; p: PlannedSession; onClose: () => void; onDone: () => void }) {
+  const store = useStore();
+  const act = useAct();
+  const { d, today } = m;
+  const [to, setTo] = useState<LocalDate>(p.date < today ? today : p.date);
   const [time, setTime] = useState<string | null>(p.time);
   const [all, setAll] = useState(false);
-  const from = p.date < m.today ? m.today : p.date;
+  const [solve, setSolve] = useState<'both' | 'swap'>('both');
+  const shift = addedDays(p.date, to);
+  const there = sessionsOn(d, to).filter((s) => s.id !== p.id && sessionState(d, s) === 'planned');
+  const following = p.programId ? d.sessions.filter((x) => x.id !== p.id && x.programId === p.programId && x.date >= p.date && x.date >= today && sessionState(d, x) === 'planned').length : 0;
+  const swap = there.length > 0 && solve === 'swap' && !all;
+  const go = () => { onDone(); void act(() => (swap ? swapSessions(store, p, there[0], today) : moveSession(store, p, to, time, today, all)), swap ? `${p.title} și ${there[0].title} și-au schimbat zilele.` : `${p.title}: ${shortDate(to)}${time ? `, la ${time}` : ''}${all && shift ? ', cu tot ce urmează' : ''}.`); };
   return (
-    <BottomSheet title="Mută sesiunea" onClose={onClose} footer={<Button label="Mută" disabled={!to} onPress={() => to && onMove(to, time, all)} />}>
-      <Field label="Ziua"><Chips>{Array.from({ length: 7 }, (_, i) => addDays(from, i)).map((x) => <Chip key={x} small label={`${weekdayName(x).slice(0, 3)} ${Number(x.slice(8))}`} selected={to === x} onPress={() => setTo(x)} />)}</Chips></Field>
-      <Field label="Altă dată"><DateField label="Data" value={to} onChange={setTo} defaultDate={m.today} emptyLabel="Altă dată" /></Field>
-      <Field label="Ora (opțional)"><TimeField label="Ora" value={time} onChange={setTime} /></Field>
-      {p.programId ? <Toggle label="Mută cu același decalaj și tot ce urmează în program" value={all} onChange={setAll} /> : null}
-      <T v="label" style={{ marginTop: space.md }}>Evenimentul din agendă se mută odată cu ea. Lasă, dacă poți, o zi de pauză între antrenamentele solicitante.</T>
+    <BottomSheet title="Mută sesiunea" onClose={onClose} footer={<Button label={swap ? 'Schimbă zilele' : all && shift ? `Mută ${following + 1} sesiuni` : `Mută pe ${shortDate(to)}`} onPress={go} />}>
+      <DateAndTime m={m} to={to} setTo={setTo} time={time} setTime={setTime} minutes={p.estimatedMinutes[1]} selfId={p.id} />
+      {there.length && !all ? (
+        <View style={kitStyles.box}>
+          <T v="label" style={{ color: colors.ink, lineHeight: 20 }}>În ziua asta ai deja {there.map((x) => x.title).join(', ')}.</T>
+          <View style={{ marginTop: space.sm }}><Chips><Chip small label="Le păstrez pe amândouă" selected={solve === 'both'} onPress={() => setSolve('both')} /><Chip small label={`Schimbă cu ${there[0].title}`} selected={solve === 'swap'} onPress={() => setSolve('swap')} /></Chips></View>
+          {solve === 'swap' ? <T v="label" style={{ fontSize: 13, marginTop: space.sm }}>{there[0].title} trece pe {shortDate(p.date)}.</T> : null}
+        </View>
+      ) : null}
+      {following && shift ? <Toggle label="Mută la fel și ce urmează" hint={`Încă ${following} ${following === 1 ? 'sesiune' : 'sesiuni'} din program, cu ${Math.abs(shift)} ${Math.abs(shift) === 1 ? 'zi' : 'zile'} mai ${shift > 0 ? 'târziu' : 'devreme'}`} value={all} onChange={setAll} /> : null}
+      <T v="label" style={{ marginTop: space.md, fontSize: 13, lineHeight: 18 }}>Evenimentul din Planner și Today se mută odată cu ea.</T>
     </BottomSheet>
   );
 }
@@ -190,21 +243,28 @@ export function Toggle({ label, hint, value, onChange }: { label: string; hint?:
 
 /* ---------- Adaugă o sesiune ---------- */
 
-function AddSheet({ m, date, onClose, onMsg }: { m: Movement; date: LocalDate; onClose: () => void; onMsg: (x: string) => void }) {
+function AddSheet({ m, date, onClose }: { m: Movement; date: LocalDate; onClose: () => void }) {
   const store = useStore();
+  const act = useAct();
   const [fresh, setFresh] = useState(false);
   const [title, setTitle] = useState('');
   const [time, setTime] = useState<string | null>(null);
   const [xs, setXs] = useState<ExerciseTemplate[]>([]);
   const [err, setErr] = useState<string | null>(null);
   const loc = m.mset?.defaultLocationId ?? null;
-  const save = async (d: { title: string; entries: ExerciseTemplate[]; min?: number | null; time: string | null }) => { try { await addSession(store, { title: d.title, entries: d.entries, date, time: d.time, locationId: loc, estimatedMinutes: d.min }, m.today); onMsg(`${d.title}: ${longDate(date)}.`); onClose(); } catch (e) { setErr((e as Error).message); } };
+  const save = async (d: { title: string; entries: ExerciseTemplate[]; min?: number | null; time: string | null; routineId?: ID }) => {
+    const e = !d.title.trim() ? 'Dă un nume sesiunii.' : validateEntries(d.entries);
+    if (e) return setErr(e);
+    if (await act(() => addSession(store, { title: d.title, entries: d.entries, date, time: d.time, locationId: loc, estimatedMinutes: d.min, routineId: d.routineId }, m.today), `${d.title}: ${shortDate(date)}.`)) onClose();
+  };
   const list = m.d.routines.filter((r) => !r.archived);
   return (
     <BottomSheet title={`${weekdayName(date)}, ${shortDate(date)}`} onClose={onClose} footer={fresh ? <View>{err ? <T v="label" style={{ color: colors.warning, marginBottom: space.sm }}>{err}</T> : null}<Button label="Adaugă în plan" onPress={() => save({ title, entries: xs, time })} /></View> : undefined}>
       {!fresh ? (
         <>
-          {list.map((r) => <Pressable key={r.id} onPress={async () => { if (r.exercises.length) await save({ title: r.name, entries: r.exercises, min: r.estMinutes, time: null }); else { await addPlannedOn(store, date, r.id, null); onMsg(`${r.name}: ${longDate(date)}.`); onClose(); } }} accessibilityRole="button" style={kitStyles.row}><View style={{ flex: 1 }}><T v="body">{r.name}</T><T v="label" style={{ fontSize: 13, ...lining }}>{r.exercises.length ? `${r.exercises.length} exerciții` : 'activitate'}{r.estMinutes ? ` · ~${r.estMinutes} min` : ''}</T></View></Pressable>)}
+          <Field label="Ora (opțional)"><TimeField label="Ora" value={time} onChange={setTime} /></Field>
+          <T v="meta" style={{ marginTop: space.lg }}>{list.length ? 'My Workouts' : 'Niciun antrenament salvat încă'}</T>
+          {list.map((r) => <Pressable key={r.id} onPress={async () => { if (r.exercises.length) await save({ title: r.name, entries: r.exercises, min: r.estMinutes, time, routineId: r.id }); else { onClose(); await act(() => addPlannedOn(store, date, r.id, time), `${r.name}: ${shortDate(date)}.`); } }} accessibilityRole="button" style={kitStyles.row}><View style={{ flex: 1 }}><T v="body">{r.name}</T><T v="label" style={{ fontSize: 13, ...lining }}>{r.exercises.length ? `${r.exercises.length} exerciții` : 'activitate'}{r.estMinutes ? ` · ~${r.estMinutes} min` : ''}</T></View></Pressable>)}
           {err ? <T v="label" style={{ color: colors.warning }}>{err}</T> : null}
           <LinkBtn strong label="Construiește o sesiune nouă" onPress={() => setFresh(true)} />
         </>
@@ -224,6 +284,8 @@ function AddSheet({ m, date, onClose, onMsg }: { m: Movement; date: LocalDate; o
 function ProgramSheet({ m, onClose, onMsg, onImport }: { m: Movement; onClose: () => void; onMsg: (x: string) => void; onImport: () => void }) {
   const store = useStore();
   const act = activeProgram(m.d);
+  const [reset, setReset] = useState<TrainingProgram | null>(null);
+  const act2 = useAct();
   const [setup, setSetup] = useState<TrainingProgram | null>(!act && m.d.programs.length === 1 ? m.d.programs[0] : null);
   const list = [...m.d.programs].sort((a, b) => Number(b.status === 'active') - Number(a.status === 'active'));
   const run = async (fn: () => Promise<unknown>, ok: string) => { try { await fn(); onMsg(ok); } catch (e) { onMsg((e as Error).message); } };
@@ -236,6 +298,7 @@ function ProgramSheet({ m, onClose, onMsg, onImport }: { m: Movement; onClose: (
           <T v="label" style={lining}>{p.status === 'active' ? `Activ, din ${longDate(p.startDate!)}` : p.status === 'paused' ? 'Oprit' : 'Încă nepornit'}</T>
           <View style={{ flexDirection: 'row', gap: space.xl, flexWrap: 'wrap' }}>
             <LinkBtn strong label={p.status === 'active' ? 'Schimbă data sau ora' : 'Pornește'} onPress={() => setSetup(p)} />
+            {p.status === 'active' ? <LinkBtn label="Restaurează" onPress={() => setReset(p)} /> : null}
             <LinkBtn label="Clonează" onPress={() => run(() => cloneProgram(store, p), 'Programul a fost clonat.')} />
             {p.status === 'active' ? <LinkBtn label="Oprește" onPress={() => run(async () => { await pauseProgram(store, p, m.today); onClose(); }, 'Programul e oprit. Istoricul și sesiunile rămân; evenimentele viitoare au ieșit din agendă.')} /> : null}
           </View>
@@ -244,6 +307,12 @@ function ProgramSheet({ m, onClose, onMsg, onImport }: { m: Movement; onClose: (
       ))}
       {!list.length ? <T v="label">Niciun program încă.</T> : null}
       <LinkBtn strong label="Importă un program" onPress={onImport} />
+      {reset ? (
+        <BottomSheet title="Programul de la început?" onClose={() => setReset(null)} footer={<View style={{ gap: space.sm }}><Button label="Restaurează programul" disabled={!programChanges(store, reset)} onPress={() => { const p = reset; setReset(null); onClose(); void act2(() => restoreProgram(store, p, m.today), 'Programul e ca la început. Istoricul a rămas.'); }} /><Button label="Renunț" variant="ghost" onPress={() => setReset(null)} /></View>}>
+          <T v="body" style={lining}>{programChanges(store, reset) ? `${programChanges(store, reset)} ${programChanges(store, reset) === 1 ? 'sesiune revine' : 'sesiuni revin'} la zilele, exercițiile și seriile din program.` : 'Toate sesiunile neîncepute sunt deja ca în program.'}</T>
+          <T v="label" style={{ marginTop: space.sm, lineHeight: 20 }}>Revin și cele anulate sau șterse, împreună cu evenimentele lor din Planner. Antrenamentele făcute, istoricul și sesiunile adăugate de tine nu se schimbă.</T>
+        </BottomSheet>
+      ) : null}
       {setup ? <ActivateSheet m={m} p={setup} onClose={() => setSetup(null)} onDone={(x) => { onMsg(x); onClose(); }} /> : null}
     </BottomSheet>
   );
@@ -355,6 +424,6 @@ function DataSheet({ m, onClose, onActivate }: { m: Movement; onClose: () => voi
 }
 
 const s = StyleSheet.create({
-  day: { flexDirection: 'row', gap: space.md, paddingTop: space.md, borderBottomWidth: hairline, borderBottomColor: colors.divider },
+  day: { flexDirection: 'row', gap: space.md, paddingTop: space.md, paddingBottom: space.sm, borderBottomWidth: hairline, borderBottomColor: colors.divider },
   mark: { width: 18, height: 18, borderRadius: 9, borderWidth: 1.6 },
 });

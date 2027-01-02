@@ -143,6 +143,9 @@ export default function RootLayout() {
           <Stack.Screen name="movement/index" />
           <Stack.Screen name="movement/workout" options={{ gestureEnabled: false }} />
           <Stack.Screen name="movement/exercise/[id]" />
+          <Stack.Screen name="movement/session/[id]" />
+          <Stack.Screen name="movement/library" />
+          <Stack.Screen name="movement/workouts" />
           <Stack.Screen name="wellness/workout" />
           <Stack.Screen name="wellness/history" />
           <Stack.Screen name="wellness/health" />

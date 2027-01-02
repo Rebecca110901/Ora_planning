@@ -9,7 +9,7 @@ import Svg, { Circle, Ellipse, G, Path } from 'react-native-svg';
 export type Season = 'winter' | 'spring' | 'summer' | 'autumn';
 export const seasonOf = (month: number): Season => (month === 12 || month <= 2 ? 'winter' : month <= 5 ? 'spring' : month <= 8 ? 'summer' : 'autumn');
 
-const C = {
+export const C = {
   stem: '#8B8265', leaf: '#9CAA86', leafDeep: '#7F9070', leafPale: '#BCC7A8', pink: '#E3BDB6', pinkDeep: '#C99A93', cream: '#FFFDF6',
   gold: '#D9BC82', goldDeep: '#BE9A5E', clay: '#CE9F87', rust: '#B98070', lilac: '#B3A3BF', lilacDeep: '#93839F', fir: '#8FA192', firDeep: '#74887A',
   berry: '#BC7D74', sky: '#D5DEDE', bark: '#A48E72',
@@ -20,7 +20,7 @@ export const SEASON_TINT: Record<Season, string> = { winter: '#EBEFEA', spring: 
 
 const r1 = (n: number) => Math.round(n * 10) / 10;
 
-function Leaf({ x, y, a, l, w = l * 0.3, c, vein = true }: { x: number; y: number; a: number; l: number; w?: number; c: string; vein?: boolean }) {
+export function Leaf({ x, y, a, l, w = l * 0.3, c, vein = true }: { x: number; y: number; a: number; l: number; w?: number; c: string; vein?: boolean }) {
   return (
     <G transform={`translate(${r1(x)} ${r1(y)}) rotate(${r1(a)})`}>
       <Path d={`M0 0 C${w} ${-l * 0.28} ${w * 0.85} ${-l * 0.75} 0 ${-l} C${-w * 0.85} ${-l * 0.75} ${-w} ${-l * 0.28} 0 0 Z`} fill={c} />
@@ -29,7 +29,7 @@ function Leaf({ x, y, a, l, w = l * 0.3, c, vein = true }: { x: number; y: numbe
   );
 }
 
-function Flower({ x, y, r, c = C.pink, core = C.goldDeep, petals = 5, a = 0 }: { x: number; y: number; r: number; c?: string; core?: string; petals?: number; a?: number }) {
+export function Flower({ x, y, r, c = C.pink, core = C.goldDeep, petals = 5, a = 0 }: { x: number; y: number; r: number; c?: string; core?: string; petals?: number; a?: number }) {
   return (
     <G transform={`translate(${x} ${y}) rotate(${a})`}>
       {Array.from({ length: petals }, (_, i) => <Ellipse key={i} cx={0} cy={-r * 0.58} rx={petals > 6 ? r * 0.2 : r * 0.36} ry={r * 0.46} fill={c} transform={`rotate(${(360 / petals) * i})`} />)}
@@ -39,7 +39,7 @@ function Flower({ x, y, r, c = C.pink, core = C.goldDeep, petals = 5, a = 0 }: {
 }
 
 /** Frunze alternate de-a lungul unei curbe (Bézier pătratică). */
-function Sprig({ p, n, l, c, stem = C.stem, from = 0.12, spread = 48, w }: { p: [number, number, number, number, number, number]; n: number; l: number; c: string[]; stem?: string; from?: number; spread?: number; w?: number }) {
+export function Sprig({ p, n, l, c, stem = C.stem, from = 0.12, spread = 48, w }: { p: [number, number, number, number, number, number]; n: number; l: number; c: string[]; stem?: string; from?: number; spread?: number; w?: number }) {
   const [x0, y0, x1, y1, x2, y2] = p;
   const at = (t: number) => ({ x: (1 - t) ** 2 * x0 + 2 * (1 - t) * t * x1 + t * t * x2, y: (1 - t) ** 2 * y0 + 2 * (1 - t) * t * y1 + t * t * y2, a: (Math.atan2(2 * (1 - t) * (y1 - y0) + 2 * t * (y2 - y1), 2 * (1 - t) * (x1 - x0) + 2 * t * (x2 - x1)) * 180) / Math.PI + 90 });
   const end = at(1);

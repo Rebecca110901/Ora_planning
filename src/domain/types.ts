@@ -1005,7 +1005,7 @@ export interface ReadingSettings extends BaseEntity {
 
 /* ---------- Wellness ---------- */
 
-export type MovementType = 'strength' | 'pilates' | 'cardio' | 'stretching' | 'yoga' | 'walking' | 'running' | 'cycling' | 'other';
+export type MovementType = 'strength' | 'pilates' | 'cardio' | 'stretching' | 'mobility' | 'yoga' | 'walking' | 'running' | 'cycling' | 'other';
 
 export interface ExerciseTemplate {
   id: ID;
@@ -1031,6 +1031,10 @@ export interface ExerciseTemplate {
   effort?: string | null;
   alternativeIds?: ID[];
   loadMode?: LoadMode | null;
+  /** omis doar în sesiunea asta; exercițiul rămâne în plan */
+  skip?: boolean;
+  /** valorile alese înainte de începere, serie cu serie; au întâietate față de ultima sesiune */
+  setPlan?: { reps?: number | null; weight?: number | null; seconds?: number | null; minutes?: number | null }[] | null;
 }
 
 export type EntrySection = 'warmup' | 'main' | 'cooldown';
@@ -1044,6 +1048,8 @@ export interface WorkoutRoutine extends BaseEntity {
   type: MovementType;
   estMinutes?: number | null;
   intensity?: Intensity | null;
+  /** grupele musculare alese de tine; lipsa lor = deduse din exerciții */
+  muscles?: string[] | null;
   exercises: ExerciseTemplate[];
   notes?: string | null;
   archived?: boolean;
@@ -1088,6 +1094,8 @@ export interface ExerciseLog {
   optional?: boolean;
   /** ce era planificat */
   plan?: ExerciseTemplate | null;
+  /** notița ta la exercițiul ăsta, în sesiunea asta */
+  note?: string | null;
 }
 
 export interface Workout extends BaseEntity {
@@ -1117,8 +1125,17 @@ export interface Workout extends BaseEntity {
   locationId?: ID | null;
   /** încheiat, dar lăsat ca sesiune parțială */
   partial?: boolean;
-  /** cât de greu a fost, 1–5 (opțional) */
+  /** cât de greu a fost, 1–5 (sesiunile mai vechi) */
   difficulty?: number | null;
+  /** cum te-ai simțit, 1–5 (Greu … Excelent) */
+  feel?: number | null;
+  /** calorii active introduse de tine; null = estimate, dacă se poate (movementMinutes.ts) */
+  calories?: number | null;
+  distanceKm?: number | null;
+  /** greutatea corporală la data sesiunii, pentru estimarea caloriilor */
+  bodyKg?: number | null;
+  /** pregătit pentru o sursă externă (ex. Apple Health): id-ul ei, ca un import viitor să nu dubleze */
+  external?: { provider: string; id: string } | null;
 }
 
 /* ---------- Movement ---------- */
@@ -1179,6 +1196,8 @@ export interface MovementSettings extends BaseEntity {
   defaultLocationId: ID | null;
   /** starea aleasă de tine; lipsa ei = starea inițială din bibliotecă */
   confidence: Record<ID, { level: Confidence; at: Instant }>;
+  /** opțional, doar pentru estimarea caloriilor */
+  bodyWeightKg?: number | null;
   /** ultimul aparat folosit: `${exerciseId}|${locationId}` → profil */
   lastProfile?: Record<string, ID | null>;
 }
@@ -1243,7 +1262,13 @@ export interface PlannedSession extends BaseEntity {
   newMachineId?: ID | null;
   targetRir?: { min: number; max: number } | null;
   locationId: ID | null;
-  status: 'planned' | 'skipped';
+  /** `removed` = ștearsă de tine din program; revine doar la restaurarea programului */
+  status: 'planned' | 'skipped' | 'removed';
+  /** șablonul din care a fost programată */
+  routineId?: ID | null;
+  /** sesiunile adăugate de tine: conținutul și data de dinainte de prima modificare */
+  original?: { title: string; estimatedMinutes: [number, number]; entries: ExerciseTemplate[] } | null;
+  originDate?: LocalDate | null;
   /** modificată de tine → reimportul programului nu o mai schimbă */
   customized?: boolean;
   moved?: boolean;
@@ -1253,7 +1278,8 @@ export interface PlannedSession extends BaseEntity {
   agenda?: { hidden?: boolean; synced?: { date: LocalDate; time: LocalTime | null; title: string } | null } | null;
 }
 
-export type ChallengeMetric = 'strength_sessions' | 'walking_minutes' | 'cardio_minutes' | 'machines_learned' | 'check_ins';
+/** primele trei și `check_ins` sunt forma veche, păstrată pentru provocările existente */
+export type ChallengeMetric = 'active_days' | 'workouts' | 'total_minutes' | 'streak' | 'custom' | 'strength_sessions' | 'walking_minutes' | 'cardio_minutes' | 'machines_learned' | 'check_ins';
 export interface MovementChallenge extends BaseEntity {
   title: string;
   metric: ChallengeMetric;
@@ -1274,6 +1300,13 @@ export interface MovementChallenge extends BaseEntity {
   /** doar pentru `check_ins`; restul se calculează din activități */
   checkIns: LocalDate[];
   templateId?: string | null;
+  /** activitățile eligibile; null = orice mișcare */
+  types?: MovementType[] | null;
+  /** înregistrezi tu progresul, în loc să vină din activități */
+  manual?: boolean;
+  /** înregistrările manuale pentru un total (antrenamente, minute, unitatea ta) */
+  entries?: { id: ID; date: LocalDate; value: number }[];
+  unitLabel?: string | null;
 }
 
 /** Fotografii și măsurători opționale — rămân doar pe acest telefon. */

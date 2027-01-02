@@ -4,6 +4,7 @@
  * Fără presiune: obiectivele sunt orientative, nimic nu „se pierde”.
  */
 import { newId } from '@/data/ids';
+import { effectiveMinutes, workoutMinutes } from './movementMinutes';
 import type { Op, Store } from '@/data/store';
 import { ensureWellnessSettings, saveWellnessSettings } from './movement';
 import { addDays, weekday } from './time';
@@ -203,11 +204,7 @@ export function defaultIntensity(type: MovementType): Intensity {
 
 export const INTENSITY_LABEL: Record<Intensity, string> = { light: 'ușoară', moderate: 'medie', vigorous: 'intensă' };
 
-export function workoutMinutes(w: Workout) {
-  if (w.minutes != null) return w.minutes;
-  if (w.startedAt && w.endedAt) return Math.max(0, Math.round((Date.parse(w.endedAt) - Date.parse(w.startedAt) - (w.pausedMs ?? 0)) / 60000));
-  return 0;
-}
+export { workoutMinutes };
 
 /**
  * Împarte minutele unei zile: activitatea ușoară/medie umple întâi obiectivul zilnic (30 min);
@@ -215,7 +212,8 @@ export function workoutMinutes(w: Workout) {
  */
 export function splitDay(workouts: Workout[], date: LocalDate, dailyMin = MOVE_GOALS.dailyMin) {
   const done = workouts.filter((w) => !w.deletedAt && w.status === 'done' && w.date === date);
-  const by = (i: Intensity) => done.filter((w) => (w.intensity ?? defaultIntensity(w.type)) === i).reduce((s, w) => s + workoutMinutes(w), 0);
+  const eff = effectiveMinutes(done);
+  const by = (i: Intensity) => done.filter((w) => (w.intensity ?? defaultIntensity(w.type)) === i).reduce((s, w) => s + (eff.get(w.id) ?? 0), 0);
   const light = by('light'), moderate = by('moderate'), vigorous = by('vigorous');
   const daily = Math.min(dailyMin, light + moderate);
   const usedModerate = Math.max(0, daily - light);

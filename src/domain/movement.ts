@@ -11,6 +11,7 @@
  */
 import { newId } from '@/data/ids';
 import type { Op, Store } from '@/data/store';
+import { effectiveMinutes, workoutMinutes } from './movementMinutes';
 import { defaultProfileId, hasWeight, isCardio, isHold, seriesKey } from './movementLibrary';
 import { taskIdFor } from './movementProgram';
 import { draftToFields } from './tasks';
@@ -19,10 +20,10 @@ import { phaseFor, planFor } from './wellnessDaily';
 import type { Intensity, ExerciseLog, ExerciseTemplate, ID, Instant, LocalDate, LocalTime, MachineProfile, MovementSettings, MovementType, PlanEntry, PlannedSession, PlanOverride, SetLog, Task, TrainingProgram, WellnessSettings, Workout, WorkoutRoutine } from './types';
 
 export const TYPE_LABEL: Record<MovementType, string> = {
-  strength: 'Strength training', pilates: 'Pilates', cardio: 'Cardio', stretching: 'Stretching', yoga: 'Yoga',
+  strength: 'Strength training', pilates: 'Pilates', cardio: 'Cardio', stretching: 'Stretching', mobility: 'Mobility', yoga: 'Yoga',
   walking: 'Walking', running: 'Running', cycling: 'Cycling', other: 'Other',
 };
-export const QUICK_TYPES: MovementType[] = ['walking', 'running', 'pilates', 'yoga', 'stretching', 'cycling', 'cardio', 'other'];
+export const QUICK_TYPES: MovementType[] = ['walking', 'cardio', 'stretching', 'mobility', 'cycling', 'pilates', 'yoga', 'running', 'other'];
 
 export interface MovementData {
   routines: WorkoutRoutine[];
@@ -44,7 +45,7 @@ export function movementData(get: Get): MovementData {
     workouts: live(get('workouts') as Workout[]),
     settings: live(get('wellnessSettings') as WellnessSettings[])[0] ?? null,
     programs: live((get('trainingPrograms') ?? []) as TrainingProgram[]),
-    sessions: live((get('plannedSessions') ?? []) as PlannedSession[]),
+    sessions: live((get('plannedSessions') ?? []) as PlannedSession[]).filter((s) => s.status !== 'removed'),
   };
 }
 
@@ -97,7 +98,7 @@ export async function saveWellnessSettings(store: Store, changes: Partial<Omit<W
 
 /* ---------- Rutine ---------- */
 
-export type RoutineDraft = Pick<WorkoutRoutine, 'name' | 'type' | 'estMinutes' | 'exercises' | 'notes'> & { intensity?: WorkoutRoutine['intensity'] };
+export type RoutineDraft = Pick<WorkoutRoutine, 'name' | 'type' | 'estMinutes' | 'exercises' | 'notes'> & { intensity?: WorkoutRoutine['intensity']; muscles?: string[] | null };
 
 export function validateRoutine(r: RoutineDraft) {
   if (!r.name.trim()) return 'Dă un nume rutinei.';
@@ -125,7 +126,7 @@ export async function saveRoutine(store: Store, r: RoutineDraft, id?: ID) {
 }
 
 export function duplicateRoutine(store: Store, r: WorkoutRoutine) {
-  return saveRoutine(store, { name: `${r.name} (copie)`, type: r.type, estMinutes: r.estMinutes, notes: r.notes, exercises: r.exercises.map((e) => ({ ...e, id: newId() })) });
+  return saveRoutine(store, { name: `${r.name} (copie)`, type: r.type, estMinutes: r.estMinutes, notes: r.notes, intensity: r.intensity, muscles: r.muscles, exercises: r.exercises.map((e) => ({ ...e, id: newId() })) });
 }
 
 export function setRoutineArchived(store: Store, r: WorkoutRoutine, archived: boolean) {
@@ -381,7 +382,7 @@ export function summarize(d: MovementData, w: Workout): WorkoutSummary {
 export async function finishWorkout(store: Store, w: Workout, now = new Date(), notes?: string | null, extra: { minutes?: number | null; partial?: boolean; difficulty?: number | null } = {}) {
   const end = w.status === 'paused' && w.pausedAt ? w.pausedAt : now.toISOString();
   const minutes = extra.minutes != null ? cleanSet({ minutes: extra.minutes }).minutes! : Math.max(1, Math.round(elapsedMs({ ...w, endedAt: end }) / 60000));
-  const ops: Op[] = [{ type: 'patch', collection: 'workouts', id: w.id, changes: { status: 'done', endedAt: end, pausedAt: null, restUntil: null, minutes, notes: notes ?? w.notes ?? null, partial: extra.partial ?? false, difficulty: extra.difficulty ?? null } }];
+  const ops: Op[] = [{ type: 'patch', collection: 'workouts', id: w.id, changes: { status: 'done', endedAt: end, pausedAt: null, restUntil: null, minutes, notes: notes ?? w.notes ?? null, partial: extra.partial ?? false, difficulty: extra.difficulty ?? w.difficulty ?? null, bodyKg: store.all('movementSettings')[0]?.bodyWeightKg ?? null } }];
   const task = w.plannedSessionId ? store.get('tasks', taskIdFor(w.plannedSessionId)) : w.planKey ? store.all('tasks').find((t) => t.workoutKey === w.planKey && !t.deletedAt) : undefined;
   if (task && task.status !== 'done' && !extra.partial) ops.push({ type: 'patch', collection: 'tasks', id: task.id, changes: { status: 'done' } });
   await store.commit({ actor: 'user', kind: 'movement.workout', description: `Antrenament terminat: ${w.name}`, ops });
@@ -437,7 +438,8 @@ export function cleanSet(s: Partial<SetLog>): Partial<SetLog> {
 /** Rândul de antrenament pentru un exercițiu planificat: valorile sunt sugestii până bifezi seria. */
 export function logFor(d: Pick<MovementData, 'workouts'>, c: StartContext, e: ExerciseTemplate, locationId: ID | null, machineProfileId?: ID | null): ExerciseLog {
   const profile = machineProfileId !== undefined ? machineProfileId : defaultProfileId(c.profiles, c.mset, e.exerciseId, locationId);
-  const base: ExerciseLog = { id: newId(), name: e.name, key: exerciseKey(e.name), sets: [], restSec: e.restSec ?? null, exerciseId: e.exerciseId ?? null, section: e.section ?? 'main', machineProfileId: profile, loadMode: e.loadMode ?? null, perSide: !!e.perSide, optional: !!e.optional, plan: e };
+  const base: ExerciseLog = { id: newId(), name: e.name, key: exerciseKey(e.name), sets: [], restSec: e.restSec ?? null, exerciseId: e.exerciseId ?? null, section: e.section ?? 'main', machineProfileId: profile, loadMode: e.loadMode ?? null, perSide: !!e.perSide, optional: !!e.optional, plan: e, ...(e.skip ? { skipped: true } : {}) };
+  if (e.setPlan?.length) { base.sets = e.setPlan.map((x) => ({ id: newId(), done: false, ...x })); return base; }
   const last = e.exerciseId ? lastOnMachine(d, seriesKey(base, locationId)) : lastResult(d as MovementData, base.key);
   const n = isCardio(e.loadMode) ? 1 : Math.max(1, e.sets);
   base.sets = Array.from({ length: n }, (_, i): SetLog => {
@@ -458,12 +460,50 @@ export async function startSession(store: Store, d: MovementData, c: StartContex
   const now = (opts.now ?? new Date()).toISOString();
   const cardio = entries.length > 0 && entries.every((e) => isCardio(e.loadMode));
   const rec: Workout = {
-    ...store.base('manual'), kind: 'workout', type: s?.kind === 'recovery' || cardio ? 'walking' : 'strength', name: opts.name ?? s?.title ?? 'Antrenament liber', date: opts.date, routineId: opts.routineId ?? null, planKey: null,
+    ...store.base('manual'), kind: 'workout', type: s?.kind === 'recovery' || cardio ? 'walking' : 'strength', name: opts.name ?? s?.title ?? 'Antrenament liber', date: opts.date, planKey: null,
     intensity: s?.kind === 'recovery' || cardio ? 'light' : null, status: 'active', startedAt: now, endedAt: null, pausedAt: null, pausedMs: 0, exercises: entries.map((e) => logFor(d, c, e, opts.locationId)), restUntil: null, notes: null,
-    plannedSessionId: s?.id ?? null, locationId: opts.locationId,
+    plannedSessionId: s?.id ?? null, locationId: opts.locationId, routineId: opts.routineId ?? s?.routineId ?? null,
   };
   await store.commit({ actor: 'user', kind: 'movement.workout', description: `Antrenament început: ${rec.name}`, ops: [{ type: 'put', collection: 'workouts', record: rec }] });
   return rec;
+}
+
+/** Adaugă un exercițiu în antrenamentul deschis, la finalul secțiunii lui. */
+export function addToWorkout(store: Store, d: MovementData, c: StartContext, w: Workout, entry: ExerciseTemplate) {
+  const fresh = logFor(d, c, entry, w.locationId ?? null);
+  const rank = { warmup: 0, main: 1, cooldown: 2 }, r = (e: ExerciseLog) => rank[e.section ?? 'main'];
+  return updateExercises(store, w, (xs) => { const at = xs.findIndex((x) => r(x) > r(fresh)); return at < 0 ? [...xs, fresh] : [...xs.slice(0, at), fresh, ...xs.slice(at)]; }).then(() => fresh.id);
+}
+
+/** Scoate exercițiul din antrenamentul deschis; seriile bifate se pierd doar dacă o ceri (se poate anula). */
+export const removeFromWorkout = (store: Store, w: Workout, exId: ID) => updateExercises(store, w, (xs) => xs.filter((e) => e.id !== exId));
+
+/** Antrenamentul de la început: exercițiile planificate revin, iar seriile deja bifate rămân. */
+export function restoreWorkout(store: Store, d: MovementData, c: StartContext, w: Workout, entries: ExerciseTemplate[]) {
+  return updateExercises(store, w, (xs) => {
+    const worked = (e: ExerciseLog) => e.sets.some((s) => s.done);
+    const used = new Set<ID>();
+    const back = entries.map((t) => {
+      const cur = xs.find((e) => !used.has(e.id) && e.exerciseId === (t.exerciseId ?? null) && e.key === exerciseKey(t.name) && (e.section ?? 'main') === (t.section ?? 'main'));
+      if (cur) used.add(cur.id);
+      if (!cur || !worked(cur)) return logFor(d, c, t, w.locationId ?? null);
+      const fresh = logFor(d, c, t, w.locationId ?? null, cur.machineProfileId);
+      const done = cur.sets.filter((s) => s.done);
+      return { ...cur, skipped: false, plan: t, sets: [...done, ...fresh.sets.slice(done.length)] };
+    });
+    return [...back, ...xs.filter((e) => !used.has(e.id) && worked(e))];
+  });
+}
+
+/** Notița din ultima sesiune cu exercițiul: a lui sau, dacă lipsește, a antrenamentului. */
+export function lastNote(d: Pick<MovementData, 'workouts'>, e: Pick<ExerciseLog, 'key' | 'exerciseId'>, exceptWorkoutId?: ID): { date: LocalDate; text: string } | null {
+  for (const w of d.workouts.filter((x) => x.status === 'done' && x.id !== exceptWorkoutId).sort((a, b) => b.date.localeCompare(a.date) || (b.endedAt ?? '').localeCompare(a.endedAt ?? ''))) {
+    const x = w.exercises.find((y) => (e.exerciseId ? y.exerciseId === e.exerciseId : y.key === e.key) && y.sets.some((s) => s.done));
+    if (!x) continue;
+    const text = x.note?.trim() || w.notes?.trim();
+    return text ? { date: w.date, text } : null;
+  }
+  return null;
 }
 
 /** Valoarea unei serii; pe prima serie nebifată o copiază și la următoarele nebifate, care aveau aceeași valoare. */
@@ -524,12 +564,51 @@ export function setCounts(w: Workout) {
 
 /* ---------- Activitate rapidă ---------- */
 
-export async function logActivity(store: Store, input: { type: MovementType; date: LocalDate; minutes?: number | null; notes?: string | null; intensity?: Intensity | null; planKey?: string | null; name?: string | null; fromTask?: boolean }) {
-  if (input.minutes != null && (!Number.isInteger(input.minutes) || input.minutes < 1 || input.minutes > 24 * 60)) throw new Error('Durata e între 1 și 1440 de minute.');
+export async function logActivity(store: Store, input: { type: MovementType; date: LocalDate; minutes?: number | null; notes?: string | null; intensity?: Intensity | null; planKey?: string | null; name?: string | null; fromTask?: boolean; distanceKm?: number | null; calories?: number | null; startedAt?: Instant | null }) {
+  const bad = validateLog(input);
+  if (bad) throw new Error(bad);
   if (input.planKey && store.all('workouts').some((w) => !w.deletedAt && w.status === 'done' && w.planKey === input.planKey)) return null; // fără dubluri
-  const rec: Workout = { ...store.base('manual'), kind: 'activity', type: input.type, name: input.name ?? TYPE_LABEL[input.type], date: input.date, status: 'done', minutes: input.minutes ?? null, intensity: input.intensity ?? null, planKey: input.planKey ?? null, fromTask: input.fromTask ?? false, exercises: [], notes: input.notes ?? null, startedAt: null, endedAt: null };
+  const rec: Workout = { ...store.base('manual'), kind: 'activity', type: input.type, name: input.name?.trim() || TYPE_LABEL[input.type], date: input.date, status: 'done', minutes: input.minutes ?? null, intensity: input.intensity ?? null, planKey: input.planKey ?? null, fromTask: input.fromTask ?? false, exercises: [], notes: input.notes?.trim() || null, startedAt: input.startedAt ?? null, endedAt: null, distanceKm: input.distanceKm ?? null, calories: input.calories ?? null, bodyKg: store.all('movementSettings')[0]?.bodyWeightKg ?? null };
   await store.commit({ actor: 'user', kind: 'movement.activity', description: `${TYPE_LABEL[input.type]}${input.minutes ? ` · ${input.minutes} min` : ''}`, ops: [{ type: 'put', collection: 'workouts', record: rec }] });
   return rec;
+}
+
+const between = (x: number | null | undefined, a: number, b: number) => x == null || (Number.isFinite(x) && x >= a && x <= b);
+export interface LogFields { minutes?: number | null; distanceKm?: number | null; calories?: number | null }
+export function validateLog(x: LogFields): string | null {
+  if (!between(x.minutes, 1, 1440) || (x.minutes != null && !Number.isInteger(x.minutes))) return 'Durata e între 1 și 1440 de minute.';
+  if (!between(x.distanceKm, 0, 500)) return 'Distanța e între 0 și 500 km.';
+  if (!between(x.calories, 0, 5000)) return 'Caloriile sunt între 0 și 5000.';
+  return null;
+}
+
+export type LogEdit = Partial<Pick<Workout, 'name' | 'type' | 'date' | 'minutes' | 'intensity' | 'distanceKm' | 'calories' | 'notes' | 'feel' | 'startedAt' | 'locationId' | 'partial'>>;
+/** Corectează o sesiune sau o activitate încheiată. Totalurile și provocările se recalculează singure, din ea. */
+export async function editLog(store: Store, w0: Workout, ch: LogEdit) {
+  const w = store.get('workouts', w0.id);
+  if (!w || w.deletedAt) throw new Error('Înregistrarea nu mai există.');
+  const bad = validateLog(ch) ?? (ch.name !== undefined && !ch.name.trim() ? 'Dă un nume activității.' : null);
+  if (bad) throw new Error(bad);
+  const changes: Partial<Workout> = { ...ch, ...(ch.name !== undefined ? { name: ch.name.trim() } : {}), ...(ch.notes !== undefined ? { notes: ch.notes?.trim() || null } : {}) };
+  // alt timp: ora de început rămâne, se mută doar ziua
+  const days = ch.date && ch.date !== w.date ? Math.round((Date.parse(ch.date) - Date.parse(w.date)) / 86400000) : 0;
+  const move = (x?: Instant | null) => (x && days ? new Date(Date.parse(x) + days * 86400000).toISOString() : (x ?? null));
+  if (days && ch.startedAt === undefined) { changes.startedAt = move(w.startedAt); changes.endedAt = move(w.endedAt); }
+  // o durată confirmată de tine nu mai e estimarea din agendă
+  if (ch.minutes !== undefined && ch.minutes !== w.minutes && w.fromTask) changes.fromTask = false;
+  return store.commit({ actor: 'user', kind: 'movement.edit', description: `Corectat: ${changes.name ?? w.name}`, ops: [{ type: 'patch', collection: 'workouts', id: w.id, changes }] });
+}
+
+/** Șablonul dispare și din planul săptămânal; sesiunile programate și istoricul au copia lor și rămân. */
+export async function deleteRoutine(store: Store, r: WorkoutRoutine) {
+  const ops: Op[] = [{ type: 'delete', collection: 'workoutRoutines', id: r.id }];
+  const st = store.all('wellnessSettings')[0];
+  if (st) {
+    const out = (xs: PlanEntry[]) => xs.filter((p) => p.routineId !== r.id);
+    if (out(st.plan).length !== st.plan.length || st.planPhases?.some((p) => out(p.plan).length !== p.plan.length)) ops.push({ type: 'patch', collection: 'wellnessSettings', id: st.id, changes: { plan: out(st.plan), ...(st.planPhases ? { planPhases: st.planPhases.map((p) => ({ ...p, plan: out(p.plan) })) } : {}) } });
+  }
+  for (const o of store.all('planOverrides')) if (o.type === 'add' && o.routineId === r.id && !o.deletedAt) ops.push({ type: 'delete', collection: 'planOverrides', id: o.id });
+  return store.commit({ actor: 'user', kind: 'movement.routine', description: `Șablon șters: ${r.name}`, ops });
 }
 
 /* ---------- Statistici ---------- */
@@ -542,10 +621,11 @@ export function weekProgress(d: MovementData, weekStart: LocalDate) {
 
 export function countsBy(d: MovementData, period: 'week' | 'month', weekStartsOn: 0 | 1 = 1) {
   const m = new Map<string, { count: number; minutes: number }>();
+  const eff = effectiveMinutes(d.workouts);
   for (const w of d.workouts.filter((x) => x.status === 'done')) {
     const k = period === 'month' ? w.date.slice(0, 7) : addDays(w.date, -((weekday(w.date) - weekStartsOn + 7) % 7));
     const v = m.get(k) ?? { count: 0, minutes: 0 };
-    m.set(k, { count: v.count + 1, minutes: v.minutes + (w.minutes ?? 0) });
+    m.set(k, { count: v.count + 1, minutes: v.minutes + (eff.get(w.id) ?? workoutMinutes(w)) });
   }
   return m;
 }

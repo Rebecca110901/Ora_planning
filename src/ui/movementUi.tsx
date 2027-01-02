@@ -7,10 +7,10 @@ import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Switch, View } from 'react-native';
 import { newId } from '@/data/ids';
 import { useProfile, useStore } from '@/data/StoreProvider';
-import { isPlanDone, logActivity, movePlanned, plannedOn, QUICK_TYPES, saveWellnessSettings, setPlan, skipPlanned, TYPE_LABEL, type MovementData, type PlannedItem } from '@/domain/movement';
+import { isPlanDone, logActivity, movePlanned, plannedOn, saveWellnessSettings, setPlan, skipPlanned, type MovementData, type PlannedItem } from '@/domain/movement';
 import { addDays, toLocalDate, weekday } from '@/domain/time';
-import { defaultIntensity, INTENSITY_LABEL, moveWeek, MOVE_GOALS, phaseFor, splitDay } from '@/domain/wellnessDaily';
-import type { Intensity, LocalDate, MovementType, PlanEntry } from '@/domain/types';
+import { defaultIntensity, moveWeek, MOVE_GOALS, phaseFor, splitDay } from '@/domain/wellnessDaily';
+import type { LocalDate, PlanEntry } from '@/domain/types';
 import { Button, T } from './components';
 import { longDate } from './format';
 import { BottomSheet, Chip, Chips, DateField, Field, kitStyles, ProgressBar } from './kit';
@@ -20,23 +20,23 @@ import { DAY_SHORT, QuickNumber, SAGE } from './wellnessUi';
 
 const DAY_LONG = ['Duminică', 'Luni', 'Marți', 'Miercuri', 'Joi', 'Vineri', 'Sâmbătă'];
 
-/** Cele două obiective, fără dublarea minutelor: 30 min/zi ușor-mediu · 120 min/săptămână mediu-intens. */
-export function MoveGoals({ d, sel, weekStart }: { d: MovementData; sel: LocalDate; weekStart: LocalDate }) {
+/** Cele două obiective, unul lângă altul, sus în pagină. Fiecare minut se numără o singură dată. */
+export function MoveGoals({ d, sel, weekStart, onPress }: { d: MovementData; sel: LocalDate; weekStart: LocalDate; onPress?: () => void }) {
   const g = d.settings?.moveGoals ?? MOVE_GOALS;
   const day = splitDay(d.workouts, sel, g.dailyMin);
   const wk = moveWeek(d.workouts, weekStart, g);
-  return (
-    <View style={{ gap: space.sm }}>
-      <View>
-        <View style={{ flexDirection: 'row' }}><T v="label" style={{ flex: 1, color: colors.ink }}>Mișcare zilnică</T><T v="label" style={lining}>{day.daily}/{g.dailyMin} min</T></View>
-        <ProgressBar value={day.daily / g.dailyMin} color={SAGE} height={3} label="Mișcare zilnică" />
-      </View>
-      <View>
-        <View style={{ flexDirection: 'row' }}><T v="label" style={{ flex: 1, color: colors.ink }}>Efort mediu-intens săptămâna asta</T><T v="label" style={lining}>{wk.intense}/{g.weeklyIntenseMin} min</T></View>
-        <ProgressBar value={wk.intense / g.weeklyIntenseMin} color="#8FA487" height={3} label="Efort săptămânal" />
-      </View>
-      <T v="label" style={{ fontSize: 12 }}>{wk.activeDays} {wk.activeDays === 1 ? 'zi' : 'zile'} cu 30 de minute de mișcare săptămâna asta. Fiecare minut se numără o singură dată.</T>
+  const one = (label: string, v: number, goal: number, color: string) => (
+    <View style={{ flex: 1 }}>
+      <T v="label" style={{ fontSize: 13 }} numberOfLines={1}>{label}</T>
+      <T style={{ fontFamily: fonts.serif, fontSize: 25, lineHeight: 30, color: colors.ink, ...lining }}>{v}<T v="label" style={lining}> / {goal} min</T></T>
+      <View style={{ marginTop: 5 }}><ProgressBar value={v / goal} color={color} height={4} label={label} /></View>
     </View>
+  );
+  return (
+    <Pressable onPress={onPress} disabled={!onPress} accessibilityRole="button" accessibilityHint="Schimbă obiectivele" style={{ flexDirection: 'row', gap: space.xl }}>
+      {one('Mișcare azi', day.daily, g.dailyMin, SAGE)}
+      {one('Efort săptămânal', wk.intense, g.weeklyIntenseMin, '#B9A98C')}
+    </Pressable>
   );
 }
 
@@ -84,38 +84,6 @@ export function MoveSheet({ p, today, onClose, onMove }: { p: PlannedItem; today
       <Field label="Ziua"><Chips>{Array.from({ length: 7 }, (_, i) => addDays(today, i)).map((x) => <Chip key={x} small label={`${DAY_SHORT[weekday(x)]} ${Number(x.slice(8))}`} selected={to === x} onPress={() => setTo(x)} />)}</Chips></Field>
       <Field label="Altă dată"><DateField label="Data" value={to} onChange={setTo} defaultDate={today} emptyLabel="—" /></Field>
       <TimeField label="Ora (opțional)" value={time} onChange={setTime} />
-    </BottomSheet>
-  );
-}
-
-/* ---------- Log activity ---------- */
-
-export function LogActivitySheet({ date, onClose, onDone }: { date: LocalDate; onClose: () => void; onDone?: (m: string) => void }) {
-  const store = useStore();
-  const profile = useProfile();
-  const today = toLocalDate(new Date(), profile.timezone);
-  const [type, setType] = useState<MovementType>('walking');
-  const [d, setD] = useState<LocalDate | null>(date);
-  const [min, setMin] = useState<number | null>(null);
-  const [intensity, setIntensity] = useState<Intensity | null>(null);
-  const [err, setErr] = useState<string | null>(null);
-  const inten = intensity ?? defaultIntensity(type);
-  return (
-    <BottomSheet title="Log activity" onClose={onClose} footer={<Button label="Salvează" onPress={async () => {
-      try { await logActivity(store, { type, date: d ?? today, minutes: min, intensity: inten }); onDone?.(`${TYPE_LABEL[type]} înregistrat.`); onClose(); } catch (e) { setErr((e as Error).message); }
-    }} />}>
-      <Chips>{QUICK_TYPES.map((t) => <Chip key={t} label={TYPE_LABEL[t]} selected={type === t} onPress={() => setType(t)} />)}</Chips>
-      <Field label="Durata (opțional)">
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md, flexWrap: 'wrap' }}>
-          <QuickNumber value={min} onChange={setMin} step={5} label="Minute" suffix="min" width={52} />
-          <Chips>{[15, 30, 45, 60].map((m) => <Chip key={m} small label={`${m} min`} selected={min === m} onPress={() => setMin(m)} />)}</Chips>
-        </View>
-      </Field>
-      <Field label="Intensitate" hint="Ușoară/medie → cele 30 min zilnice · medie/intensă → cele 120 min săptămânale">
-        <Chips>{(['light', 'moderate', 'vigorous'] as Intensity[]).map((i) => <Chip key={i} small label={INTENSITY_LABEL[i]} selected={inten === i} onPress={() => setIntensity(i)} />)}</Chips>
-      </Field>
-      <Field label="Data"><DateField label="Data" value={d} onChange={setD} defaultDate={today} emptyLabel="Azi" /></Field>
-      {err ? <T v="label" style={{ color: colors.warning, marginTop: space.sm }}>{err}</T> : null}
     </BottomSheet>
   );
 }

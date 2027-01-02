@@ -304,7 +304,7 @@ function ConfigSheet({ s, onClose }: { s: RitualSources; onClose: () => void }) 
 
 /* ---------- Today’s movement ---------- */
 
-const MOVE_ICON: Record<MovementType, Icon> = { strength: Dumbbell, pilates: Flower2, yoga: Flower2, stretching: Flower2, cardio: HeartPulse, walking: Footprints, running: Footprints, cycling: Bike, other: Activity };
+const MOVE_ICON: Record<MovementType, Icon> = { strength: Dumbbell, pilates: Flower2, yoga: Flower2, stretching: Flower2, mobility: Flower2, cardio: HeartPulse, walking: Footprints, running: Footprints, cycling: Bike, other: Activity };
 
 function TodayMovement({ today }: { today: LocalDate }) {
   const m = useMovement();

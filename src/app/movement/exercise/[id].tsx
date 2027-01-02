@@ -2,19 +2,21 @@
  * Execution Guide — ilustrația ta (ambele poziții), pregătirea aparatului, execuția, greșelile,
  * alternativele, reglajele tale pe fiecare aparat și Gym Confidence.
  */
-import { router, useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams, type Href } from 'expo-router';
 import { ChevronRight } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
 import { Image, Linking, Pressable, StyleSheet, View } from 'react-native';
 import { newId } from '@/data/ids';
 import { useStore } from '@/data/StoreProvider';
-import { CONFIDENCE_LABEL, confidenceOf, deleteProfile, ensureMovement, isMachine, LOAD_LABEL, profilesFor, saveProfile, setConfidence, SETTING_LABEL, type ProfileDraft } from '@/domain/movementLibrary';
+import { CONFIDENCE_LABEL, confidenceOf, deleteCustomExercise, deleteProfile, ensureMovement, isMachine, profilesFor, saveProfile, setConfidence, SETTING_LABEL, type ProfileDraft } from '@/domain/movementLibrary';
 import { exerciseSeries } from '@/domain/movementStats';
 import type { Confidence, ExerciseDefinition, MachineProfile } from '@/domain/types';
 import { pickImage } from '@/ui/attachments';
-import { Button, Screen, StatusNote, T } from '@/ui/components';
+import { Button, Screen, T } from '@/ui/components';
 import { BackButton, BottomSheet, Chip, Chips, Field, Input, kitStyles } from '@/ui/kit';
-import { Art, LinkBtn, mStyles, num, shortDate, useMovement, type Movement } from '@/ui/movementKit';
+import { Art, ExerciseForm, LinkBtn, mStyles, shortDate, useAct, usedText, useMovement, type Movement } from '@/ui/movementKit';
+import { openSession } from '@/ui/movementSession';
+import { useTaskSheet } from '@/ui/TaskSheet';
 import { colors, fonts, lining, radius, space } from '@/ui/theme';
 
 const LEVELS: Confidence[] = ['learn', 'familiar', 'confident'];
@@ -26,13 +28,16 @@ export default function Guide() {
   const e = m.byId.get(id);
   const [view, setView] = useState<'both' | 0 | 1>('both');
   const [edit, setEdit] = useState<MachineProfile | 'new' | null>(null);
-  const [msg, setMsg] = useState<string | null>(null);
+  const [all, setAll] = useState(false);
+  const [own, setOwn] = useState<null | 'edit' | 'delete'>(null);
+  const act = useAct();
+  const { notify: setMsg } = useTaskSheet();
   useEffect(() => { void ensureMovement(store); }, [store]);
   if (!e) return <Screen><BackButton fallback="/movement" /><T style={{ fontFamily: fonts.serifItalic, fontSize: 22, color: colors.muted, marginTop: space.xl }}>{m.list.length ? 'Exercițiul nu e în bibliotecă.' : 'Se deschide biblioteca…'}</T></Screen>;
   const ill = e.illustration;
   const level = confidenceOf(m.mset, e);
   const machines = profilesFor(m.profiles, e.id).sort((a, b) => Number(b.locationId === loc) - Number(a.locationId === loc));
-  const last = exerciseSeries(m.d).filter((x) => x.exerciseId === e.id).slice(0, 4);
+  const last = exerciseSeries(m.d).filter((x) => x.exerciseId === e.id).flatMap((x) => x.points.map((p) => ({ x, p }))).sort((a, b) => b.p.date.localeCompare(a.p.date));
   const machine = isMachine(e);
   return (
     <Screen>
@@ -41,7 +46,8 @@ export default function Guide() {
       <T v="label" style={{ marginTop: 2 }}>{[e.nameRo, e.muscles.join(', ')].filter(Boolean).join(' · ')}</T>
       {e.equipment ? <T v="label" style={{ fontSize: 13 }}>{e.equipment[0].toUpperCase() + e.equipment.slice(1)}</T> : null}
 
-      <View style={{ marginTop: space.lg }}>
+      {e.custom ? <View style={{ flexDirection: 'row', gap: space.xl }}><LinkBtn strong label="Editează" onPress={() => setOwn('edit')} /><LinkBtn label="Șterge" onPress={() => setOwn('delete')} /></View> : null}
+      <View style={{ marginTop: space.lg, ...(ill ? {} : { maxWidth: 180 }) }}>
         {ill && view !== 'both' ? <Art ill={ill} name={e.name} frame={view} /> : <Art ill={ill} name={e.name} />}
         {ill ? (
           <>
@@ -95,12 +101,26 @@ export default function Guide() {
 
       {last.length ? (
         <>
-          <T style={mStyles.h}>Ultimele valori</T>
-          {last.map((x) => { const p = x.points.at(-1)!; return <View key={x.key} style={[kitStyles.row, { paddingVertical: space.sm }]}><T v="label" style={{ flex: 1 }}>{[m.machineName(x.machineProfileId), m.locName(x.locationId)].filter(Boolean).join(', ') || 'Fără locație'} · {shortDate(p.date)}</T><T v="label" style={{ color: colors.ink, ...lining }}>{p.weight != null ? `${num(p.weight)} ${x.loadMode ? LOAD_LABEL[x.loadMode] : 'kg'}` : p.seconds != null ? `${p.seconds} s` : p.minutes != null ? `${p.minutes} min` : p.reps != null ? `${p.reps} repetări` : '–'}</T></View>; })}
+          <T style={mStyles.h}>Istoricul tău</T>
+          {last.slice(0, all ? 60 : 4).map(({ x, p }) => (
+            <Pressable key={x.key + p.workoutId} onPress={() => openSession(p.workoutId)} accessibilityRole="button" accessibilityHint="Deschide sesiunea" style={[kitStyles.row, { paddingVertical: space.sm }]}>
+              <View style={{ flex: 1 }}>
+                <T v="label" style={{ fontSize: 13, ...lining }}>{[shortDate(p.date), m.machineName(x.machineProfileId), m.locName(x.locationId)].filter(Boolean).join(' · ')}</T>
+                <T v="body" style={lining}>{usedText({ sets: p.log, loadMode: x.loadMode })}</T>
+                {p.note ? <T style={{ fontFamily: fonts.serifItalic, fontSize: 16, lineHeight: 21, color: colors.ink }}>{p.note}</T> : null}
+              </View>
+            </Pressable>
+          ))}
+          {last.length > 4 && !all ? <LinkBtn strong label="Tot istoricul" onPress={() => setAll(true)} /> : null}
         </>
       ) : null}
       {e.sourceLinks.map((u) => <LinkBtn key={u} label={`Sursă: ${u.replace(/^https:\/\/(www\.)?/, '').split('/')[0]}`} onPress={() => { void Linking.openURL(u); }} />)}
-      {msg ? <StatusNote>{msg}</StatusNote> : null}
+      {own === 'edit' ? <ExerciseForm exercise={e} onClose={() => setOwn(null)} onSaved={() => { setOwn(null); setMsg('Exercițiul e modificat. Sesiunile făcute rămân la fel.'); }} /> : null}
+      {own === 'delete' ? (
+        <BottomSheet title="Ștergi exercițiul?" onClose={() => setOwn(null)} footer={<View style={{ gap: space.sm }}><Button label="Șterge" variant="danger" onPress={() => { setOwn(null); if (router.canGoBack()) router.back(); else router.replace('/movement/library' as Href); void act(() => deleteCustomExercise(store, e), `${e.name}: șters din bibliotecă.`); }} /><Button label="Păstrează" variant="ghost" onPress={() => setOwn(null)} /></View>}>
+          <T v="label" style={{ lineHeight: 20 }}>Dispare din bibliotecă. Sesiunile și antrenamentele în care l-ai folosit îl păstrează.</T>
+        </BottomSheet>
+      ) : null}
       {edit ? <MachineSheet m={m} e={e} profile={edit === 'new' ? null : edit} loc={loc ?? null} onClose={() => setEdit(null)} onDone={setMsg} /> : null}
     </Screen>
   );

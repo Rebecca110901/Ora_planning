@@ -3,19 +3,22 @@
  * alegerea unui exercițiu din bibliotecă. Fără iconițe în locul ilustrațiilor.
  */
 import { Image } from 'expo-image';
-import { Check, Plus, RotateCcw, Square, Timer } from 'lucide-react-native';
+import { Activity, Bike, Check, Dumbbell, Flower2, Footprints, HeartPulse, Minus, MoreVertical, Plus, RotateCcw, SlidersHorizontal, Square, Timer, type LucideIcon } from 'lucide-react-native';
 import { useEffect, useMemo, useState } from 'react';
 import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { newId } from '@/data/ids';
 import { useCollection, useProfile, useStore } from '@/data/StoreProvider';
-import { editSet, lastElsewhere, lastOnMachine, patchWorkout, toggleSet, updateExercises, type LastUse, type MovementData, type StartContext } from '@/domain/movement';
-import { addCustomExercise, addLocation, CATEGORY_LABEL, hasWeight, isCardio, isHold, LOAD_LABEL, searchExercises, seriesKey } from '@/domain/movementLibrary';
+import { cleanSet, editSet, lastElsewhere, lastNote, lastOnMachine, patchWorkout, toggleSet, updateExercises, type LastUse, type MovementData, type StartContext } from '@/domain/movement';
+import { addCustomExercise, addLocation, CATEGORY_LABEL, editCustomExercise, EQUIPMENT, filterExercises, hasWeight, isCardio, isHold, LOAD_LABEL, muscleGroups, MUSCLES, seriesKey, type CustomDraft, type LibraryFilter } from '@/domain/movementLibrary';
+import type { Energy } from '@/domain/movementMinutes';
 import { toLocalDate } from '@/domain/time';
-import type { ExerciseDefinition, ExerciseIllustration, ExerciseLog, ID, LoadMode, SetLog, Workout } from '@/domain/types';
+import type { ExerciseDefinition, ExerciseIllustration, ExerciseLog, ID, LoadMode, MovementType, SetLog, Workout } from '@/domain/types';
 import { Button, T } from './components';
 import { longDate } from './format';
 import { BottomSheet, Chip, Chips, Field, Input, kitStyles } from './kit';
-import { colors, fonts, hairline, lining, radius, space } from './theme';
+import { NoArtSprig } from './movementArt';
+import { useTaskSheet } from './TaskSheet';
+import { colors, fonts, hairline, lining, pastel, radius, space } from './theme';
 import { SAGE, useMovementData } from './wellnessUi';
 
 const ART: Record<string, number> = {
@@ -87,7 +90,7 @@ export function Art({ ill, name, frame, width = '100%' }: { ill?: ExerciseIllust
   if (!ill || !src || failed) {
     return (
       <View style={[s.noArt, { width, aspectRatio: frame === undefined ? 2 : 1 }]} accessible accessibilityLabel={`${name}, fără ilustrație`}>
-        <T style={{ fontFamily: fonts.serifItalic, fontSize: 26, lineHeight: 32, color: colors.faint }}>{name.slice(0, 1)}</T>
+        <NoArtSprig size={frame === undefined ? 74 : '64%'} />
       </View>
     );
   }
@@ -134,17 +137,32 @@ export function setText(st: SetLog, mode?: LoadMode | null) {
   return [kg, st.reps != null ? String(st.reps) : ''].filter(Boolean).join(' × ');
 }
 
-export const usedText = (u: LastUse) => u.sets.map((x) => setText(x, u.loadMode)).join(', ');
+/** „30 kg · 12 / 12 / 10 repetări”, cu felul greutății acolo unde contează (pe ganteră). */
+export function usedText(u: Pick<LastUse, 'sets' | 'loadMode'>) {
+  const xs = u.sets;
+  if (isCardio(u.loadMode)) return `${xs.reduce((n, x) => n + (x.minutes ?? 0), 0)} min`;
+  if (isHold(u.loadMode)) return `${xs.map((x) => x.seconds ?? '–').join(' / ')} s`;
+  const kg = [...new Set(xs.map((x) => x.weight).filter((x): x is number => x != null))];
+  const reps = `${xs.map((x) => x.reps ?? '–').join(' / ')} repetări`;
+  return kg.length && hasWeight(u.loadMode) ? `${(kg.length === 1 ? kg : xs.map((x) => x.weight ?? 0)).map(num).join(' / ')} ${u.loadMode === 'dumbbell_each_kg' ? 'kg pe ganteră' : 'kg'} · ${reps}` : reps;
+}
 
-/** „Ultima dată aici…” sau, doar ca informație, ce ai folosit în altă parte. */
+/** Last time: ce ai făcut ultima dată pe același aparat; pe altul, doar ca informație. Fără recomandări. */
 export function LastInfo({ m, e, locationId, exceptId }: { m: Movement; e: ExerciseLog; locationId?: ID | null; exceptId?: ID }) {
-  if (isCardio(e.loadMode)) return null;
+  const [open, setOpen] = useState(false);
   const here = lastOnMachine(m.d, seriesKey(e, locationId), exceptId);
-  if (here) return <T v="label" style={s.small}>Ultima dată ({shortDate(here.date)}): {usedText(here)}</T>;
-  const other = hasWeight(e.loadMode) ? lastElsewhere(m.d, e, locationId, exceptId) : null;
-  if (!other) return <T v="label" style={s.small}>Prima dată{hasWeight(e.loadMode) ? '. Începe ușor.' : ''}</T>;
-  const where = [m.machineName(other.machineProfileId), m.locName(other.locationId)].filter(Boolean).join(', ') || 'istoric anterior';
-  return <T v="label" style={s.small}>Alt aparat ({where}, {shortDate(other.date)}): {usedText(other)}. Nu e neapărat echivalent.</T>;
+  const other = here ? null : hasWeight(e.loadMode) ? lastElsewhere(m.d, e, locationId, exceptId) : null;
+  const u = here ?? other;
+  if (!u) return null;
+  const note = lastNote(m.d, e, exceptId);
+  const where = other ? [m.machineName(other.machineProfileId), m.locName(other.locationId)].filter(Boolean).join(', ') || 'alt aparat' : '';
+  return (
+    <View style={{ marginTop: 4 }}>
+      <T v="label" style={s.small}>Last time, {shortDate(u.date)}{where ? `, ${where}` : ''}</T>
+      <T v="label" style={[s.small, { color: colors.ink }]}>{usedText(u)}</T>
+      {note ? <Pressable onPress={() => setOpen((x) => !x)} accessibilityRole="button" accessibilityState={{ expanded: open }} hitSlop={8}><T v="label" style={[s.small, open ? { fontFamily: fonts.serifItalic, fontSize: 16, lineHeight: 21, color: colors.ink } : { textDecorationLine: 'underline' }]}>{open ? note.text : 'Vezi notița'}</T></Pressable> : null}
+    </View>
+  );
 }
 
 export function SetCircle({ n, done, onPress, label }: { n: number; done: boolean; onPress?: () => void; label: string }) {
@@ -155,35 +173,56 @@ export function SetCircle({ n, done, onPress, label }: { n: number; done: boolea
   );
 }
 
-/** Seriile unui exercițiu, cu valorile efective. `ensure` pornește sesiunea dacă nu e începută. */
-export function SetRows({ m, e, index, ensure, onMsg }: { m: Movement; e: ExerciseLog; index: number; ensure: () => Promise<Workout>; onMsg: (x: string) => void }) {
+export interface SetOps { edit: (i: number, ch: Partial<SetLog>) => void; add: () => void; remove: (i: number) => void; /** lipsește înainte de începere: nu e nimic de bifat încă */ toggle?: (i: number) => void }
+
+/** Operațiile pe un antrenament salvat (deschis sau din istoric). Fiecare atingere se scrie imediat. */
+export function useSetOps(m: Movement, e: ExerciseLog | undefined, w: Workout | null, onErr: (x: string) => void): SetOps | null {
   const store = useStore();
-  const run = async (fn: (w: Workout, ex: ExerciseLog) => Promise<unknown>) => { try { const w = await ensure(); await fn(w, w.exercises.find((x) => x.id === e.id) ?? w.exercises[index]); } catch (x) { onMsg((x as Error).message); } };
+  if (!e || !w) return null;
+  const run = (fn: (w: Workout) => Promise<unknown>) => { const cur = store.get('workouts', w.id); if (cur) fn(cur).catch((x: Error) => onErr(x.message)); };
+  const sets = (fn: (xs: SetLog[]) => SetLog[]) => run((x) => updateExercises(store, x, (xs) => xs.map((y) => (y.id === e.id ? { ...y, sets: fn(y.sets) } : y))));
+  const rest = w.status === 'active' && m.d.settings?.autoRest && !isCardio(e.loadMode) ? (e.restSec ?? m.d.settings.defaultRestSec) : null;
+  return {
+    // în istoric se corectează doar seria atinsă; în timpul antrenamentului valoarea trece și la seriile următoare
+    edit: (i, ch) => (w.status === 'done' ? sets((xs) => xs.map((y, k) => (k === i ? { ...y, ...cleanSet(ch) } : y))) : run((x) => editSet(store, x, e.id, e.sets[i].id, ch))),
+    add: () => sets((xs) => (xs.length >= 20 ? xs : [...xs, { ...xs.at(-1)!, id: newId(), done: w.status === 'done', doneAt: null }])),
+    remove: (i) => sets((xs) => (xs.length > 1 ? xs.filter((_, k) => k !== i) : xs)),
+    toggle: (i) => run((x) => toggleSet(store, x, e.id, e.sets[i].id, new Date(), rest)),
+  };
+}
+
+export function SetRows({ e, ops }: { e: ExerciseLog; ops: SetOps }) {
   const cardio = isCardio(e.loadMode), hold = isHold(e.loadMode), kg = hasWeight(e.loadMode);
   return (
     <View>
       {kg ? <T v="label" style={[s.small, { marginTop: space.sm }]}>Greutatea: {e.loadMode ? LOAD_LABEL[e.loadMode] : 'kg'}{e.perSide ? ' · repetări pe fiecare parte' : ''}</T> : e.perSide ? <T v="label" style={[s.small, { marginTop: space.sm }]}>Repetări pe fiecare parte</T> : null}
-      {e.sets.map((st, i) => {
-        const edit = (ch: Partial<SetLog>) => run((w, x) => editSet(store, w, x.id, x.sets[i].id, ch));
-        return (
-          <View key={st.id} style={[s.set, st.done && { backgroundColor: '#EEF1EA' }]}>
-            {cardio ? null : <T v="label" style={{ width: 16, ...lining }}>{i + 1}</T>}
-            {kg ? <NumInput decimal value={st.weight} onChange={(v) => edit({ weight: v })} label={`Greutate, seria ${i + 1}`} unit="kg" /> : null}
-            {cardio ? <NumInput value={st.minutes} onChange={(v) => edit({ minutes: v })} label="Minute efective" unit="minute" /> : hold ? <NumInput value={st.seconds} onChange={(v) => edit({ seconds: v })} label={`Secunde, seria ${i + 1}`} unit="secunde" /> : <NumInput value={st.reps} onChange={(v) => edit({ reps: v })} label={`Repetări, seria ${i + 1}`} unit="repetări" />}
-            <View style={{ flex: 1 }} />
-            <Pressable onPress={() => run((w, x) => toggleSet(store, w, x.id, x.sets[i].id, new Date(), m.d.settings?.autoRest && !cardio ? (x.restSec ?? m.d.settings.defaultRestSec) : null))} accessibilityRole="checkbox" accessibilityState={{ checked: st.done }} accessibilityLabel={cardio ? `${e.name} gata` : `Seria ${i + 1} gata`} style={[s.check, st.done && { backgroundColor: SAGE, borderColor: SAGE }]}>
-              <Check size={21} color={st.done ? colors.onPrimary : colors.faint} strokeWidth={2.2} />
+      {e.sets.map((st, i) => (
+        <View key={st.id} style={[s.set, st.done && { backgroundColor: '#EEF1EA' }]}>
+          {cardio ? null : <T v="label" style={{ width: 14, textAlign: 'center', ...lining }}>{i + 1}</T>}
+          {kg ? <NumInput width={60} decimal value={st.weight} onChange={(v) => ops.edit(i, { weight: v })} label={`Greutate, seria ${i + 1}`} unit="kg" /> : null}
+          {cardio ? <NumInput value={st.minutes} onChange={(v) => ops.edit(i, { minutes: v })} label="Minute efective" unit="minute" /> : hold ? <NumInput value={st.seconds} onChange={(v) => ops.edit(i, { seconds: v })} label={`Secunde, seria ${i + 1}`} unit="secunde" /> : <NumInput width={60} value={st.reps} onChange={(v) => ops.edit(i, { reps: v })} label={`Repetări, seria ${i + 1}`} unit="repetări" />}
+          <View style={{ flex: 1 }} />
+          {e.sets.length > 1 ? <Pressable onPress={() => ops.remove(i)} accessibilityRole="button" accessibilityLabel={`Scoate seria ${i + 1}`} style={s.minus}><Minus size={16} color={colors.muted} strokeWidth={1.6} /></Pressable> : null}
+          {ops.toggle ? (
+            <Pressable onPress={() => ops.toggle!(i)} accessibilityRole="checkbox" accessibilityState={{ checked: st.done }} accessibilityLabel={cardio ? `${e.name} gata` : `Seria ${i + 1} gata`} style={[s.check, st.done && { backgroundColor: SAGE, borderColor: SAGE }]}>
+              <Check size={20} color={st.done ? colors.onPrimary : colors.faint} strokeWidth={2.2} />
             </Pressable>
-          </View>
-        );
-      })}
-      {cardio ? null : (
-        <View style={{ flexDirection: 'row', gap: space.xl }}>
-          <LinkBtn label="Încă o serie" icon={<Plus size={14} color={colors.muted} strokeWidth={1.5} />} onPress={() => run((w, x) => updateExercises(store, w, (xs) => xs.map((y) => (y.id !== x.id || y.sets.length >= 20 ? y : { ...y, sets: [...y.sets, { ...y.sets.at(-1)!, id: newId(), done: false, doneAt: null }] }))))} />
-          {e.sets.length > 1 && !e.sets.at(-1)!.done ? <LinkBtn label="Scoate ultima" onPress={() => run((w, x) => updateExercises(store, w, (xs) => xs.map((y) => (y.id !== x.id ? y : { ...y, sets: y.sets.slice(0, -1) }))))} /> : null}
+          ) : null}
         </View>
-      )}
+      ))}
+      {cardio ? null : <LinkBtn label="Încă o serie" icon={<Plus size={14} color={colors.muted} strokeWidth={1.5} />} onPress={ops.add} />}
     </View>
+  );
+}
+
+/** O serie, pe scurt: număr, valoare, stare. Atingerea o bifează sau o debifează. */
+export function SetPill({ n, st, mode, label, onPress }: { n: number; st: SetLog; mode?: LoadMode | null; label: string; onPress?: () => void }) {
+  return (
+    <Pressable onPress={onPress} disabled={!onPress} accessibilityRole="checkbox" accessibilityState={{ checked: st.done, disabled: !onPress }} accessibilityLabel={`${label}, ${setText(st, mode)}`} style={[s.pill, st.done && { backgroundColor: '#E6EBE0', borderColor: '#C5D0BC' }]}>
+      <T v="label" style={{ fontSize: 12.5, width: 12, ...lining }}>{n}</T>
+      <T v="label" numberOfLines={1} style={{ flex: 1, color: colors.ink, fontSize: 13.5, ...lining }}>{setText(st, mode)}</T>
+      <View style={[s.pillDot, st.done && { backgroundColor: SAGE, borderColor: SAGE }]}>{st.done ? <Check size={12} color={colors.onPrimary} strokeWidth={2.6} /> : null}</View>
+    </Pressable>
   );
 }
 
@@ -242,51 +281,116 @@ export function LocationSheet({ m, value, onPick, onClose }: { m: Movement; valu
   );
 }
 
-/* ---------- Alege un exercițiu ---------- */
+/* ---------- Biblioteca ---------- */
 
-export function ExercisePicker({ m, title, suggested = [], onPick, onClose }: { m: Movement; title: string; suggested?: ID[]; onPick: (e: ExerciseDefinition) => void; onClose: () => void }) {
-  const [q, setQ] = useState('');
-  const [custom, setCustom] = useState(false);
-  const found = searchExercises(m.list, q);
-  const alt = q.trim() ? [] : suggested.map((id) => m.byId.get(id)).filter((e): e is ExerciseDefinition => !!e);
-  const row = (e: ExerciseDefinition, k = '') => (
-    <Pressable key={k + e.id} onPress={() => onPick(e)} accessibilityRole="button" style={[kitStyles.row, { paddingVertical: space.sm }]}>
+export const CAT_LABEL = (c: ExerciseDefinition['category']) => (c === 'other' ? 'Altele' : CATEGORY_LABEL[c]);
+const CATS = Object.keys(CATEGORY_LABEL) as ExerciseDefinition['category'][];
+
+export function ExerciseRow({ e, onPress, right }: { e: ExerciseDefinition; onPress: () => void; right?: React.ReactNode }) {
+  return (
+    <Pressable onPress={onPress} accessibilityRole="button" style={[kitStyles.row, { paddingVertical: space.sm }]}>
       <Art ill={e.illustration} name={e.name} frame={0} width={56} />
-      <View style={{ flex: 1 }}><T v="body">{e.name}</T>{e.nameRo || e.custom ? <T v="label" style={s.small}>{[e.nameRo, e.custom ? 'exercițiul tău' : ''].filter(Boolean).join(' · ')}</T> : null}</View>
+      <View style={{ flex: 1 }}><T v="body">{e.name}</T><T v="label" style={s.small} numberOfLines={1}>{[e.nameRo, e.custom ? 'al tău' : '', muscleGroups(e).slice(0, 2).join(', ')].filter(Boolean).join(' · ')}</T></View>
+      {right}
     </Pressable>
   );
+}
+
+/** Căutare și filtre, apoi lista pe categorii. Aceeași listă în bibliotecă și la alegerea unui exercițiu. */
+export function ExerciseBrowser({ m, suggested = [], onPick, right }: { m: Movement; suggested?: ID[]; onPick: (e: ExerciseDefinition) => void; right?: (e: ExerciseDefinition) => React.ReactNode }) {
+  const [f, setF] = useState<LibraryFilter>({});
+  const [show, setShow] = useState(false);
+  const found = filterExercises(m.list, f);
+  const on = [f.muscle, f.equipment, f.category, f.mine].filter(Boolean).length;
+  const alt = f.q?.trim() || on ? [] : suggested.map((id) => m.byId.get(id)).filter((e): e is ExerciseDefinition => !!e);
+  const pick = <K extends keyof LibraryFilter>(k: K, v: LibraryFilter[K]) => setF((x) => ({ ...x, [k]: x[k] === v ? null : v }));
+  return (
+    <View>
+      <Input value={f.q ?? ''} onChangeText={(q) => setF((x) => ({ ...x, q }))} placeholder="Caută: presă, fesieri, cablu…" accessibilityLabel="Caută un exercițiu" />
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+        <LinkBtn label={`Filtre${on ? ` · ${on}` : ''}`} icon={<SlidersHorizontal size={15} color={colors.muted} strokeWidth={1.5} />} onPress={() => setShow((x) => !x)} />
+        {on ? <LinkBtn label="Șterge filtrele" onPress={() => setF((x) => ({ q: x.q }))} /> : null}
+      </View>
+      {show ? (
+        <View style={{ gap: space.sm, marginBottom: space.sm }}>
+          <T v="meta">Grupe musculare</T><Chips>{MUSCLES.map((x) => <Chip key={x} small label={x} selected={f.muscle === x} onPress={() => pick('muscle', x)} />)}</Chips>
+          <T v="meta" style={{ marginTop: space.sm }}>Echipament</T><Chips>{EQUIPMENT.map((x) => <Chip key={x} small label={x} selected={f.equipment === x} onPress={() => pick('equipment', x)} />)}</Chips>
+          <T v="meta" style={{ marginTop: space.sm }}>Tip</T><Chips>{CATS.map((x) => <Chip key={x} small label={CAT_LABEL(x)} selected={f.category === x} onPress={() => pick('category', x)} />)}<Chip small label="Create de mine" selected={!!f.mine} onPress={() => setF((x) => ({ ...x, mine: !x.mine }))} /></Chips>
+        </View>
+      ) : null}
+      {alt.length ? <><T v="meta" style={s.group}>Alternative</T>{alt.map((e) => <ExerciseRow key={`a${e.id}`} e={e} onPress={() => onPick(e)} right={right?.(e)} />)}<T v="label" style={[s.small, { marginTop: space.sm }]}>Accent muscular apropiat, nu echivalente perfecte.</T></> : null}
+      {CATS.map((c) => { const xs = found.filter((e) => e.category === c); return xs.length ? <View key={c}><T v="meta" style={s.group}>{CAT_LABEL(c)}</T>{xs.map((e) => <ExerciseRow key={e.id} e={e} onPress={() => onPick(e)} right={right?.(e)} />)}</View> : null; })}
+      {!found.length ? <T v="label" style={{ marginTop: space.lg }}>{f.mine ? 'Niciun exercițiu creat de tine încă.' : 'Niciun exercițiu găsit.'}</T> : null}
+    </View>
+  );
+}
+
+export function ExercisePicker({ m, title, suggested, onPick, onClose }: { m: Movement; title: string; suggested?: ID[]; onPick: (e: ExerciseDefinition) => void; onClose: () => void }) {
+  const [custom, setCustom] = useState(false);
   return (
     <BottomSheet title={title} onClose={onClose}>
-      <Input value={q} onChangeText={setQ} placeholder="Caută: presă, fesieri, cablu…" accessibilityLabel="Caută un exercițiu" />
-      {alt.length ? <><T v="meta" style={s.group}>Alternative</T>{alt.map((e) => row(e, 'a'))}<T v="label" style={[s.small, { marginTop: space.sm }]}>Accent muscular apropiat, nu echivalente perfecte.</T></> : null}
-      {(Object.keys(CATEGORY_LABEL) as ExerciseDefinition['category'][]).map((c) => {
-        const xs = found.filter((e) => e.category === c);
-        return xs.length ? <View key={c}><T v="meta" style={s.group}>{CATEGORY_LABEL[c]}</T>{xs.map((e) => row(e))}</View> : null;
-      })}
-      {!found.length ? <T v="label" style={{ marginTop: space.lg }}>Niciun exercițiu găsit.</T> : null}
-      <LinkBtn strong label="Creează un exercițiu propriu" icon={<Plus size={16} color={colors.ink} strokeWidth={1.5} />} onPress={() => setCustom(true)} />
-      {custom ? <CustomSheet initial={q} onClose={() => setCustom(false)} onSaved={(e) => { setCustom(false); onPick(e); }} /> : null}
+      <LinkBtn strong label="Creează un exercițiu" icon={<Plus size={16} color={colors.ink} strokeWidth={1.5} />} onPress={() => setCustom(true)} />
+      <ExerciseBrowser m={m} suggested={suggested} onPick={onPick} />
+      {custom ? <ExerciseForm onClose={() => setCustom(false)} onSaved={(e) => { setCustom(false); onPick(e); }} /> : null}
     </BottomSheet>
   );
 }
 
 const MODES: LoadMode[] = ['machine_displayed_kg', 'cable_stack_kg', 'dumbbell_each_kg', 'single_dumbbell_kg', 'total_kg', 'plate_total_kg', 'bodyweight_reps', 'bodyweight_hold', 'cardio_time'];
 const MODE_NAME: Record<LoadMode, string> = { machine_displayed_kg: 'Aparat', cable_stack_kg: 'Cablu', dumbbell_each_kg: 'Două gantere', single_dumbbell_kg: 'O ganteră', total_kg: 'Bară sau greutate totală', plate_total_kg: 'Aparat cu discuri', bodyweight_reps: 'Fără greutate', bodyweight_hold: 'Menținere', cardio_time: 'Cardio' };
-function CustomSheet({ initial, onClose, onSaved }: { initial: string; onClose: () => void; onSaved: (e: ExerciseDefinition) => void }) {
+/** Exercițiul tău: doar numele e obligatoriu. Instrucțiunile sunt cele scrise de tine, aplicația nu adaugă altele. */
+export function ExerciseForm({ exercise, onClose, onSaved }: { exercise?: ExerciseDefinition; onClose: () => void; onSaved: (e: ExerciseDefinition) => void }) {
   const store = useStore();
-  const [name, setName] = useState(initial);
-  const [cat, setCat] = useState<ExerciseDefinition['category']>('lower');
-  const [mode, setMode] = useState<LoadMode>('dumbbell_each_kg');
-  const [notes, setNotes] = useState('');
+  const [f, setF] = useState<CustomDraft>(() => (exercise ? { name: exercise.name, nameRo: exercise.nameRo, category: exercise.category, loadMode: exercise.loadMode, muscles: muscleGroups(exercise), equipment: exercise.equipment, notes: exercise.execution.join('\n'), tips: exercise.commonMistakes.join('\n') } : { name: '', nameRo: '', category: 'lower', loadMode: 'dumbbell_each_kg', muscles: [], equipment: '', notes: '', tips: '' }));
   const [err, setErr] = useState<string | null>(null);
+  const up = (ch: Partial<CustomDraft>) => { setErr(null); setF((x) => ({ ...x, ...ch })); };
   return (
-    <BottomSheet title="Exercițiu propriu" onClose={onClose} footer={<Button label="Salvează" onPress={async () => { try { onSaved(await addCustomExercise(store, { name, category: cat, loadMode: mode, notes })); } catch (e) { setErr((e as Error).message); } }} />}>
-      <Field label="Denumire" error={err}><Input value={name} onChangeText={setName} autoFocus placeholder="ex. Bulgarian Split Squat" /></Field>
-      <Field label="Grupa"><Chips>{(Object.keys(CATEGORY_LABEL) as ExerciseDefinition['category'][]).map((c) => <Chip key={c} small label={c === 'other' ? 'Altele' : CATEGORY_LABEL[c]} selected={cat === c} onPress={() => setCat(c)} />)}</Chips></Field>
-      <Field label="Cu ce lucrezi" hint={`Se notează în: ${LOAD_LABEL[mode]}`}><Chips>{MODES.map((x) => <Chip key={x} small label={MODE_NAME[x]} selected={mode === x} onPress={() => setMode(x)} />)}</Chips></Field>
-      <Field label="Note (opțional)"><Input value={notes} onChangeText={setNotes} multiline /></Field>
+    <BottomSheet title={exercise ? 'Editează exercițiul' : 'Exercițiu nou'} onClose={onClose} footer={<View>{err ? <T v="label" style={{ color: colors.warning, marginBottom: space.sm }}>{err}</T> : null}<Button label="Salvează" onPress={async () => { try { onSaved(exercise ? await editCustomExercise(store, exercise, f) : await addCustomExercise(store, f)); } catch (e) { setErr((e as Error).message); } }} /></View>}>
+      <Field label="Denumire"><Input value={f.name} onChangeText={(name) => up({ name })} placeholder="ex. Hip Hinge" accessibilityLabel="Denumirea exercițiului" /></Field>
+      <Field label="În română (opțional)"><Input value={f.nameRo} onChangeText={(nameRo) => up({ nameRo })} accessibilityLabel="Denumirea în română" /></Field>
+      <Field label="Tip"><Chips>{CATS.map((c) => <Chip key={c} small label={CAT_LABEL(c)} selected={f.category === c} onPress={() => up({ category: c })} />)}</Chips></Field>
+      <Field label="Cu ce lucrezi" hint={exercise && exercise.loadMode !== f.loadMode ? 'Sesiunile vechi rămân cu greutatea citită ca înainte.' : `Se notează în: ${LOAD_LABEL[f.loadMode]}`}><Chips>{MODES.map((x) => <Chip key={x} small label={MODE_NAME[x]} selected={f.loadMode === x} onPress={() => up({ loadMode: x })} />)}</Chips></Field>
+      <Field label="Grupe musculare (opțional)"><Chips>{MUSCLES.map((x) => <Chip key={x} small label={x} selected={!!f.muscles?.includes(x)} onPress={() => up({ muscles: f.muscles?.includes(x) ? f.muscles.filter((y) => y !== x) : [...(f.muscles ?? []), x] })} />)}</Chips></Field>
+      <Field label="Echipament (opțional)"><Input value={f.equipment} onChangeText={(equipment) => up({ equipment })} placeholder="ex. bandă elastică" accessibilityLabel="Echipament" /></Field>
+      <Field label="Cum îl faci (opțional)" hint="Câte un pas pe rând"><Input value={f.notes} onChangeText={(notes) => up({ notes })} multiline accessibilityLabel="Cum îl faci" /></Field>
+      <Field label="La ce ești atentă (opțional)"><Input value={f.tips} onChangeText={(tips) => up({ tips })} multiline accessibilityLabel="La ce ești atentă" /></Field>
     </BottomSheet>
   );
+}
+
+/* ---------- Mici piese ---------- */
+
+/** O acțiune cu mesaj temporar și „Anulează”. Erorile apar în același loc. */
+export function useAct() {
+  const store = useStore();
+  const { notify } = useTaskSheet();
+  return async (fn: () => Promise<unknown>, msg?: string, undo = true): Promise<boolean> => {
+    const before = new Set(store.history(30).map((a) => a.id));
+    try {
+      await fn();
+      const mine = store.history(30).filter((a) => !before.has(a.id) && a.actor === 'user');
+      if (msg) notify(msg, undo && mine.length === 1 ? mine[0].id : undefined);
+      return true;
+    } catch (e) { notify((e as Error).message); return false; }
+  };
+}
+
+export function MenuRow({ label, onPress, danger, hint }: { label: string; onPress: () => void; danger?: boolean; hint?: string }) {
+  return <Pressable onPress={onPress} accessibilityRole="button" style={[kitStyles.row, { minHeight: 48, paddingVertical: space.sm }]}><View style={{ flex: 1 }}><T v="body" style={danger && { color: colors.warning }}>{label}</T>{hint ? <T v="label" style={s.small}>{hint}</T> : null}</View></Pressable>;
+}
+export function Dots({ label, onPress }: { label: string; onPress: () => void }) {
+  return <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label} style={s.dots}><MoreVertical size={19} color={colors.muted} strokeWidth={1.6} /></Pressable>;
+}
+export const kcalText = (e: Energy | null) => (e ? `${e.estimated ? '≈ ' : ''}${e.kcal} kcal` : '');
+export const estText = (r: [number, number]) => `${r[0] === r[1] ? '~' : `${r[0]}–`}${r[1]} min`;
+
+const TYPE_ICON: Record<MovementType, LucideIcon> = { strength: Dumbbell, pilates: Flower2, yoga: Flower2, stretching: Flower2, mobility: Flower2, cardio: HeartPulse, walking: Footprints, running: Footprints, cycling: Bike, other: Activity };
+/** Trei familii, ca în calendar: forță, mers și cardio, altele. */
+export const FAMILY = { strength: { label: 'Forță', color: SAGE }, cardio: { label: 'Mers și cardio', color: colors.softBlue }, other: { label: 'Alte activități', color: '#CBA8A0' } } as const;
+export const familyOf = (t: MovementType): keyof typeof FAMILY => (t === 'strength' ? 'strength' : ['walking', 'running', 'cycling', 'cardio'].includes(t) ? 'cardio' : 'other');
+export function TypeMark({ type, size = 38 }: { type: MovementType; size?: number }) {
+  const I = TYPE_ICON[type];
+  return <View aria-hidden style={{ width: size, height: size, borderRadius: size / 2, alignItems: 'center', justifyContent: 'center', backgroundColor: pastel(FAMILY[familyOf(type)].color, 0.28, colors.surfaceRaised) }}><I size={size * 0.46} color={colors.ink} strokeWidth={1.4} /></View>;
 }
 
 export type { MovementData };
@@ -301,8 +405,12 @@ const s = StyleSheet.create({
   noArt: { backgroundColor: '#F3EDE3', borderRadius: radius.sm, alignItems: 'center', justifyContent: 'center' },
   num: { ...lining, height: 44, textAlign: 'center', fontFamily: fonts.sansMedium, fontSize: 17, color: colors.ink, borderWidth: hairline, borderColor: colors.divider, borderRadius: radius.sm, backgroundColor: colors.surfaceRaised } as object,
   small: { fontSize: 12.5, lineHeight: 17, ...lining },
-  set: { flexDirection: 'row', alignItems: 'center', gap: space.md, marginTop: space.sm, padding: space.xs, borderRadius: radius.sm },
-  check: { width: 52, height: 48, borderRadius: radius.sm, borderWidth: 1.2, borderColor: colors.divider, alignItems: 'center', justifyContent: 'center' },
+  set: { flexDirection: 'row', alignItems: 'center', gap: space.sm, marginTop: space.sm, padding: space.xs, borderRadius: radius.sm },
+  minus: { width: 30, height: 44, alignItems: 'center', justifyContent: 'center' },
+  dots: { width: 40, height: 44, alignItems: 'center', justifyContent: 'center', marginRight: -10 },
+  pill: { flexBasis: '47%', flexGrow: 1, maxWidth: '50%', minHeight: 42, flexDirection: 'row', alignItems: 'center', gap: 5, paddingLeft: 10, paddingRight: 8, borderRadius: radius.sm, borderWidth: hairline, borderColor: colors.divider },
+  pillDot: { width: 20, height: 20, borderRadius: 10, borderWidth: 1.2, borderColor: '#C9C2B4', alignItems: 'center', justifyContent: 'center' },
+  check: { width: 46, height: 46, borderRadius: radius.sm, borderWidth: 1.2, borderColor: colors.divider, alignItems: 'center', justifyContent: 'center' },
   circleHit: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   circle: { width: 34, height: 34, borderRadius: 17, borderWidth: 1.2, borderColor: '#C9C2B4', alignItems: 'center', justifyContent: 'center' },
   link: { minHeight: 44, flexDirection: 'row', gap: 6, alignItems: 'center' },

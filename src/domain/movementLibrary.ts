@@ -216,18 +216,52 @@ export async function setConfidence(store: Store, exerciseId: ID, level: Confide
 
 /* ---------- Exerciții proprii ---------- */
 
-export interface CustomDraft { name: string; nameRo?: string; category: ExerciseDefinition['category']; loadMode: LoadMode; notes?: string }
+export interface CustomDraft { name: string; nameRo?: string; category: ExerciseDefinition['category']; loadMode: LoadMode; notes?: string; muscles?: string[]; equipment?: string; tips?: string }
+const lines = (s?: string) => (s ?? '').split('\n').map((x) => x.trim()).filter(Boolean);
+/** Câmpurile pe care le completezi tu: un rând = un pas. */
+const customFields = (d: CustomDraft) => ({ name: d.name.trim(), nameRo: d.nameRo?.trim() ?? '', category: d.category, loadMode: d.loadMode, equipment: d.equipment?.trim() ?? '', muscles: d.muscles ?? [], execution: lines(d.notes), commonMistakes: lines(d.tips) });
 export async function addCustomExercise(store: Store, d: CustomDraft) {
   const name = d.name.trim();
   if (!name) throw new Error('Dă un nume exercițiului.');
   if (store.all('exercises').some((e) => e.name.toLowerCase() === name.toLowerCase())) throw new Error('Există deja un exercițiu cu acest nume.');
   const rec: ExerciseDefinition = {
-    ...store.base('manual', { id: `custom-${newId().toLowerCase()}` }), name, nameRo: d.nameRo?.trim() ?? '', category: d.category, equipment: '', initialConfidence: 'new', muscles: [], setup: [], execution: d.notes?.trim() ? [d.notes.trim()] : [],
-    commonMistakes: [], alternativeIds: [], loadMode: d.loadMode, restSeconds: isCardio(d.loadMode) ? { min: 0, max: 0 } : { min: 60, max: 90 },
+    ...store.base('manual', { id: `custom-${newId().toLowerCase()}` }), initialConfidence: 'new', setup: [], ...customFields(d), alternativeIds: [], restSeconds: isCardio(d.loadMode) ? { min: 0, max: 0 } : { min: 60, max: 90 },
     settingsFields: d.loadMode === 'machine_displayed_kg' || d.loadMode === 'cable_stack_kg' || d.loadMode === 'plate_total_kg' ? ['seat', 'backrest', 'handle'] : [], illustration: null, sourceLinks: [], custom: true,
   };
   await store.commit({ actor: 'user', kind: 'movement.exercise', description: `Exercițiu nou: ${name}`, ops: [{ type: 'put', collection: 'exercises', record: rec }] });
   return rec;
+}
+
+/** Doar exercițiile create de tine. Istoricul păstrează numele de atunci. */
+export async function editCustomExercise(store: Store, e: ExerciseDefinition, d: CustomDraft) {
+  if (!e.custom) throw new Error('Exercițiile din bibliotecă nu se modifică.');
+  const f = customFields(d);
+  if (!f.name) throw new Error('Dă un nume exercițiului.');
+  if (store.all('exercises').some((x) => x.id !== e.id && x.name.toLowerCase() === f.name.toLowerCase())) throw new Error('Există deja un exercițiu cu acest nume.');
+  await store.commit({ actor: 'user', kind: 'movement.exercise', description: `Exercițiu modificat: ${f.name}`, ops: [{ type: 'patch', collection: 'exercises', id: e.id, changes: f }] });
+  return { ...e, ...f };
+}
+/** Sesiunile și șabloanele au copia lor, deci rămân întregi; dispare doar fișa din bibliotecă. */
+export function deleteCustomExercise(store: Store, e: ExerciseDefinition) {
+  if (!e.custom) return Promise.reject(new Error('Exercițiile din bibliotecă nu se șterg.'));
+  return store.commit({ actor: 'user', kind: 'movement.exercise', description: `Exercițiu șters: ${e.name}`, ops: [{ type: 'delete', collection: 'exercises', id: e.id }] });
+}
+
+/* ---------- Filtre ---------- */
+
+export const MUSCLES = ['Fesieri', 'Coapse, față', 'Coapse, spate', 'Interiorul coapselor', 'Gambe', 'Spate', 'Piept', 'Umeri', 'Brațe', 'Abdomen și trunchi'] as const;
+const MUSCLE_RE: [RegExp, (typeof MUSCLES)[number]][] = [[/fesier/, 'Fesieri'], [/cvadriceps|^picioare/, 'Coapse, față'], [/ischiogamb/, 'Coapse, spate'], [/adductor/, 'Interiorul coapselor'], [/gamb/, 'Gambe'], [/dorsal|spate|extensori/, 'Spate'], [/piept/, 'Piept'], [/deltoi|umeri|umarul/, 'Umeri'], [/biceps|triceps/, 'Brațe'], [/abdomen|trunchi|stabiliz/, 'Abdomen și trunchi']];
+/** Grupele unui exercițiu, din numele mușchilor. „Cvadriceps” și „biceps” nu se confundă. */
+export function muscleGroups(e: Pick<ExerciseDefinition, 'muscles'>): string[] {
+  const out = new Set<string>();
+  for (const m of e.muscles) { const t = fold(m); if ((MUSCLES as readonly string[]).includes(m)) { out.add(m); continue; } for (const [re, g] of MUSCLE_RE) if (re.test(t) && !(g === 'Brațe' && /cvadriceps/.test(t))) { out.add(g); break; } }
+  return [...out];
+}
+export const EQUIPMENT = ['Aparat', 'Cablu', 'Gantere', 'Bară sau discuri', 'Fără greutate', 'Cardio'] as const;
+export const equipmentOf = (e: Pick<ExerciseDefinition, 'loadMode'>): (typeof EQUIPMENT)[number] => (e.loadMode === 'machine_displayed_kg' ? 'Aparat' : e.loadMode === 'cable_stack_kg' ? 'Cablu' : e.loadMode === 'dumbbell_each_kg' || e.loadMode === 'single_dumbbell_kg' ? 'Gantere' : e.loadMode === 'cardio_time' ? 'Cardio' : e.loadMode === 'total_kg' || e.loadMode === 'plate_total_kg' ? 'Bară sau discuri' : 'Fără greutate');
+export interface LibraryFilter { q?: string; muscle?: string | null; equipment?: string | null; category?: ExerciseDefinition['category'] | null; mine?: boolean }
+export function filterExercises(xs: ExerciseDefinition[], f: LibraryFilter) {
+  return searchExercises(xs, f.q ?? '').filter((e) => (!f.muscle || muscleGroups(e).includes(f.muscle)) && (!f.equipment || equipmentOf(e) === f.equipment) && (!f.category || e.category === f.category) && (!f.mine || !!e.custom));
 }
 
 const fold = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();

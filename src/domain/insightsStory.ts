@@ -8,6 +8,7 @@
 import type { ActionLogEntry } from '@/data/store';
 import { dayState, habitStart, isPaused, type DayState } from './habits';
 import type { InsightData, PeriodKind, Range } from './insights';
+import { effectiveMinutes } from './movementMinutes';
 import { personalRecords, type MovementData } from './movement';
 import { stats as readingStats, type ReadingData } from './reading';
 import { addDays, dayRange, toLocalDate, weekday } from './time';
@@ -98,9 +99,10 @@ export function dayFacts(d: StoryData, from: LocalDate, to: LocalDate, now: Date
     f.program = splitMinutes(list.filter((i) => i.real).map((i) => ({ ...i, end: Math.min(i.end, Math.max(at, i.start)) })).filter((i) => i.end > i.start));
   }
 
+  const eff = effectiveMinutes(workouts);
   for (const w of workouts) {
     const t = taskOf(w), f = out.get(w.date);
-    const measured = w.minutes && !w.fromTask ? w.minutes : 0; // bifat din Planner = durată estimată, nu măsurată
+    const measured = w.minutes && !w.fromTask ? (eff.get(w.id) ?? w.minutes) : 0; // bifat din Planner = durată estimată, nu măsurată
     if (t && measured) timedByWorkout.set(t.id, measured);
     if (!f) continue;
     if (!t || t.status !== 'done') { f.done++; if (!t) f.planned++; }

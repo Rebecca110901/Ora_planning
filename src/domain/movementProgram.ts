@@ -229,7 +229,7 @@ function taskState(t: Task, tz: string) {
 }
 
 function wanted(s: PlannedSession, p: TrainingProgram | null | undefined) {
-  if (s.status === 'skipped' || s.agenda?.hidden) return false;
+  if (s.status !== 'planned' || s.agenda?.hidden) return false;
   if (!s.programId) return true;
   return !!p && p.status === 'active' && (s.required || p.agendaOptional !== false);
 }
@@ -239,7 +239,7 @@ export function agendaOps(store: Store, s: PlannedSession, p: TrainingProgram | 
   const id = taskIdFor(s.id);
   const t = store.get('tasks', id);
   if (!wanted(s, p)) {
-    if (t && t.status !== 'done' && (s.status === 'skipped' || s.date >= today)) return { ops: [{ type: 'delete', collection: 'tasks', id }], agenda: { ...s.agenda, synced: null } };
+    if (t && t.status !== 'done' && (s.status !== 'planned' || s.date >= today)) return { ops: [{ type: 'delete', collection: 'tasks', id }], agenda: { ...s.agenda, synced: null } };
     return { ops: [], agenda: s.agenda ?? null };
   }
   const synced = stateOf(s);
@@ -311,7 +311,7 @@ export const sessionIdFor = (programId: ID, sourceId: string) => `${programId}/$
 const touched = (store: Store, id: ID) => store.all('workouts').some((w) => w.plannedSessionId === id);
 
 /** Sesiunile unui program pe date. Cele începute/făcute nu se ating; cele mutate sau editate își păstrează modificările. */
-function sessionOps(store: Store, p: TrainingProgram, start: LocalDate, today: LocalDate, time: LocalTime | null, locationId: ID | null, redate = false): Op[] {
+function sessionOps(store: Store, p: TrainingProgram, start: LocalDate, today: LocalDate, time: LocalTime | null, locationId: ID | null, redate = false, restore = false): Op[] {
   const tz = tzOf(store);
   const ops: Op[] = [];
   const keep = new Set<ID>();
@@ -325,6 +325,8 @@ function sessionOps(store: Store, p: TrainingProgram, start: LocalDate, today: L
     if (!cur) {
       const rec: PlannedSession = { ...store.base('import', { id }), programId: p.id, sourceId: s.id, ...content, date, time, locationId, status: 'planned', agenda: null };
       ops.push(...writeSession(store, rec, true, p, today, tz));
+    } else if (restore) {
+      ops.push(...writeSession(store, { ...cur, ...content, date, status: 'planned', moved: false, customized: false, fullVersion: null, agenda: cur.agenda?.hidden ? null : cur.agenda }, false, p, today, tz));
     } else {
       const next: PlannedSession = { ...cur, ...(cur.customized || cur.fullVersion ? {} : content), ...(redate ? { date, time, locationId: locationId ?? cur.locationId, moved: false, agenda: cur.agenda?.hidden ? null : cur.agenda } : {}) };
       ops.push(...writeSession(store, next, false, p, today, tz));
@@ -370,7 +372,8 @@ export async function moveSession(store: Store, s0: PlannedSession, to: LocalDat
   const tz = tzOf(store), p = programOf(store, s);
   const shift = Math.round((Date.parse(to) - Date.parse(s.date)) / 86400000);
   const list = following && s.programId ? store.all('plannedSessions').filter((x) => x.id !== s.id && x.programId === s.programId && x.date >= s.date && x.date >= today && x.status === 'planned' && !touched(store, x.id)) : [];
-  const ops = writeSession(store, { ...s, date: to, time, moved: true, agenda: s.agenda }, false, p, today, tz);
+  const home = plannedDate(store, s);
+  const ops = writeSession(store, { ...s, date: to, time, moved: to !== home, ...(s.programId ? {} : { originDate: home }), agenda: s.agenda }, false, p, today, tz);
   if (shift) for (const x of list) ops.push(...writeSession(store, { ...x, date: addDays(x.date, shift), moved: true }, false, p, today, tz));
   await store.commit({ actor: 'user', kind: 'movement.session', description: `${s.title}: mutat pe ${to}${list.length ? ', cu tot ce urmează' : ''}`, ops });
 }
@@ -400,6 +403,55 @@ export function validateEntries(entries: ExerciseTemplate[]): string | null {
   return null;
 }
 
+/** Data de la care a pornit: din program sau, la cele adăugate de tine, prima dată aleasă. */
+export function originalDate(s: PlannedSession, p: TrainingProgram | null | undefined): LocalDate {
+  if (!s.programId) return s.originDate ?? s.date;
+  const src = p?.weeks.flatMap((w) => w.sessions.map((x) => ({ w: w.week, x }))).find(({ x }) => x.id === s.sourceId);
+  return src && p?.startDate ? addDays(p.startDate, (src.w - 1) * 7 + src.x.dayOffset) : s.date;
+}
+const plannedDate = (store: Store, s: PlannedSession) => originalDate(s, programOf(store, s));
+
+/** Schimbă între ele zilele (și orele) a două sesiuni: soluția când ziua aleasă e ocupată. */
+export async function swapSessions(store: Store, a0: PlannedSession, b0: PlannedSession, today: LocalDate) {
+  const a = saved(store, a0), b = saved(store, b0), tz = tzOf(store);
+  if (touched(store, a.id) || touched(store, b.id)) throw new Error('O sesiune începută sau făcută nu își mai schimbă ziua.');
+  const to = (s: PlannedSession, x: PlannedSession) => { const home = plannedDate(store, s); return writeSession(store, { ...s, date: x.date, time: x.time, moved: x.date !== home, ...(s.programId ? {} : { originDate: home }) }, false, programOf(store, s), today, tz); };
+  await store.commit({ actor: 'user', kind: 'movement.session', description: `${a.title} și ${b.title}: zile schimbate între ele`, ops: [...to(a, b), ...to(b, a)] });
+}
+
+const templateOf = (store: Store, s: PlannedSession) => {
+  const p = programOf(store, s);
+  const src = p?.weeks.flatMap((w) => w.sessions).find((x) => x.id === s.sourceId);
+  return src ? { title: src.title, estimatedMinutes: src.estimatedMinutes, entries: src.entries } : (s.original ?? null);
+};
+/** Conținutul de la început al sesiunii (din program sau de dinainte de prima ta modificare). Data nu se schimbă. */
+export async function restoreSession(store: Store, s0: PlannedSession, today: LocalDate) {
+  const s = saved(store, s0), t = templateOf(store, s);
+  if (!t) throw new Error('Nu există o variantă originală.');
+  await store.commit({ actor: 'user', kind: 'movement.session', description: `${t.title}: varianta originală`, ops: writeSession(store, { ...s, ...t, customized: false, fullVersion: null, original: null }, false, programOf(store, s), today, tzOf(store)) });
+}
+
+/** O copie independentă, în altă zi; nu schimbă programul. */
+export async function duplicateSession(store: Store, s0: PlannedSession, date: LocalDate, time: LocalTime | null, today: LocalDate) {
+  const s = saved(store, s0);
+  if (!validDate(date)) throw new Error('Data nu e validă.');
+  const rec: PlannedSession = { ...store.base('manual'), programId: null, sourceId: null, week: null, code: null, date, time, title: s.title, kind: s.kind, required: false, estimatedMinutes: s.estimatedMinutes, entries: s.entries.map((e) => ({ ...e, id: newId() })), warmupSets: s.warmupSets ?? null, notes: s.notes ?? null, targetRir: s.targetRir ?? null, locationId: s.locationId, routineId: s.routineId ?? null, status: 'planned', agenda: null };
+  await store.commit({ actor: 'user', kind: 'movement.session', description: `${s.title}: copie pe ${date}`, ops: writeSession(store, rec, true, null, today, tzOf(store)) });
+  return rec.id;
+}
+
+/** Ce s-ar schimba la restaurare: sesiunile neîncepute care nu mai sunt ca în program. */
+export function programChanges(store: Store, p: TrainingProgram) {
+  return store.all('plannedSessions').filter((s) => s.programId === p.id && !touched(store, s.id) && (s.customized || s.fullVersion || s.status !== 'planned' || s.agenda?.hidden || s.date !== originalDate(s, p))).length;
+}
+/** Programul ca la început: conținut, zile, sesiuni anulate sau șterse. Ce ai făcut și sesiunile adăugate de tine rămân. */
+export async function restoreProgram(store: Store, p0: TrainingProgram, today: LocalDate) {
+  const p = store.get('trainingPrograms', p0.id);
+  if (!p?.startDate) throw new Error('Programul nu e pornit.');
+  const any = store.all('plannedSessions').find((s) => s.programId === p.id);
+  await store.commit({ actor: 'user', kind: 'movement.program', description: `Program restaurat: ${p.name}`, ops: sessionOps(store, p, p.startDate, today, any?.time ?? null, any?.locationId ?? null, false, true) });
+}
+
 const DOSE: (keyof ExerciseTemplate)[] = ['sets', 'reps', 'repsMax', 'secondsMin', 'secondsMax', 'minutesMin', 'minutesMax', 'perSide', 'optional', 'effort', 'restSec', 'restMaxSec', 'weight', 'notes'];
 
 /**
@@ -420,6 +472,7 @@ export function applyEdit(before: ExerciseTemplate[], after: ExerciseTemplate[],
     if (!changed.length && !swap) continue;
     out = out.map((e) => {
       if (idn(e) !== idn(b)) return e;
+      if (changed.length || swap) e = { ...e, setPlan: null };
       const kind = swap && planKind(a) !== planKind(b) ? { ...a, id: e.id } : swap ? { ...e, name: a.name, exerciseId: a.exerciseId, loadMode: a.loadMode, perSide: a.perSide, section: a.section, alternativeIds: a.alternativeIds } : { ...e };
       for (const k of changed) (kind as Record<string, unknown>)[k] = a[k] ?? null;
       return kind;
@@ -435,6 +488,9 @@ export function applyEdit(before: ExerciseTemplate[], after: ExerciseTemplate[],
 }
 const planKind = (e: ExerciseTemplate) => (e.minutesMin != null ? 'min' : e.secondsMin != null ? 'sec' : 'rep');
 
+/** Are sesiuni „de același tip” (aceeași literă din program sau același șablon)? */
+export const hasSeries = (s: Pick<PlannedSession, 'programId' | 'routineId'>) => !!s.programId || !!s.routineId;
+
 export interface SessionEdit { title?: string; entries?: ExerciseTemplate[]; locationId?: ID | null }
 /** Editează doar sesiunea sau și pe cele viitoare cu același cod. Antrenamentele terminate nu se schimbă niciodată. */
 export async function editSession(store: Store, s0: PlannedSession, ch: SessionEdit, scope: 'this' | 'future', today: LocalDate) {
@@ -442,11 +498,11 @@ export async function editSession(store: Store, s0: PlannedSession, ch: SessionE
   if (ch.entries) { const e = validateEntries(ch.entries); if (e) throw new Error(e); }
   if (ch.title !== undefined && !ch.title.trim()) throw new Error('Dă un nume sesiunii.');
   const tz = tzOf(store), p = programOf(store, s);
-  const apply = (x: PlannedSession, entries?: ExerciseTemplate[]): PlannedSession => ({ ...x, ...(ch.title !== undefined ? { title: ch.title.trim() } : {}), ...(entries ? { entries } : {}), ...(ch.locationId !== undefined ? { locationId: ch.locationId } : {}), ...(ch.title !== undefined || entries ? { customized: true } : {}) });
+  const apply = (x: PlannedSession, entries?: ExerciseTemplate[]): PlannedSession => ({ ...x, ...(ch.title !== undefined ? { title: ch.title.trim() } : {}), ...(entries ? { entries } : {}), ...(ch.locationId !== undefined ? { locationId: ch.locationId } : {}), ...(ch.title !== undefined || entries ? { customized: true, ...(x.programId ? {} : { original: x.original ?? { title: x.title, estimatedMinutes: x.estimatedMinutes, entries: x.entries } }) } : {}) });
   const ops = writeSession(store, apply(s, ch.entries), false, p, today, tz);
   let n = 1;
-  if (scope === 'future' && s.programId) for (const x of store.all('plannedSessions')) {
-    if (x.id === s.id || x.programId !== s.programId || x.code !== s.code || x.date <= s.date || touched(store, x.id)) continue;
+  if (scope === 'future' && hasSeries(s)) for (const x of store.all('plannedSessions')) {
+    if (x.id === s.id || !(s.programId ? x.programId === s.programId && x.code === s.code : !x.programId && x.routineId === s.routineId) || x.date <= s.date || x.status === 'removed' || touched(store, x.id)) continue;
     ops.push(...writeSession(store, apply(x, ch.entries ? applyEdit(s.entries, ch.entries, x.entries) : undefined), false, p, today, tz));
     n++;
   }
@@ -454,18 +510,18 @@ export async function editSession(store: Store, s0: PlannedSession, ch: SessionE
   return n;
 }
 
-export async function addSession(store: Store, d: { title: string; date: LocalDate; time: LocalTime | null; entries: ExerciseTemplate[]; locationId: ID | null; estimatedMinutes?: number | null }, today: LocalDate) {
+export async function addSession(store: Store, d: { title: string; date: LocalDate; time: LocalTime | null; entries: ExerciseTemplate[]; locationId: ID | null; estimatedMinutes?: number | null; routineId?: ID | null; notes?: string | null }, today: LocalDate) {
   const err = !d.title.trim() ? 'Dă un nume sesiunii.' : validateEntries(d.entries);
   if (err) throw new Error(err);
   const m = d.estimatedMinutes ?? 45;
-  const rec: PlannedSession = { ...store.base('manual'), programId: null, sourceId: null, week: null, code: null, date: d.date, time: d.time, title: d.title.trim(), kind: d.entries.every((e) => isCardio(e.loadMode)) ? 'recovery' : 'strength', required: false, estimatedMinutes: [m, m], entries: d.entries.map((e) => ({ ...e, id: newId() })), locationId: d.locationId, status: 'planned', agenda: null };
+  const rec: PlannedSession = { ...store.base('manual'), programId: null, sourceId: null, week: null, code: null, date: d.date, time: d.time, title: d.title.trim(), kind: d.entries.every((e) => isCardio(e.loadMode)) ? 'recovery' : 'strength', required: false, estimatedMinutes: [m, m], entries: d.entries.map((e) => ({ ...e, id: newId() })), locationId: d.locationId, routineId: d.routineId ?? null, notes: d.notes?.trim() || null, status: 'planned', agenda: null };
   await store.commit({ actor: 'user', kind: 'movement.session', description: `Sesiune adăugată: ${rec.title}`, ops: writeSession(store, rec, true, null, today, tzOf(store)) });
   return rec.id;
 }
+/** Din program: dispare din plan, dar revine la „Restaurează programul”. Adăugată de tine: se șterge. Istoricul rămâne. */
 export async function removeSession(store: Store, s0: PlannedSession) {
   const s = saved(store, s0);
-  if (s.programId) throw new Error('Sesiunile din program se omit, nu se șterg.');
-  const ops: Op[] = [{ type: 'delete', collection: 'plannedSessions', id: s.id }];
+  const ops: Op[] = [s.programId ? { type: 'patch', collection: 'plannedSessions', id: s.id, changes: { status: 'removed', agenda: null } } : { type: 'delete', collection: 'plannedSessions', id: s.id }];
   const t = store.get('tasks', taskIdFor(s.id));
   if (t && t.status !== 'done') ops.push({ type: 'delete', collection: 'tasks', id: t.id });
   await store.commit({ actor: 'user', kind: 'movement.session', description: `Sesiune ștearsă: ${s.title}`, ops });
