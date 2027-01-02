@@ -26,7 +26,7 @@ export default function Guide() {
   const { id, loc } = useLocalSearchParams<{ id: string; loc?: string }>();
   const m = useMovement();
   const e = m.byId.get(id);
-  const [view, setView] = useState<'both' | 0 | 1>('both');
+  const [picked, setView] = useState<'both' | 0 | 1 | null>(null);
   const [edit, setEdit] = useState<MachineProfile | 'new' | null>(null);
   const [all, setAll] = useState(false);
   const [own, setOwn] = useState<null | 'edit' | 'delete'>(null);
@@ -35,6 +35,8 @@ export default function Guide() {
   useEffect(() => { void ensureMovement(store); }, [store]);
   if (!e) return <Screen><BackButton fallback="/movement" /><T style={{ fontFamily: fonts.serifItalic, fontSize: 22, color: colors.muted, marginTop: space.xl }}>{m.list.length ? 'Exercițiul nu e în bibliotecă.' : 'Se deschide biblioteca…'}</T></Screen>;
   const ill = e.illustration;
+  // două vederi aproape identice ale aceleiași poziții: ajunge una
+  const view = picked ?? (ill?.frames[0]?.label === 'Poziția de referință' ? 0 : 'both');
   const level = confidenceOf(m.mset, e);
   const machines = profilesFor(m.profiles, e.id).sort((a, b) => Number(b.locationId === loc) - Number(a.locationId === loc));
   const last = exerciseSeries(m.d).filter((x) => x.exerciseId === e.id).flatMap((x) => x.points.map((p) => ({ x, p }))).sort((a, b) => b.p.date.localeCompare(a.p.date));
@@ -61,7 +63,7 @@ export default function Guide() {
         ) : null}
       </View>
 
-      <List title="Machine Setup" items={e.setup} />
+      <List title={machine ? 'Machine Setup' : 'Setup'} items={e.setup} />
       {machine && e.equipmentVerification?.startsWith('unverified') && !e.custom ? <T v="label" style={s.note}>Aparatul din sala ta nu e confirmat. Verifică reglajul cu instrucțiunile de pe aparat sau cu antrenorul.</T> : null}
       <List title="Execution" items={e.execution} numbered />
       <List title="Common Mistakes" items={e.commonMistakes} />

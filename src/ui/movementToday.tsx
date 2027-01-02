@@ -13,10 +13,11 @@ import { challengeProgress } from '@/domain/movementChallenges';
 import { entryFor, hasWeight, isCardio, LOAD_LABEL, planText, profilesFor } from '@/domain/movementLibrary';
 import { addedDays, editSession, hasSeries, moveSession, programWeekOn, restoreSession, setSessionSkipped, setShortVersion } from '@/domain/movementProgram';
 import type { ExerciseLog, ExerciseTemplate, ID, MovementType, PlannedSession, SetLog, Workout } from '@/domain/types';
+import { startArgs } from '@/domain/workoutLibrary';
 import { Button, T } from './components';
 import { startOfWeek, weekdayName } from './format';
 import { BottomSheet, Chip, Chips, Input, kitStyles, ProgressBar } from './kit';
-import { ScopeSheet, SECTIONS, WorkoutForm } from './movementEditor';
+import { mainLabel, ScopeSheet, SECTIONS, WorkoutForm } from './movementEditor';
 import { Art, Dots, estText, ExercisePicker, LastInfo, LinkBtn, LocationSheet, MenuRow, mStyles, SetCircle, SetPill, SetRows, shortDate, useAct, useSetOps, type Movement } from './movementKit';
 import { GoalsSheet, LogSheet, openSession, SessionRow } from './movementSession';
 import { MoveGoals, PlannedRows } from './movementUi';
@@ -40,7 +41,7 @@ export function TodayTab({ m, onTab }: { m: Movement; onTab: (t: 'plan' | 'chall
   const next = nextSession(d, today);
   const missed = d.sessions.filter((x) => x.date < today && addedDays(x.date, today) <= 7 && (x.required || !x.programId) && (!x.programId || x.programId === program?.id) && sessionState(d, x) === 'planned').sort((a, b) => b.date.localeCompare(a.date))[0];
   const go = () => router.push('/movement/workout');
-  const startPlanned = (p: PlannedItem) => void act(async () => { await startSession(store, d, m.ctx, { entries: p.routine.exercises, name: p.routine.name, date: today, locationId: m.mset?.defaultLocationId ?? null, routineId: p.routine.id }); go(); });
+  const startPlanned = (p: PlannedItem) => void act(async () => { await startSession(store, d, m.ctx, { ...startArgs(p.routine, m.byId), date: today, locationId: m.mset?.defaultLocationId ?? null }); go(); });
   const ch = m.challenges.filter((c) => c.status === 'active').map((c) => ({ c, p: challengeProgress(c, d.workouts, m.mset, today) })).find((x) => x.p.state === 'active');
   const weekly = plannedOn(d, today).length > 0;
   const extra = doneWorkouts(d, today).filter((w) => w.id !== (s ? sessionLog(d, s)?.id : undefined));
@@ -154,7 +155,7 @@ function SessionToday({ m, s, onQuick, go }: { m: Movement; s: PlannedSession; o
         if (!xs.length) return null;
         return (
           <View key={sec.id}>
-            <T style={[mStyles.h, { marginTop: space.xl }]} accessibilityRole="header">{sec.id === 'main' && s.kind === 'recovery' ? 'Mișcare ușoară' : sec.label}</T>
+            <T style={[mStyles.h, { marginTop: space.xl }]} accessibilityRole="header">{sec.id === 'main' && s.kind === 'recovery' && !s.type ? 'Mișcare ușoară' : sec.id === 'main' ? mainLabel(m, rows) : sec.label}</T>
             {sec.id === 'main' && s.warmupSets && !closed ? <T v="label" style={{ fontSize: 13, lineHeight: 18 }}>{s.warmupSets}</T> : null}
             {xs.map(({ e, i }) => isCardio(e.loadMode)
               ? <CardioRow key={e.id} e={e} readOnly={closed} onTap={() => tap(i, 0)} onOpen={() => openGuide(e, loc)} onMore={() => setOpen(i)} />
@@ -210,7 +211,7 @@ function CardioRow({ e, readOnly, onTap, onOpen, onMore }: { e: ExerciseLog; rea
     <View style={[s.card, { flexDirection: 'row', alignItems: 'center', paddingVertical: 6 }, e.skipped && { opacity: 0.55 }]}>
       <Pressable onPress={e.exerciseId ? onOpen : onMore} accessibilityRole="button" style={{ flex: 1, minHeight: 44, justifyContent: 'center' }}>
         <T v="body">{e.name}</T>
-        <T v="label" style={{ fontSize: 13, ...lining }}>{e.skipped ? 'omis azi' : `${st?.minutes != null ? `${st.minutes} min` : e.plan ? planText(e.plan) : 'Cardio'}${e.plan?.effort ? ` · intensitate ${e.plan.effort}` : ''}${e.optional ? ' · opțional' : ''}`}</T>
+        <T v="label" style={{ fontSize: 13, ...lining }}>{e.skipped ? 'omis azi' : `${st?.minutes != null ? `${st.minutes} min` : e.plan ? planText(e.plan) : 'Cardio'}${e.plan?.effort ? ` · intensitate ${e.plan.effort}` : ''}${e.plan?.notes && st?.minutes != null ? ` · ${e.plan.notes}` : ''}${e.optional ? ' · opțional' : ''}`}</T>
       </Pressable>
       {st && !e.skipped ? <SetCircle n={1} done={st.done} label={`${e.name} gata`} onPress={readOnly ? undefined : onTap} /> : null}
       {!readOnly ? <Dots label={`Opțiuni pentru ${e.name}`} onPress={onMore} /> : null}

@@ -9,13 +9,20 @@ import { useStore } from '@/data/StoreProvider';
 import { saveRoutine, TYPE_LABEL } from '@/domain/movement';
 import { entryFor, hasWeight, isCardio, isHold, muscleGroups, MUSCLES } from '@/domain/movementLibrary';
 import { editSession, hasSeries, validateEntries } from '@/domain/movementProgram';
-import type { EntrySection, ExerciseTemplate, MovementType, PlannedSession, WorkoutRoutine } from '@/domain/types';
+import type { EntrySection, ExerciseTemplate, MovementType, PlannedSession, WorkoutCategory, WorkoutRoutine } from '@/domain/types';
+import { CATEGORIES } from '@/domain/workoutLibrary';
 import { Button, T } from './components';
 import { BottomSheet, Chip, Chips, Field, Input } from './kit';
 import { Art, ExercisePicker, LinkBtn, mStyles, NumInput, useAct, type Movement } from './movementKit';
 import { colors, fonts, hairline, space } from './theme';
 
 export const SECTIONS: { id: EntrySection; label: string }[] = [{ id: 'warmup', label: 'Warm up' }, { id: 'main', label: 'Strength training' }, { id: 'cooldown', label: 'Cool down' }];
+/** Partea principală, după ce conține: la cardio și mobilitate nu scrie „Strength training”. */
+export function mainLabel(m: Movement, entries: Pick<ExerciseTemplate, 'exerciseId' | 'section'>[]) {
+  const cats = new Set(entries.filter((e) => (e.section ?? 'main') === 'main').map((e) => m.byId.get(e.exerciseId ?? '')?.category));
+  const only = (...x: string[]) => cats.size > 0 && [...cats].every((c) => !!c && x.includes(c));
+  return only('cardio') ? 'Cardio' : only('core') ? 'Abs & core' : only('cardio', 'recovery') ? 'Slow movement' : 'Strength training';
+}
 const secOf = (e: ExerciseTemplate): EntrySection => e.section ?? 'main';
 
 export function EntryEditor({ m, entries, onChange, weights }: { m: Movement; entries: ExerciseTemplate[]; onChange: (xs: ExerciseTemplate[]) => void; weights?: boolean }) {
@@ -33,7 +40,7 @@ export function EntryEditor({ m, entries, onChange, weights }: { m: Movement; en
         const xs = entries.filter((e) => secOf(e) === sec.id);
         return (
           <View key={sec.id}>
-            <T style={mStyles.h}>{sec.label}</T>
+            <T style={mStyles.h}>{sec.id === 'main' ? mainLabel(m, entries) : sec.label}</T>
             {xs.map((e) => {
               const def = e.exerciseId ? m.byId.get(e.exerciseId) : undefined;
               const range = (a: keyof ExerciseTemplate, b: keyof ExerciseTemplate, unit: string) => (
@@ -60,6 +67,7 @@ export function EntryEditor({ m, entries, onChange, weights }: { m: Movement; en
                         <NumInput width={50} value={e.sets} onChange={(v) => set(e.id, { sets: Math.max(1, v ?? 1) })} label={`${e.name}: serii`} unit="serii" />
                         {isHold(e.loadMode) || e.secondsMin != null ? range('secondsMin', 'secondsMax', 'sec.') : range('reps', 'repsMax', 'rep.')}
                         {weights && hasWeight(e.loadMode) ? <NumInput decimal width={58} value={e.weight} onChange={(v) => set(e.id, { weight: v })} label={`${e.name}: greutate`} unit="kg" /> : null}
+                        {weights ? <NumInput width={50} value={e.restSec} onChange={(v) => set(e.id, { restSec: v, restMaxSec: null })} label={`${e.name}: pauza`} unit="pauză, s" /> : null}
                       </>
                     )}
                   </View>
@@ -122,7 +130,7 @@ export function SessionEditor({ m, session, onClose }: { m: Movement; session: P
 
 const TYPES: MovementType[] = ['strength', 'pilates', 'yoga', 'stretching', 'mobility', 'cardio', 'walking', 'cycling', 'other'];
 
-export function WorkoutForm({ m, routine, initial, onClose }: { m: Movement; routine?: WorkoutRoutine | null; initial?: { name: string; entries: ExerciseTemplate[]; estMinutes?: number | null }; onClose: () => void }) {
+export function WorkoutForm({ m, routine, initial, category: c0, onClose }: { m: Movement; category?: WorkoutCategory | null; routine?: WorkoutRoutine | null; initial?: { name: string; entries: ExerciseTemplate[]; estMinutes?: number | null }; onClose: () => void }) {
   const store = useStore();
   const act = useAct();
   const [name, setName] = useState(routine?.name ?? initial?.name ?? '');
@@ -130,21 +138,26 @@ export function WorkoutForm({ m, routine, initial, onClose }: { m: Movement; rou
   const [est, setEst] = useState<number | null>(routine?.estMinutes ?? initial?.estMinutes ?? null);
   const [xs, setXs] = useState<ExerciseTemplate[]>(routine?.exercises ?? initial?.entries.map((e) => ({ ...e, id: newId() })) ?? []);
   const [muscles, setMuscles] = useState<string[] | null>(routine?.muscles ?? null);
+  const [cat, setCat] = useState<WorkoutCategory | null>(routine?.category ?? c0 ?? null);
+  const [cover, setCover] = useState<string | null>(routine?.coverExerciseId ?? null);
   const [notes, setNotes] = useState(routine?.notes ?? '');
   const [err, setErr] = useState<string | null>(null);
   const auto = routineMuscles(m, { muscles: null, exercises: xs });
   const shown = muscles ?? auto;
+  const covers = [...new Map(xs.map((e) => m.byId.get(e.exerciseId ?? '')).filter((x) => !!x?.illustration).map((x) => [x!.id, x!])).values()];
   const save = async () => {
     const e = !name.trim() ? 'Dă un nume antrenamentului.' : xs.length ? validateEntries(xs) : null;
     if (e) return setErr(e);
-    if (await act(() => saveRoutine(store, { name, type, estMinutes: est, intensity: routine?.intensity ?? null, muscles, notes: notes.trim() || null, exercises: xs }, routine?.id), routine ? 'Antrenamentul e modificat. Ce ai făcut deja rămâne la fel.' : `${name.trim()} e în My Workouts.`)) onClose();
+    if (await act(() => saveRoutine(store, { name, type, estMinutes: est, intensity: routine?.intensity ?? null, muscles, notes: notes.trim() || null, category: cat, coverExerciseId: covers.some((x) => x.id === cover) ? cover : null, exercises: xs }, routine?.id), routine ? 'Antrenamentul e modificat. Ce ai făcut deja rămâne la fel.' : `${name.trim()} e în My Workouts.`)) onClose();
   };
   return (
     <BottomSheet title={routine ? 'Editează antrenamentul' : 'Antrenament nou'} onClose={onClose} footer={<View>{err ? <T v="label" style={{ color: colors.warning, marginBottom: space.sm }}>{err}</T> : null}<Button label="Salvează" onPress={save} /></View>}>
       <Field label="Denumire"><Input value={name} onChangeText={(x) => { setErr(null); setName(x); }} placeholder="ex. Glute Day" accessibilityLabel="Denumirea antrenamentului" /></Field>
+      <Field label="Categoria"><Chips>{CATEGORIES.map((x) => <Chip key={x.id} small label={x.label} selected={cat === x.id} onPress={() => { const on = cat === x.id ? null : x.id; setCat(on); if (!routine && on) setType(on === 'cardio' ? 'cardio' : on === 'recovery' ? 'mobility' : 'strength'); }} />)}</Chips></Field>
       <Field label="Tip"><Chips>{TYPES.map((t) => <Chip key={t} small label={TYPE_LABEL[t]} selected={type === t} onPress={() => setType(t)} />)}</Chips></Field>
       <Field label="Durata estimată (opțional)"><View style={{ alignSelf: 'flex-start' }}><NumInput value={est} onChange={(v) => setEst(v || null)} label="Durata estimată" unit="minute" /></View></Field>
       <EntryEditor m={m} entries={xs} onChange={(x) => { setErr(null); setXs(x); }} weights />
+      {covers.length > 1 ? <Field label="Ilustrația cardului"><View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>{covers.map((x) => { const on = (covers.some((y) => y.id === cover) ? cover : covers[0].id) === x.id; return <Pressable key={x.id} onPress={() => setCover(x.id)} accessibilityRole="radio" accessibilityState={{ checked: on }} accessibilityLabel={x.name} style={{ padding: 4, borderRadius: 10, borderWidth: 1.2, borderColor: on ? colors.ink : 'transparent' }}><Art ill={x.illustration} name={x.name} frame={0} width={58} /></Pressable>; })}</View></Field> : null}
       <Field label="Grupe musculare" hint={muscles ? undefined : 'Deduse din exerciții; le poți schimba.'}><Chips>{MUSCLES.map((x) => <Chip key={x} small label={x} selected={shown.includes(x)} onPress={() => setMuscles(shown.includes(x) ? shown.filter((y) => y !== x) : [...shown, x])} />)}</Chips></Field>
       <Field label="Notițe (opțional)"><Input value={notes} onChangeText={setNotes} multiline accessibilityLabel="Notițe" /></Field>
     </BottomSheet>

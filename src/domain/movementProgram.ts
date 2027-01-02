@@ -13,7 +13,7 @@ import type { Op, Store } from '@/data/store';
 import { arr, fail, httpsUrls, idStr, int, isCardio, isHold, isObj, optStr, planText, str, type Obj } from './movementLibrary';
 import { draftToFields } from './tasks';
 import { addDays, toLocalDate, toLocalTime } from './time';
-import type { ExerciseDefinition, ExerciseTemplate, ID, LocalDate, LocalTime, PlannedSession, ProgramSession, ProgramShortVersion, ProgramWeek, Task, TrainingProgram, Workout } from './types';
+import type { Intensity, MovementType, ExerciseDefinition, ExerciseTemplate, ID, LocalDate, LocalTime, PlannedSession, ProgramSession, ProgramShortVersion, ProgramWeek, Task, TrainingProgram, Workout } from './types';
 
 export const PROGRAM_KIND = 'ora.movement.program';
 export const PROGRAM_VERSION = 1;
@@ -398,6 +398,7 @@ export function validateEntries(entries: ExerciseTemplate[]): string | null {
     if (bad(e.reps, 1, 500) || bad(e.repsMax, 1, 500) || (e.reps != null && e.repsMax != null && e.repsMax < e.reps)) return `${e.name}: verifică repetările.`;
     if (bad(e.secondsMin, 1, 3600) || bad(e.secondsMax, 1, 3600) || (e.secondsMin != null && e.secondsMax != null && e.secondsMax < e.secondsMin)) return `${e.name}: verifică secundele.`;
     if (bad(e.minutesMin, 1, 600) || bad(e.minutesMax, 1, 600) || (e.minutesMin != null && e.minutesMax != null && e.minutesMax < e.minutesMin)) return `${e.name}: verifică minutele.`;
+    if (bad(e.restSec, 0, 1800)) return `${e.name}: pauza e între 0 și 1800 de secunde.`;
     if (e.weight != null && (!Number.isFinite(e.weight) || e.weight < 0 || e.weight > 1000)) return `${e.name}: greutatea nu e validă.`;
   }
   return null;
@@ -510,11 +511,11 @@ export async function editSession(store: Store, s0: PlannedSession, ch: SessionE
   return n;
 }
 
-export async function addSession(store: Store, d: { title: string; date: LocalDate; time: LocalTime | null; entries: ExerciseTemplate[]; locationId: ID | null; estimatedMinutes?: number | null; routineId?: ID | null; notes?: string | null }, today: LocalDate) {
+export async function addSession(store: Store, d: { title: string; date: LocalDate; time: LocalTime | null; entries: ExerciseTemplate[]; locationId: ID | null; estimatedMinutes?: number | null; routineId?: ID | null; notes?: string | null; type?: MovementType | null; intensity?: Intensity | null }, today: LocalDate) {
   const err = !d.title.trim() ? 'Dă un nume sesiunii.' : validateEntries(d.entries);
   if (err) throw new Error(err);
   const m = d.estimatedMinutes ?? 45;
-  const rec: PlannedSession = { ...store.base('manual'), programId: null, sourceId: null, week: null, code: null, date: d.date, time: d.time, title: d.title.trim(), kind: d.entries.every((e) => isCardio(e.loadMode)) ? 'recovery' : 'strength', required: false, estimatedMinutes: [m, m], entries: d.entries.map((e) => ({ ...e, id: newId() })), locationId: d.locationId, routineId: d.routineId ?? null, notes: d.notes?.trim() || null, status: 'planned', agenda: null };
+  const rec: PlannedSession = { ...store.base('manual'), programId: null, sourceId: null, week: null, code: null, date: d.date, time: d.time, title: d.title.trim(), kind: d.entries.every((e) => isCardio(e.loadMode)) ? 'recovery' : 'strength', required: false, estimatedMinutes: [m, m], entries: d.entries.map((e) => ({ ...e, id: newId() })), locationId: d.locationId, routineId: d.routineId ?? null, type: d.type ?? null, intensity: d.intensity ?? null, notes: d.notes?.trim() || null, status: 'planned', agenda: null };
   await store.commit({ actor: 'user', kind: 'movement.session', description: `Sesiune adăugată: ${rec.title}`, ops: writeSession(store, rec, true, null, today, tzOf(store)) });
   return rec.id;
 }

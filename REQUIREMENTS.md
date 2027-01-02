@@ -478,3 +478,12 @@ Planul se adaptează vieții, nu invers. Patru lucruri stau separat: șabloanele
 - **Provocări**: progresul se calculează din activități la fiecare afișare, nu se salvează. Cerculețele = pașii țintei; calendarul perioadei e separat.
 - **Evoluția** compară doar același exercițiu, pe același aparat, cu aceeași citire a greutății. Nu recomandă greutăți și nu interpretează o scădere.
 - Mesajele sunt toast-uri cu „Anulează” (`useAct`).
+
+## My Workouts: biblioteca de antrenamente (ianuarie 2027)
+
+- Datele: `src/data/movement/workouts-16.json` și `exercises-expansion-02.json` (17 exerciții; `loadMode` și `perSide` potrivite cu tipurile din aplicație). Logica: `src/domain/workoutLibrary.ts`. Ilustrațiile din arhivă au fost decupate (fundal transparent, WebP), desenul e neschimbat.
+- **Pachetul se pune o singură dată** (`movementSettings.packs`), doar adăugare după id (`ora-…`). Un antrenament șters nu revine singur; există „Readu…” în josul paginii.
+- **Șablon ≠ sesiune**: la Start și la Programează se copiază exercițiile, tipul și intensitatea. Editarea sau ștergerea șablonului nu atinge calendarul sau istoricul.
+- **Pentru început**: `beginner` pornește cu 2 serii la forță; seriile din șablon, cardio și mobilitatea rămân.
+- **Import JSON** (`kind: ora.movement.workout-library`), cu previzualizare: antrenamentele greșite sau cu exerciții lipsă sunt raportate și sărite. Cele existente nu se suprascriu.
+- Side Plank, Heel Taps, Bicycle Crunch și Elliptical au în pachet o singură poziție desenată; ghidul spune asta.

@@ -209,9 +209,9 @@ describe('provocări', () => {
 describe('biblioteca', () => {
   it('filtre și exerciții proprii', async () => {
     const xs = store.all('exercises');
-    expect(xs.every((e) => e.category === 'cardio' || muscleGroups(e).length > 0)).toBe(true);
+    expect(xs.every((e) => ['cardio', 'recovery'].includes(e.category) || muscleGroups(e).length > 0)).toBe(true);
     expect(filterExercises(xs, { muscle: 'Brațe' }).some((e) => e.id === 'leg-press')).toBe(false);
-    expect(filterExercises(xs, { equipment: 'Gantere' }).map((e) => e.id).sort()).toEqual(['goblet-squat', 'lateral-raises', 'romanian-deadlift']);
+    expect(filterExercises(xs, { equipment: 'Gantere' }).map((e) => e.id).sort()).toEqual(['biceps-curl', 'dumbbell-row', 'goblet-squat', 'lateral-raises', 'overhead-triceps-extension', 'reverse-lunge', 'romanian-deadlift', 'sumo-squat']);
     const e = await addCustomExercise(store, { name: 'Hip Hinge', nameRo: 'Balama', category: 'lower', loadMode: 'total_kg', notes: 'pas 1\n\npas 2', muscles: ['Fesieri'] });
     expect([e.execution, muscleGroups(e), equipmentOf(e)]).toEqual([['pas 1', 'pas 2'], ['Fesieri'], 'Bară sau discuri']);
     await editCustomExercise(store, e, { name: 'Hinge', category: 'lower', loadMode: 'total_kg' });

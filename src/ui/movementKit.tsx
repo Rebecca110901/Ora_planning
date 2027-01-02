@@ -52,6 +52,23 @@ const ART: Record<string, number> = {
   'illustrations/smith-squat.svg': require('../../assets/movement/illustrations/smith-squat.svg'),
   'illustrations/standing-calf-raise.svg': require('../../assets/movement/illustrations/standing-calf-raise.svg'),
   'illustrations/step-up.svg': require('../../assets/movement/illustrations/step-up.svg'),
+  'illustrations/sumo-squat.svg': require('../../assets/movement/illustrations/sumo-squat.svg'),
+  'illustrations/reverse-lunge.svg': require('../../assets/movement/illustrations/reverse-lunge.svg'),
+  'illustrations/dumbbell-row.svg': require('../../assets/movement/illustrations/dumbbell-row.svg'),
+  'illustrations/biceps-curl.svg': require('../../assets/movement/illustrations/biceps-curl.svg'),
+  'illustrations/triceps-pushdown.svg': require('../../assets/movement/illustrations/triceps-pushdown.svg'),
+  'illustrations/overhead-triceps-extension.svg': require('../../assets/movement/illustrations/overhead-triceps-extension.svg'),
+  'illustrations/side-plank.svg': require('../../assets/movement/illustrations/side-plank.svg'),
+  'illustrations/heel-taps.svg': require('../../assets/movement/illustrations/heel-taps.svg'),
+  'illustrations/reverse-crunch.svg': require('../../assets/movement/illustrations/reverse-crunch.svg'),
+  'illustrations/crunch.svg': require('../../assets/movement/illustrations/crunch.svg'),
+  'illustrations/bent-knee-leg-raise.svg': require('../../assets/movement/illustrations/bent-knee-leg-raise.svg'),
+  'illustrations/bicycle-crunch.svg': require('../../assets/movement/illustrations/bicycle-crunch.svg'),
+  'illustrations/elliptical.svg': require('../../assets/movement/illustrations/elliptical.svg'),
+  'illustrations/cat-cow.svg': require('../../assets/movement/illustrations/cat-cow.svg'),
+  'illustrations/hip-flexor-stretch.svg': require('../../assets/movement/illustrations/hip-flexor-stretch.svg'),
+  'illustrations/butterfly-stretch.svg': require('../../assets/movement/illustrations/butterfly-stretch.svg'),
+  'illustrations/thoracic-rotation.svg': require('../../assets/movement/illustrations/thoracic-rotation.svg'),
 };
 /** Cadre pregătite separat, acolo unde decupajele se suprapun și ar prinde o bucată din poziția vecină. */
 const FRAME_ART: Record<string, number[]> = {

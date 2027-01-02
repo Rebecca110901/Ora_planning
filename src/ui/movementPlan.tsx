@@ -13,13 +13,14 @@ import { importLibrary, parseJson, parseLibrary, planText, previewLibrary, LIBRA
 import { activateProgram, addedDays, addSession, cloneProgram, duplicateSession, editSession, exportProgram, hasSeries, importProgram, importState, moveSession, originalDate, parseProgram, pauseProgram, programChanges, programWeekOn, removeSession, restoreProgram, restoreSession, setSessionSkipped, showInAgenda, swapSessions, validateEntries, type ImportState, type ParsedProgram } from '@/domain/movementProgram';
 import { exportHistory, exportLibrary } from '@/domain/movementStats';
 import { addDays, localToInstant } from '@/domain/time';
-import type { ExerciseTemplate, ID, LocalDate, PlannedSession, TrainingProgram } from '@/domain/types';
+import type { ExerciseTemplate, ID, Intensity, MovementType, LocalDate, PlannedSession, TrainingProgram } from '@/domain/types';
+import { importWorkouts, parseWorkouts, previewWorkouts, startArgs, versionOf, WORKOUTS_KIND, type WorkoutFile, type WorkoutItem } from '@/domain/workoutLibrary';
 import { downloadText, pickFile } from './attachments';
 import { CalendarPicker } from './CalendarPicker';
 import { Button, StatusNote, T } from './components';
 import { longDate, rangeLabel, startOfWeek, weekdayName } from './format';
 import { BottomSheet, Chip, Chips, DateField, Field, Input, kitStyles } from './kit';
-import { EntryEditor, ScopeSheet, SECTIONS, SessionEditor, WorkoutForm } from './movementEditor';
+import { EntryEditor, mainLabel, ScopeSheet, SECTIONS, SessionEditor, WorkoutForm } from './movementEditor';
 import { Art, LinkBtn, LocationSheet, MenuRow, mStyles, shortDate, useAct, type Movement } from './movementKit';
 import { openSession } from './movementSession';
 import { PlannedRows, PlanSheet } from './movementUi';
@@ -81,7 +82,7 @@ export function PlanTab({ m }: { m: Movement }) {
               </View>
               <View style={{ flex: 1 }}>
                 {ss.map((p) => <SessionRow key={p.id} m={m} p={p} onPress={() => setOpen(p.id)} />)}
-                <PlannedRows compact d={d} date={x} today={today} onMsg={setMsg} onStart={(p) => { void act(() => startSession(store, d, m.ctx, { entries: p.routine.exercises, name: p.routine.name, date: today, locationId: m.mset?.defaultLocationId ?? null, routineId: p.routine.id })).then((ok) => { if (ok) router.push('/movement/workout'); }); }} />
+                <PlannedRows compact d={d} date={x} today={today} onMsg={setMsg} onStart={(p) => { void act(() => startSession(store, d, m.ctx, { ...startArgs(p.routine, m.byId), date: today, locationId: m.mset?.defaultLocationId ?? null })).then((ok) => { if (ok) router.push('/movement/workout'); }); }} />
                 {!ss.length && !plannedOn(d, x).length ? <T v="label" style={{ minHeight: 44, lineHeight: 44 }}>Odihnă</T> : null}
               </View>
               {x >= today ? <Pressable onPress={() => setAdd(x)} accessibilityRole="button" accessibilityLabel={`Adaugă o sesiune ${weekdayName(x).toLowerCase()}, ${shortDate(x)}`} style={{ width: 36, minHeight: 44, alignSelf: 'flex-start', alignItems: 'flex-end', justifyContent: 'center' }}><T v="label" style={{ fontSize: 20, lineHeight: 24 }}>+</T></Pressable> : null}
@@ -155,7 +156,7 @@ function SessionSheet({ m, p, onClose }: { m: Movement; p: PlannedSession; onClo
       {p.targetRir ? <T v="label" style={{ marginTop: space.md, ...lining }}>{p.targetRir.min}–{p.targetRir.max} repetări în rezervă</T> : null}
       {SECTIONS.map((sec) => { const xs = p.entries.filter((e) => (e.section ?? 'main') === sec.id); return xs.length ? (
         <View key={sec.id}>
-          <T v="meta" style={{ marginTop: space.lg }}>{sec.label}</T>
+          <T v="meta" style={{ marginTop: space.lg }}>{sec.id === 'main' ? mainLabel(m, p.entries) : sec.label}</T>
           {xs.map((e) => <View key={e.id} style={[kitStyles.row, { paddingVertical: space.sm }]}><Art ill={e.exerciseId ? m.byId.get(e.exerciseId)?.illustration : null} name={e.name} frame={0} width={56} /><View style={{ flex: 1 }}><T v="body">{e.name}</T><T v="label" style={{ fontSize: 13, ...lining }}>{planText(e)}{e.optional ? ' · opțional' : ''}</T></View></View>)}
         </View>
       ) : null; })}
@@ -252,19 +253,19 @@ function AddSheet({ m, date, onClose }: { m: Movement; date: LocalDate; onClose:
   const [xs, setXs] = useState<ExerciseTemplate[]>([]);
   const [err, setErr] = useState<string | null>(null);
   const loc = m.mset?.defaultLocationId ?? null;
-  const save = async (d: { title: string; entries: ExerciseTemplate[]; min?: number | null; time: string | null; routineId?: ID }) => {
+  const save = async (d: { title: string; entries: ExerciseTemplate[]; min?: number | null; time: string | null; routineId?: ID; type?: MovementType; intensity?: Intensity | null }) => {
     const e = !d.title.trim() ? 'Dă un nume sesiunii.' : validateEntries(d.entries);
     if (e) return setErr(e);
-    if (await act(() => addSession(store, { title: d.title, entries: d.entries, date, time: d.time, locationId: loc, estimatedMinutes: d.min, routineId: d.routineId }, m.today), `${d.title}: ${shortDate(date)}.`)) onClose();
+    if (await act(() => addSession(store, { title: d.title, entries: d.entries, date, time: d.time, locationId: loc, estimatedMinutes: d.min, routineId: d.routineId, type: d.type, intensity: d.intensity }, m.today), `${d.title}: ${shortDate(date)}.`)) onClose();
   };
-  const list = m.d.routines.filter((r) => !r.archived);
+  const list = m.d.routines.filter((r) => !r.archived).sort((a, b) => Number(!!b.favorite) - Number(!!a.favorite) || Number(!!a.category) - Number(!!b.category) || a.createdAt.localeCompare(b.createdAt));
   return (
     <BottomSheet title={`${weekdayName(date)}, ${shortDate(date)}`} onClose={onClose} footer={fresh ? <View>{err ? <T v="label" style={{ color: colors.warning, marginBottom: space.sm }}>{err}</T> : null}<Button label="Adaugă în plan" onPress={() => save({ title, entries: xs, time })} /></View> : undefined}>
       {!fresh ? (
         <>
           <Field label="Ora (opțional)"><TimeField label="Ora" value={time} onChange={setTime} /></Field>
           <T v="meta" style={{ marginTop: space.lg }}>{list.length ? 'My Workouts' : 'Niciun antrenament salvat încă'}</T>
-          {list.map((r) => <Pressable key={r.id} onPress={async () => { if (r.exercises.length) await save({ title: r.name, entries: r.exercises, min: r.estMinutes, time, routineId: r.id }); else { onClose(); await act(() => addPlannedOn(store, date, r.id, time), `${r.name}: ${shortDate(date)}.`); } }} accessibilityRole="button" style={kitStyles.row}><View style={{ flex: 1 }}><T v="body">{r.name}</T><T v="label" style={{ fontSize: 13, ...lining }}>{r.exercises.length ? `${r.exercises.length} exerciții` : 'activitate'}{r.estMinutes ? ` · ~${r.estMinutes} min` : ''}</T></View></Pressable>)}
+          {list.map((r) => <Pressable key={r.id} onPress={async () => { if (r.exercises.length) { const v = versionOf(r, m.byId); await save({ title: r.name, entries: v.entries, min: v.estMinutes, time, routineId: r.id, type: r.type, intensity: r.intensity }); } else { onClose(); await act(() => addPlannedOn(store, date, r.id, time), `${r.name}: ${shortDate(date)}.`); } }} accessibilityRole="button" style={kitStyles.row}><View style={{ flex: 1 }}><T v="body">{r.name}</T><T v="label" style={{ fontSize: 13, ...lining }}>{r.exercises.length ? `${r.exercises.length} exerciții` : 'activitate'}{r.estMinutes ? ` · ~${r.estMinutes} min` : ''}</T></View></Pressable>)}
           {err ? <T v="label" style={{ color: colors.warning }}>{err}</T> : null}
           <LinkBtn strong label="Construiește o sesiune nouă" onPress={() => setFresh(true)} />
         </>
@@ -346,9 +347,9 @@ function ActivateSheet({ m, p, onClose, onDone }: { m: Movement; p: TrainingProg
 
 /* ---------- Import și export ---------- */
 
-type Pv = { kind: 'library'; file: LibraryFile; pv: LibraryPreview } | { kind: 'program'; p: ParsedProgram; state: ImportState };
+type Pv = { kind: 'workouts'; file: WorkoutFile; pv: { added: WorkoutItem[]; existing: number } } | { kind: 'library'; file: LibraryFile; pv: LibraryPreview } | { kind: 'program'; p: ParsedProgram; state: ImportState };
 
-function DataSheet({ m, onClose, onActivate }: { m: Movement; onClose: () => void; onActivate: () => void }) {
+export function DataSheet({ m, onClose, onActivate }: { m: Movement; onClose: () => void; onActivate: () => void }) {
   const store = useStore();
   const [pv, setPv] = useState<Pv | null>(null);
   const [text, setText] = useState('');
@@ -359,7 +360,8 @@ function DataSheet({ m, onClose, onActivate }: { m: Movement; onClose: () => voi
     setErr(null); setPv(null); setOk(null);
     try {
       const o = parseJson(raw);
-      if (o.kind === LIBRARY_KIND) { const file = parseLibrary(o, store.all('exercises').map((e) => e.id)); setPv({ kind: 'library', file, pv: previewLibrary(store, file) }); }
+      if (o.kind === WORKOUTS_KIND) { const file = parseWorkouts(o, store.all('exercises')); setPv({ kind: 'workouts', file, pv: previewWorkouts(store, file) }); }
+      else if (o.kind === LIBRARY_KIND) { const file = parseLibrary(o, store.all('exercises').map((e) => e.id)); setPv({ kind: 'library', file, pv: previewLibrary(store, file) }); }
       else { const p = parseProgram(o, store.all('exercises')); setPv({ kind: 'program', p, state: importState(store, p.file) }); }
     } catch (e) { setErr(`${(e as Error).message} Nimic nu a fost modificat.`); }
   };
@@ -374,14 +376,15 @@ function DataSheet({ m, onClose, onActivate }: { m: Movement; onClose: () => voi
     if (!pv) return;
     setBusy(true); setErr(null);
     try {
-      if (pv.kind === 'library') { await importLibrary(store, pv.file); setOk('Biblioteca e actualizată.'); setPv(null); }
+      if (pv.kind === 'workouts') { const n = await importWorkouts(store, pv.file); setOk(`${n} ${n === 1 ? 'antrenament adăugat' : 'antrenamente adăugate'} în My Workouts.`); setPv(null); }
+      else if (pv.kind === 'library') { await importLibrary(store, pv.file); setOk('Biblioteca e actualizată.'); setPv(null); }
       else { const r = await importProgram(store, pv.p, m.today, { asCopy }); if (r.state === 'new') onActivate(); else { setOk('Programul e actualizat. Ce ai făcut sau modificat tu a rămas la fel.'); setPv(null); } }
     } catch (e) { setErr(`${(e as Error).message} Nimic nu a fost modificat.`); } finally { setBusy(false); }
   };
   const save = (name: string, data: unknown) => { setErr(null); if (downloadText(`${name}-${m.today}.json`, JSON.stringify(data, null, 2), 'application/json')) setOk('Fișierul a fost pregătit pentru descărcare.'); else setErr('Exportul merge din aplicația web.'); };
   const program = activeProgram(m.d) ?? m.d.programs[0];
   const unknown = pv?.kind === 'program' ? pv.p.unknownExercises : [];
-  const footer = !pv ? undefined : pv.kind === 'library' ? <Button label={pv.pv.added.length + pv.pv.updated.length + pv.pv.newLocations.length ? 'Importă biblioteca' : 'Totul e deja la zi'} disabled={busy || !(pv.pv.added.length + pv.pv.updated.length + pv.pv.newLocations.length)} onPress={() => apply()} />
+  const footer = !pv ? undefined : pv.kind === 'workouts' ? <Button label={pv.pv.added.length ? `Adaugă ${pv.pv.added.length} ${pv.pv.added.length === 1 ? 'antrenament' : 'antrenamente'}` : 'Nimic nou de adăugat'} disabled={busy || !pv.pv.added.length} onPress={() => apply()} /> : pv.kind === 'library' ? <Button label={pv.pv.added.length + pv.pv.updated.length + pv.pv.newLocations.length ? 'Importă biblioteca' : 'Totul e deja la zi'} disabled={busy || !(pv.pv.added.length + pv.pv.updated.length + pv.pv.newLocations.length)} onPress={() => apply()} />
     : unknown.length ? undefined : (
       <View style={{ gap: space.sm }}>
         {pv.state === 'same' ? null : <Button label={pv.state === 'new' ? 'Importă programul' : 'Actualizează programul'} disabled={busy} onPress={() => apply()} />}
@@ -390,7 +393,7 @@ function DataSheet({ m, onClose, onActivate }: { m: Movement; onClose: () => voi
     );
   return (
     <BottomSheet title="Import și export" onClose={onClose} footer={footer}>
-      <T v="label" style={{ lineHeight: 20 }}>Alege fișierul JSON al unui program sau al bibliotecii de exerciții. Vezi întâi ce conține; nimic din ce ai nu se șterge.</T>
+      <T v="label" style={{ lineHeight: 20 }}>Alege fișierul JSON al unui program, al unor antrenamente sau al bibliotecii de exerciții. Vezi întâi ce conține; nimic din ce ai nu se șterge.</T>
       <View style={{ alignSelf: 'flex-start', marginTop: space.md }}><Button label="Alege fișierul" variant={pv ? 'ghost' : 'primary'} onPress={choose} /></View>
       {!pv ? <Field label="Sau lipește conținutul"><Input value={text} onChangeText={(v) => { setText(v); if (v.trim().startsWith('{') && v.trim().endsWith('}')) read(v); }} multiline placeholder="{ … }" style={{ minHeight: 70, fontSize: 13 }} autoCapitalize="none" /></Field> : null}
       {err ? <T v="label" style={{ color: colors.warning, marginTop: space.md, lineHeight: 20 }} accessibilityLiveRegion="polite">{err}</T> : null}
@@ -402,6 +405,15 @@ function DataSheet({ m, onClose, onActivate }: { m: Movement; onClose: () => voi
           <T v="label" style={{ marginTop: space.sm, lineHeight: 20 }}>{pv.state === 'same' ? 'E deja importat și nu s-a schimbat nimic.' : pv.state === 'changed' ? 'Există deja, în altă variantă. Actualizarea păstrează sesiunile făcute sau modificate de tine.' : 'După import alegi data de început.'}</T>
           {unknown.length ? <T v="label" style={{ color: colors.warning, marginTop: space.sm, lineHeight: 20 }}>Exerciții necunoscute: {unknown.join(', ')}. Importă întâi biblioteca lor.</T> : <T v="label" style={{ marginTop: space.sm }}>Toate exercițiile sunt în bibliotecă.</T>}
           {pv.p.warnings.map((w) => <T key={w} v="label" style={{ marginTop: 4 }}>{w}</T>)}
+        </View>
+      ) : null}
+      {pv?.kind === 'workouts' ? (
+        <View style={{ marginTop: space.xl }}>
+          <T style={{ fontFamily: fonts.serif, fontSize: 24, lineHeight: 30, color: colors.ink }}>Antrenamente</T>
+          <T v="body" style={lining}>{[`${pv.pv.added.length || 'niciunul'} ${pv.pv.added.length > 1 ? 'noi' : 'nou'}`, pv.pv.existing ? `${pv.pv.existing} ${pv.pv.existing === 1 ? 'există deja și rămâne cum e' : 'există deja și rămân cum sunt'}` : '', pv.file.errors.length ? `${pv.file.errors.length} nu se ${pv.file.errors.length === 1 ? 'poate' : 'pot'} importa` : ''].filter(Boolean).join(', ')}</T>
+          {pv.pv.added.map((w) => <T key={w.id} v="label" style={{ marginTop: 4, ...lining }}>{w.name} · {w.exercises.length} {w.exercises.length === 1 ? 'exercițiu' : 'exerciții'}</T>)}
+          {pv.file.errors.map((x) => <T key={x} v="label" style={{ marginTop: 6, color: colors.warning, lineHeight: 19 }}>{x}</T>)}
+          {pv.file.missing.length ? <T v="label" style={{ marginTop: 6, lineHeight: 19 }}>Importă întâi biblioteca în care sunt exercițiile lipsă: {pv.file.missing.join(', ')}.</T> : null}
         </View>
       ) : null}
       {pv?.kind === 'library' ? (

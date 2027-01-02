@@ -98,7 +98,7 @@ export async function saveWellnessSettings(store: Store, changes: Partial<Omit<W
 
 /* ---------- Rutine ---------- */
 
-export type RoutineDraft = Pick<WorkoutRoutine, 'name' | 'type' | 'estMinutes' | 'exercises' | 'notes'> & { intensity?: WorkoutRoutine['intensity']; muscles?: string[] | null };
+export type RoutineDraft = Pick<WorkoutRoutine, 'name' | 'type' | 'estMinutes' | 'exercises' | 'notes'> & Partial<Pick<WorkoutRoutine, 'category' | 'favorite' | 'coverExerciseId' | 'beginner'>> & { intensity?: WorkoutRoutine['intensity']; muscles?: string[] | null };
 
 export function validateRoutine(r: RoutineDraft) {
   if (!r.name.trim()) return 'Dă un nume rutinei.';
@@ -108,6 +108,7 @@ export function validateRoutine(r: RoutineDraft) {
     if (!Number.isInteger(e.sets) || e.sets < 1 || e.sets > 20) return `${e.name}: seriile sunt între 1 și 20.`;
     if (e.reps != null && (!Number.isInteger(e.reps) || e.reps < 1 || e.reps > 500)) return `${e.name}: repetările nu sunt valide.`;
     if (e.weight != null && (!Number.isFinite(e.weight) || e.weight < 0 || e.weight > 1000)) return `${e.name}: greutatea nu e validă.`;
+    if (e.restSec != null && (!Number.isInteger(e.restSec) || e.restSec < 0 || e.restSec > 1800)) return `${e.name}: pauza e între 0 și 1800 de secunde.`;
   }
   return null;
 }
@@ -126,7 +127,7 @@ export async function saveRoutine(store: Store, r: RoutineDraft, id?: ID) {
 }
 
 export function duplicateRoutine(store: Store, r: WorkoutRoutine) {
-  return saveRoutine(store, { name: `${r.name} (copie)`, type: r.type, estMinutes: r.estMinutes, notes: r.notes, intensity: r.intensity, muscles: r.muscles, exercises: r.exercises.map((e) => ({ ...e, id: newId() })) });
+  return saveRoutine(store, { name: `${r.name} (copie)`, type: r.type, estMinutes: r.estMinutes, notes: r.notes, intensity: r.intensity, muscles: r.muscles, category: r.category ?? null, coverExerciseId: r.coverExerciseId ?? null, beginner: !!r.beginner, exercises: r.exercises.map((e) => ({ ...e, id: newId() })) });
 }
 
 export function setRoutineArchived(store: Store, r: WorkoutRoutine, archived: boolean) {
@@ -451,7 +452,7 @@ export function logFor(d: Pick<MovementData, 'workouts'>, c: StartContext, e: Ex
   return base;
 }
 
-export async function startSession(store: Store, d: MovementData, c: StartContext, opts: { session?: PlannedSession | null; entries?: ExerciseTemplate[]; name?: string; date: LocalDate; locationId: ID | null; routineId?: ID | null; now?: Date }) {
+export async function startSession(store: Store, d: MovementData, c: StartContext, opts: { session?: PlannedSession | null; entries?: ExerciseTemplate[]; name?: string; date: LocalDate; locationId: ID | null; routineId?: ID | null; type?: MovementType | null; intensity?: Intensity | null; now?: Date }) {
   const cur = d.workouts.find((w) => w.kind === 'workout' && w.status !== 'done');
   if (cur) { if (opts.session && cur.plannedSessionId === opts.session.id) return cur; throw new Error(`Ai deja în desfășurare „${cur.name}”. Încheie-l întâi.`); }
   const s = opts.session ?? null;
@@ -459,9 +460,11 @@ export async function startSession(store: Store, d: MovementData, c: StartContex
   const entries = opts.entries ?? s?.entries ?? [];
   const now = (opts.now ?? new Date()).toISOString();
   const cardio = entries.length > 0 && entries.every((e) => isCardio(e.loadMode));
+  const light = s?.kind === 'recovery' || cardio;
+  const type = opts.type ?? s?.type ?? (light ? 'walking' : 'strength');
   const rec: Workout = {
-    ...store.base('manual'), kind: 'workout', type: s?.kind === 'recovery' || cardio ? 'walking' : 'strength', name: opts.name ?? s?.title ?? 'Antrenament liber', date: opts.date, planKey: null,
-    intensity: s?.kind === 'recovery' || cardio ? 'light' : null, status: 'active', startedAt: now, endedAt: null, pausedAt: null, pausedMs: 0, exercises: entries.map((e) => logFor(d, c, e, opts.locationId)), restUntil: null, notes: null,
+    ...store.base('manual'), kind: 'workout', type, name: opts.name ?? s?.title ?? 'Antrenament liber', date: opts.date, planKey: null,
+    intensity: opts.type || s?.type ? (opts.intensity ?? s?.intensity ?? null) : light ? 'light' : null, status: 'active', startedAt: now, endedAt: null, pausedAt: null, pausedMs: 0, exercises: entries.map((e) => logFor(d, c, e, opts.locationId)), restUntil: null, notes: null,
     plannedSessionId: s?.id ?? null, locationId: opts.locationId, routineId: opts.routineId ?? s?.routineId ?? null,
   };
   await store.commit({ actor: 'user', kind: 'movement.workout', description: `Antrenament început: ${rec.name}`, ops: [{ type: 'put', collection: 'workouts', record: rec }] });

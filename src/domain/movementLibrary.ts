@@ -6,6 +6,7 @@
  */
 import bundled from '@/data/movement/exercises.json';
 import expansion01 from '@/data/movement/exercises-expansion-01.json';
+import expansion02 from '@/data/movement/exercises-expansion-02.json';
 import { newId } from '@/data/ids';
 import type { Op, Store } from '@/data/store';
 import type { Attachment, Confidence, ExerciseDefinition, ExerciseIllustration, ExerciseLog, ExerciseTemplate, ID, LoadMode, MachineProfile, MovementSettings } from './types';
@@ -64,7 +65,7 @@ export const hasWeight = (m?: LoadMode | null) => !m || !['bodyweight_reps', 'bo
 /** Ce are reglaje și diferă de la o sală la alta. */
 export const isMachine = (e: Pick<ExerciseDefinition, 'loadMode' | 'settingsFields' | 'initialConfidence'>) => e.initialConfidence !== 'new_non_machine' && (['machine_displayed_kg', 'cable_stack_kg', 'plate_total_kg'].includes(e.loadMode) || e.settingsFields.length > 0);
 
-export const CATEGORY_LABEL: Record<ExerciseDefinition['category'], string> = { lower: 'Picioare și fesieri', upper: 'Partea superioară', core: 'Trunchi', cardio: 'Cardio', other: 'Ale mele' };
+export const CATEGORY_LABEL: Record<ExerciseDefinition['category'], string> = { lower: 'Picioare și fesieri', upper: 'Partea superioară', core: 'Trunchi', cardio: 'Cardio', recovery: 'Mobilitate și stretching', other: 'Ale mele' };
 
 export const SETTING_LABEL: Record<string, string> = {
   seat: 'Scaun', backrest: 'Spătar', footPlatform: 'Platforma pentru picioare', safetyStop: 'Opritor de siguranță', startAngle: 'Unghi de pornire', pad: 'Perne', thighPad: 'Suport coapse',
@@ -76,7 +77,7 @@ export const SETTING_LABEL: Record<string, string> = {
 
 const ASSET_RE = /^illustrations\/[a-z0-9-]+\.svg$/;
 /** Doar resursele livrate cu aplicația; orice altă cale din fișier e ignorată. */
-export const LOCAL_ASSETS: ReadonlySet<string> = new Set([bundled, expansion01].flatMap((f) => f.exercises as { illustration: { asset: string } }[]).map((e) => e.illustration.asset));
+export const LOCAL_ASSETS: ReadonlySet<string> = new Set([bundled, expansion01, expansion02].flatMap((f) => f.exercises as { illustration: { asset: string } }[]).map((e) => e.illustration.asset));
 
 export type LibraryItem = Omit<ExerciseDefinition, keyof import('./types').BaseEntity> & { id: ID };
 export interface LibraryFile { schemaVersion: number; locations: { id: ID; name: string }[]; exercises: LibraryItem[]; warnings: string[]; /** extensie: adaugă doar ce lipsește, nu schimbă ce există */ addOnly?: boolean }
@@ -108,7 +109,7 @@ export function parseLibrary(raw: Obj, known: Iterable<ID> = []): LibraryFile {
     if (id.startsWith('custom-') && e.custom !== true) fail(`Exercițiul „${id}” folosește un identificator rezervat.`);
     seen.add(id);
     const name = str(e.name, id, 120);
-    if (!['lower', 'upper', 'core', 'cardio', 'other'].includes(e.category as string)) fail(`${name}: categorie necunoscută.`);
+    if (!['lower', 'upper', 'core', 'cardio', 'recovery', 'other'].includes(e.category as string)) fail(`${name}: categorie necunoscută.`);
     if (!LOAD_MODES.includes(e.loadMode as LoadMode)) fail(`${name}: modul de încărcare nu e cunoscut.`);
     const rest = isObj(e.restSeconds) ? e.restSeconds : {};
     const min = int(rest.min ?? 0, `${name}, pauză`, 0, 1800), max = int(rest.max ?? 0, `${name}, pauză`, 0, 1800);
@@ -137,8 +138,13 @@ export function builtInLibrary(): LibraryFile {
   if (builtIn) return builtIn;
   const base = parseLibrary(bundled as unknown as Obj);
   const have = new Set(base.exercises.map((e) => e.id));
-  const ext = parseLibrary(expansion01 as unknown as Obj, have);
-  return (builtIn = { ...base, exercises: [...base.exercises, ...ext.exercises.filter((e) => !have.has(e.id))], warnings: [...base.warnings, ...ext.warnings] });
+  const out = { ...base, exercises: [...base.exercises], warnings: [...base.warnings] };
+  for (const x of [expansion01, expansion02]) {
+    const ext = parseLibrary(x as unknown as Obj, have);
+    for (const e of ext.exercises) if (!have.has(e.id)) { have.add(e.id); out.exercises.push(e); }
+    out.warnings.push(...ext.warnings);
+  }
+  return (builtIn = out);
 }
 
 const same = (a: unknown, b: unknown) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
@@ -250,7 +256,7 @@ export function deleteCustomExercise(store: Store, e: ExerciseDefinition) {
 /* ---------- Filtre ---------- */
 
 export const MUSCLES = ['Fesieri', 'Coapse, față', 'Coapse, spate', 'Interiorul coapselor', 'Gambe', 'Spate', 'Piept', 'Umeri', 'Brațe', 'Abdomen și trunchi'] as const;
-const MUSCLE_RE: [RegExp, (typeof MUSCLES)[number]][] = [[/fesier/, 'Fesieri'], [/cvadriceps|^picioare/, 'Coapse, față'], [/ischiogamb/, 'Coapse, spate'], [/adductor/, 'Interiorul coapselor'], [/gamb/, 'Gambe'], [/dorsal|spate|extensori/, 'Spate'], [/piept/, 'Piept'], [/deltoi|umeri|umarul/, 'Umeri'], [/biceps|triceps/, 'Brațe'], [/abdomen|trunchi|stabiliz/, 'Abdomen și trunchi']];
+const MUSCLE_RE: [RegExp, (typeof MUSCLES)[number]][] = [[/fesier/, 'Fesieri'], [/cvadriceps|^picioare/, 'Coapse, față'], [/ischiogamb/, 'Coapse, spate'], [/adductor/, 'Interiorul coapselor'], [/gamb/, 'Gambe'], [/dorsal|spate|extensori|coloana|toracic/, 'Spate'], [/piept/, 'Piept'], [/deltoi|umeri|umarul/, 'Umeri'], [/biceps|triceps/, 'Brațe'], [/abdomen|trunchi|stabiliz|oblici|^core$/, 'Abdomen și trunchi']];
 /** Grupele unui exercițiu, din numele mușchilor. „Cvadriceps” și „biceps” nu se confundă. */
 export function muscleGroups(e: Pick<ExerciseDefinition, 'muscles'>): string[] {
   const out = new Set<string>();
@@ -282,7 +288,7 @@ export function entryFor(e: ExerciseDefinition, section: 'warmup' | 'main' | 'co
 export function planText(e: ExerciseTemplate): string {
   const range = (a?: number | null, b?: number | null) => (a == null && b == null ? '' : a != null && b != null && a !== b ? `${a}–${b}` : String(a ?? b));
   const side = e.perSide ? ' pe fiecare parte' : '';
-  if (isCardio(e.loadMode) || e.minutesMin != null) return `${range(e.minutesMin, e.minutesMax)} min${e.effort ? ` · intensitate ${e.effort}` : ''}`;
+  if (isCardio(e.loadMode) || e.minutesMin != null) return `${range(e.minutesMin, e.minutesMax)} min${e.effort ? ` · intensitate ${e.effort}` : ''}${e.notes ? ` · ${e.notes}` : ''}`;
   const n = `${e.sets} × `;
   if (isHold(e.loadMode) || e.secondsMin != null) return `${n}${range(e.secondsMin, e.secondsMax)} s${side}`;
   const r = range(e.reps, e.repsMax);

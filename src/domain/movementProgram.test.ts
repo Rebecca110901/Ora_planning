@@ -60,13 +60,13 @@ const train = async (s: PlannedSession, kg: number | null, loc = 'area-gym-cores
 beforeEach(async () => { adapter = new MemoryAdapter(); store = new Store(adapter); await store.init(); await ensureDefaults(store); await ensureMovement(store); });
 
 describe('biblioteca', () => {
-  it('are 30 de exerciții (18 + extensia 01) cu ilustrații care există; repetarea nu dublează', async () => {
-    expect(store.all('exercises')).toHaveLength(30);
+  it('are 47 de exerciții (18 + extensiile 01 și 02) cu ilustrații care există; repetarea nu dublează', async () => {
+    expect(store.all('exercises')).toHaveLength(47);
     for (const e of store.all('exercises')) expect(existsSync(`assets/movement/${e.illustration!.asset}`)).toBe(true);
     const n = store.history(500).length;
     await ensureMovement(store);
     const p = await importLibrary(store, builtInLibrary());
-    expect(p.unchanged).toBe(30);
+    expect(p.unchanged).toBe(47);
     expect(store.history(500).length).toBe(n);
   });
   it('respinge fișiere greșite și ignoră căi din afara aplicației', () => {
@@ -82,7 +82,7 @@ describe('biblioteca', () => {
   it('exportul se reimportă identic, inclusiv exercițiile proprii', async () => {
     await addCustomExercise(store, { name: 'Pistol Squat', category: 'lower', loadMode: 'dumbbell_each_kg' });
     const f = parseLibrary(JSON.parse(JSON.stringify(exportLibrary(store.all('exercises'), movementSettings(store)!))));
-    expect(previewLibrary(store, f)).toMatchObject({ added: [], updated: [], unchanged: 31 });
+    expect(previewLibrary(store, f)).toMatchObject({ added: [], updated: [], unchanged: 48 });
   });
   it('familiar nu înseamnă „cu încredere”', async () => {
     const e = store.get('exercises', 'leg-press')!;
@@ -99,7 +99,7 @@ describe('extensia 01', () => {
     await importLibrary(s, parseLibrary(JSON.parse(readFileSync('src/data/movement/exercises.json', 'utf8'))), 'system');
     return { a, s };
   };
-  it('adaugă 12 la cele 18 fără să atingă programul, sesiunile, agenda, istoricul sau setările', async () => {
+  it('adaugă extensiile la cele 18 fără să atingă programul, sesiunile, agenda, istoricul sau setările', async () => {
     const { a, s } = await seedOld();
     expect(s.all('exercises')).toHaveLength(18);
     await importProgram(s, parseProgram(JSON.parse(JSON.stringify(sample())), s.all('exercises')), TODAY);
@@ -108,8 +108,8 @@ describe('extensia 01', () => {
     await setConfidence(s, 'leg-press', 'confident');
     const before = new Map([...a.records].map(([k, v]) => [k, JSON.stringify(v)]));
     await ensureMovement(s); await ensureMovement(s);
-    expect(s.all('exercises')).toHaveLength(30);
-    expect(new Set(s.all('exercises').map((e) => e.name.toLowerCase())).size).toBe(30);
+    expect(s.all('exercises')).toHaveLength(47);
+    expect(new Set(s.all('exercises').map((e) => e.name.toLowerCase())).size).toBe(47);
     for (const [k, v] of before) expect(JSON.stringify(a.records.get(k))).toBe(v);
     expect([...a.records.keys()].filter((k) => !before.has(k)).every((k) => k.startsWith('exercises/'))).toBe(true);
   });

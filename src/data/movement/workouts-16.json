@@ -1,0 +1,789 @@
+{
+ "schemaVersion": 1,
+ "kind": "ora.movement.workout-library",
+ "locale": "ro-RO",
+ "mergeMode": "add_only_by_id",
+ "beginnerDefaults": {
+  "strengthSets": 2,
+  "warmupMinutes": 5,
+  "note": "Greutatea se alege individual. Folosește o variantă mai ușoară sau odihnește-te dacă este nevoie."
+ },
+ "workouts": [
+  {
+   "id": "glute-builder",
+   "name": "Glute Builder",
+   "category": "booty",
+   "estimatedMinutes": 50,
+   "level": "beginner_intermediate",
+   "favorite": false,
+   "coverExerciseId": "hip-thrust",
+   "exercises": [
+    {
+     "exerciseId": "hip-thrust",
+     "sets": 3,
+     "restSeconds": 75,
+     "perSide": false,
+     "loadKg": null,
+     "reps": 12
+    },
+    {
+     "exerciseId": "romanian-deadlift",
+     "sets": 3,
+     "restSeconds": 75,
+     "perSide": false,
+     "loadKg": null,
+     "reps": 10
+    },
+    {
+     "exerciseId": "bulgarian-split-squat",
+     "sets": 3,
+     "restSeconds": 75,
+     "perSide": true,
+     "loadKg": null,
+     "reps": 10
+    },
+    {
+     "exerciseId": "cable-kickback",
+     "sets": 3,
+     "restSeconds": 75,
+     "perSide": true,
+     "loadKg": null,
+     "reps": 12
+    },
+    {
+     "exerciseId": "hip-abductor",
+     "sets": 3,
+     "restSeconds": 75,
+     "perSide": false,
+     "loadKg": null,
+     "reps": 15
+    }
+   ]
+  },
+  {
+   "id": "glute-focus",
+   "name": "Glute Focus",
+   "category": "booty",
+   "estimatedMinutes": 40,
+   "level": "beginner_intermediate",
+   "favorite": false,
+   "coverExerciseId": "glute-bridge",
+   "exercises": [
+    {
+     "exerciseId": "glute-bridge",
+     "sets": 3,
+     "restSeconds": 75,
+     "perSide": false,
+     "loadKg": null,
+     "reps": 12
+    },
+    {
+     "exerciseId": "step-up",
+     "sets": 3,
+     "restSeconds": 75,
+     "perSide": true,
+     "loadKg": null,
+     "reps": 10
+    },
+    {
+     "exerciseId": "sumo-squat",
+     "sets": 3,
+     "restSeconds": 75,
+     "perSide": false,
+     "loadKg": null,
+     "reps": 12
+    },
+    {
+     "exerciseId": "cable-kickback",
+     "sets": 3,
+     "restSeconds": 75,
+     "perSide": true,
+     "loadKg": null,
+     "reps": 12
+    },
+    {
+     "exerciseId": "hip-abductor",
+     "sets": 3,
+     "restSeconds": 75,
+     "perSide": false,
+     "loadKg": null,
+     "reps": 15
+    }
+   ]
+  },
+  {
+   "id": "quads-focus",
+   "name": "Leg Day — Quads Focus",
+   "category": "legs",
+   "estimatedMinutes": 45,
+   "level": "beginner_intermediate",
+   "favorite": false,
+   "coverExerciseId": "leg-press",
+   "exercises": [
+    {
+     "exerciseId": "goblet-squat",
+     "sets": 3,
+     "restSeconds": 75,
+     "perSide": false,
+     "loadKg": null,
+     "reps": 12
+    },
+    {
+     "exerciseId": "leg-press",
+     "sets": 3,
+     "restSeconds": 75,
+     "perSide": false,
+     "loadKg": null,
+     "reps": 12
+    },
+    {
+     "exerciseId": "reverse-lunge",
+     "sets": 3,
+     "restSeconds": 75,
+     "perSide": true,
+     "loadKg": null,
+     "reps": 10
+    },
+    {
+     "exerciseId": "leg-extension",
+     "sets": 3,
+     "restSeconds": 75,
+     "perSide": false,
+     "loadKg": null,
+     "reps": 12
+    },
+    {
+     "exerciseId": "standing-calf-raise",
+     "sets": 3,
+     "restSeconds": 75,
+     "perSide": false,
+     "loadKg": null,
+     "reps": 15
+    }
+   ]
+  },
+  {
+   "id": "hamstrings-focus",
+   "name": "Leg Day — Hamstrings Focus",
+   "category": "legs",
+   "estimatedMinutes": 45,
+   "level": "beginner_intermediate",
+   "favorite": false,
+   "coverExerciseId": "romanian-deadlift",
+   "exercises": [
+    {
+     "exerciseId": "romanian-deadlift",
+     "sets": 3,
+     "restSeconds": 75,
+     "perSide": false,
+     "loadKg": null,
+     "reps": 10
+    },
+    {
+     "exerciseId": "seated-leg-curl",
+     "sets": 3,
+     "restSeconds": 75,
+     "perSide": false,
+     "loadKg": null,
+     "reps": 12
+    },
+    {
+     "exerciseId": "hip-thrust",
+     "sets": 3,
+     "restSeconds": 75,
+     "perSide": false,
+     "loadKg": null,
+     "reps": 12
+    },
+    {
+     "exerciseId": "reverse-lunge",
+     "sets": 3,
+     "restSeconds": 75,
+     "perSide": true,
+     "loadKg": null,
+     "reps": 10
+    },
+    {
+     "exerciseId": "standing-calf-raise",
+     "sets": 3,
+     "restSeconds": 75,
+     "perSide": false,
+     "loadKg": null,
+     "reps": 15
+    }
+   ]
+  },
+  {
+   "id": "back-biceps",
+   "name": "Back & Biceps",
+   "category": "upper",
+   "estimatedMinutes": 40,
+   "level": "beginner_intermediate",
+   "favorite": false,
+   "coverExerciseId": "lat-pulldown",
+   "exercises": [
+    {
+     "exerciseId": "lat-pulldown",
+     "sets": 3,
+     "restSeconds": 75,
+     "perSide": false,
+     "loadKg": null,
+     "reps": 12
+    },
+    {
+     "exerciseId": "seated-row",
+     "sets": 3,
+     "restSeconds": 75,
+     "perSide": false,
+     "loadKg": null,
+     "reps": 12
+    },
+    {
+     "exerciseId": "dumbbell-row",
+     "sets": 3,
+     "restSeconds": 75,
+     "perSide": true,
+     "loadKg": null,
+     "reps": 10
+    },
+    {
+     "exerciseId": "face-pull",
+     "sets": 3,
+     "restSeconds": 75,
+     "perSide": false,
+     "loadKg": null,
+     "reps": 15
+    },
+    {
+     "exerciseId": "biceps-curl",
+     "sets": 3,
+     "restSeconds": 75,
+     "perSide": false,
+     "loadKg": null,
+     "reps": 12
+    }
+   ]
+  },
+  {
+   "id": "shoulders-chest-triceps",
+   "name": "Shoulders, Chest & Triceps",
+   "category": "upper",
+   "estimatedMinutes": 40,
+   "level": "beginner_intermediate",
+   "favorite": false,
+   "coverExerciseId": "shoulder-press",
+   "exercises": [
+    {
+     "exerciseId": "shoulder-press",
+     "sets": 3,
+     "restSeconds": 75,
+     "perSide": false,
+     "loadKg": null,
+     "reps": 10
+    },
+    {
+     "exerciseId": "lateral-raises",
+     "sets": 3,
+     "restSeconds": 75,
+     "perSide": false,
+     "loadKg": null,
+     "reps": 12
+    },
+    {
+     "exerciseId": "chest-press",
+     "sets": 3,
+     "restSeconds": 75,
+     "perSide": false,
+     "loadKg": null,
+     "reps": 12
+    },
+    {
+     "exerciseId": "triceps-pushdown",
+     "sets": 3,
+     "restSeconds": 75,
+     "perSide": false,
+     "loadKg": null,
+     "reps": 12
+    },
+    {
+     "exerciseId": "overhead-triceps-extension",
+     "sets": 3,
+     "restSeconds": 75,
+     "perSide": false,
+     "loadKg": null,
+     "reps": 12
+    }
+   ]
+  },
+  {
+   "id": "complete-upper",
+   "name": "Complete Upper Body",
+   "category": "upper",
+   "estimatedMinutes": 45,
+   "level": "beginner_intermediate",
+   "favorite": false,
+   "coverExerciseId": "seated-row",
+   "exercises": [
+    {
+     "exerciseId": "lat-pulldown",
+     "sets": 3,
+     "restSeconds": 75,
+     "perSide": false,
+     "loadKg": null,
+     "reps": 12
+    },
+    {
+     "exerciseId": "chest-press",
+     "sets": 3,
+     "restSeconds": 75,
+     "perSide": false,
+     "loadKg": null,
+     "reps": 12
+    },
+    {
+     "exerciseId": "seated-row",
+     "sets": 3,
+     "restSeconds": 75,
+     "perSide": false,
+     "loadKg": null,
+     "reps": 12
+    },
+    {
+     "exerciseId": "lateral-raises",
+     "sets": 3,
+     "restSeconds": 75,
+     "perSide": false,
+     "loadKg": null,
+     "reps": 12
+    },
+    {
+     "exerciseId": "biceps-curl",
+     "sets": 3,
+     "restSeconds": 75,
+     "perSide": false,
+     "loadKg": null,
+     "reps": 12
+    },
+    {
+     "exerciseId": "triceps-pushdown",
+     "sets": 3,
+     "restSeconds": 75,
+     "perSide": false,
+     "loadKg": null,
+     "reps": 12
+    }
+   ]
+  },
+  {
+   "id": "deep-core",
+   "name": "Deep Core",
+   "category": "core",
+   "estimatedMinutes": 20,
+   "level": "beginner_intermediate",
+   "favorite": false,
+   "coverExerciseId": "dead-bug",
+   "exercises": [
+    {
+     "exerciseId": "dead-bug",
+     "sets": 3,
+     "restSeconds": 30,
+     "perSide": true,
+     "loadKg": null,
+     "reps": 10
+    },
+    {
+     "exerciseId": "bird-dog",
+     "sets": 3,
+     "restSeconds": 30,
+     "perSide": true,
+     "loadKg": null,
+     "reps": 10
+    },
+    {
+     "exerciseId": "plank",
+     "sets": 3,
+     "restSeconds": 30,
+     "perSide": false,
+     "loadKg": null,
+     "durationSeconds": 30
+    },
+    {
+     "exerciseId": "side-plank",
+     "sets": 2,
+     "restSeconds": 30,
+     "perSide": true,
+     "loadKg": null,
+     "durationSeconds": 20
+    },
+    {
+     "exerciseId": "heel-taps",
+     "sets": 3,
+     "restSeconds": 30,
+     "perSide": true,
+     "loadKg": null,
+     "reps": 12
+    }
+   ]
+  },
+  {
+   "id": "abs-circuit",
+   "name": "Abs Circuit",
+   "category": "core",
+   "estimatedMinutes": 20,
+   "level": "beginner_intermediate",
+   "favorite": false,
+   "coverExerciseId": "reverse-crunch",
+   "exercises": [
+    {
+     "exerciseId": "reverse-crunch",
+     "sets": 3,
+     "restSeconds": 30,
+     "perSide": false,
+     "loadKg": null,
+     "reps": 12
+    },
+    {
+     "exerciseId": "crunch",
+     "sets": 3,
+     "restSeconds": 30,
+     "perSide": false,
+     "loadKg": null,
+     "reps": 15
+    },
+    {
+     "exerciseId": "bent-knee-leg-raise",
+     "sets": 3,
+     "restSeconds": 30,
+     "perSide": false,
+     "loadKg": null,
+     "reps": 10
+    },
+    {
+     "exerciseId": "bicycle-crunch",
+     "sets": 3,
+     "restSeconds": 30,
+     "perSide": true,
+     "loadKg": null,
+     "reps": 12
+    },
+    {
+     "exerciseId": "plank",
+     "sets": 3,
+     "restSeconds": 30,
+     "perSide": false,
+     "loadKg": null,
+     "durationSeconds": 30
+    }
+   ]
+  },
+  {
+   "id": "incline-walk",
+   "name": "Incline Walk",
+   "category": "cardio",
+   "estimatedMinutes": 30,
+   "level": "beginner_intermediate",
+   "favorite": false,
+   "coverExerciseId": "treadmill",
+   "exercises": [
+    {
+     "exerciseId": "treadmill",
+     "sets": 1,
+     "restSeconds": 0,
+     "perSide": false,
+     "loadKg": null,
+     "durationSeconds": 300,
+     "phase": "warmup"
+    },
+    {
+     "exerciseId": "treadmill",
+     "sets": 1,
+     "restSeconds": 0,
+     "perSide": false,
+     "loadKg": null,
+     "durationSeconds": 1200,
+     "phase": "main",
+     "inclinePercent": {
+      "min": 3,
+      "max": 6
+     }
+    },
+    {
+     "exerciseId": "treadmill",
+     "sets": 1,
+     "restSeconds": 0,
+     "perSide": false,
+     "loadKg": null,
+     "durationSeconds": 300,
+     "phase": "cooldown"
+    }
+   ]
+  },
+  {
+   "id": "mixed-cardio",
+   "name": "Mixed Cardio",
+   "category": "cardio",
+   "estimatedMinutes": 35,
+   "level": "beginner_intermediate",
+   "favorite": false,
+   "coverExerciseId": "stairmaster",
+   "exercises": [
+    {
+     "exerciseId": "treadmill",
+     "sets": 1,
+     "restSeconds": 0,
+     "perSide": false,
+     "loadKg": null,
+     "durationSeconds": 600
+    },
+    {
+     "exerciseId": "stairmaster",
+     "sets": 1,
+     "restSeconds": 0,
+     "perSide": false,
+     "loadKg": null,
+     "durationSeconds": 300
+    },
+    {
+     "exerciseId": "stationary-bike",
+     "sets": 1,
+     "restSeconds": 0,
+     "perSide": false,
+     "loadKg": null,
+     "durationSeconds": 600
+    },
+    {
+     "exerciseId": "elliptical",
+     "sets": 1,
+     "restSeconds": 0,
+     "perSide": false,
+     "loadKg": null,
+     "durationSeconds": 300
+    },
+    {
+     "exerciseId": "treadmill",
+     "sets": 1,
+     "restSeconds": 0,
+     "perSide": false,
+     "loadKg": null,
+     "durationSeconds": 300,
+     "phase": "cooldown"
+    }
+   ]
+  },
+  {
+   "id": "full-body-strength",
+   "name": "Full Body Strength",
+   "category": "full_body",
+   "estimatedMinutes": 50,
+   "level": "beginner_intermediate",
+   "favorite": false,
+   "coverExerciseId": "goblet-squat",
+   "exercises": [
+    {
+     "exerciseId": "goblet-squat",
+     "sets": 3,
+     "restSeconds": 75,
+     "perSide": false,
+     "loadKg": null,
+     "reps": 12
+    },
+    {
+     "exerciseId": "romanian-deadlift",
+     "sets": 3,
+     "restSeconds": 75,
+     "perSide": false,
+     "loadKg": null,
+     "reps": 10
+    },
+    {
+     "exerciseId": "lat-pulldown",
+     "sets": 3,
+     "restSeconds": 75,
+     "perSide": false,
+     "loadKg": null,
+     "reps": 12
+    },
+    {
+     "exerciseId": "chest-press",
+     "sets": 3,
+     "restSeconds": 75,
+     "perSide": false,
+     "loadKg": null,
+     "reps": 12
+    },
+    {
+     "exerciseId": "shoulder-press",
+     "sets": 3,
+     "restSeconds": 75,
+     "perSide": false,
+     "loadKg": null,
+     "reps": 10
+    },
+    {
+     "exerciseId": "plank",
+     "sets": 3,
+     "restSeconds": 30,
+     "perSide": false,
+     "loadKg": null,
+     "durationSeconds": 30
+    }
+   ]
+  },
+  {
+   "id": "slow-movement",
+   "name": "Slow Movement",
+   "category": "recovery",
+   "estimatedMinutes": 25,
+   "level": "beginner_intermediate",
+   "favorite": false,
+   "coverExerciseId": "cat-cow",
+   "exercises": [
+    {
+     "exerciseId": "treadmill",
+     "sets": 1,
+     "restSeconds": 0,
+     "perSide": false,
+     "loadKg": null,
+     "durationSeconds": 600
+    },
+    {
+     "exerciseId": "cat-cow",
+     "sets": 2,
+     "restSeconds": 20,
+     "perSide": false,
+     "loadKg": null,
+     "reps": 10
+    },
+    {
+     "exerciseId": "hip-flexor-stretch",
+     "sets": 2,
+     "restSeconds": 15,
+     "perSide": true,
+     "loadKg": null,
+     "durationSeconds": 30
+    },
+    {
+     "exerciseId": "butterfly-stretch",
+     "sets": 2,
+     "restSeconds": 15,
+     "perSide": false,
+     "loadKg": null,
+     "durationSeconds": 30
+    },
+    {
+     "exerciseId": "thoracic-rotation",
+     "sets": 2,
+     "restSeconds": 20,
+     "perSide": true,
+     "loadKg": null,
+     "reps": 8
+    }
+   ]
+  },
+  {
+   "id": "quick-booty",
+   "name": "Quick Booty",
+   "category": "quick",
+   "estimatedMinutes": 20,
+   "level": "beginner_intermediate",
+   "favorite": false,
+   "coverExerciseId": "glute-bridge",
+   "exercises": [
+    {
+     "exerciseId": "glute-bridge",
+     "sets": 2,
+     "restSeconds": 75,
+     "perSide": false,
+     "loadKg": null,
+     "reps": 12
+    },
+    {
+     "exerciseId": "hip-abductor",
+     "sets": 2,
+     "restSeconds": 75,
+     "perSide": false,
+     "loadKg": null,
+     "reps": 15
+    },
+    {
+     "exerciseId": "cable-kickback",
+     "sets": 2,
+     "restSeconds": 75,
+     "perSide": true,
+     "loadKg": null,
+     "reps": 12
+    }
+   ]
+  },
+  {
+   "id": "quick-upper",
+   "name": "Quick Upper",
+   "category": "quick",
+   "estimatedMinutes": 20,
+   "level": "beginner_intermediate",
+   "favorite": false,
+   "coverExerciseId": "shoulder-press",
+   "exercises": [
+    {
+     "exerciseId": "lat-pulldown",
+     "sets": 2,
+     "restSeconds": 75,
+     "perSide": false,
+     "loadKg": null,
+     "reps": 12
+    },
+    {
+     "exerciseId": "shoulder-press",
+     "sets": 2,
+     "restSeconds": 75,
+     "perSide": false,
+     "loadKg": null,
+     "reps": 10
+    },
+    {
+     "exerciseId": "seated-row",
+     "sets": 2,
+     "restSeconds": 75,
+     "perSide": false,
+     "loadKg": null,
+     "reps": 12
+    }
+   ]
+  },
+  {
+   "id": "quick-core",
+   "name": "Quick Core",
+   "category": "quick",
+   "estimatedMinutes": 15,
+   "level": "beginner_intermediate",
+   "favorite": false,
+   "coverExerciseId": "plank",
+   "exercises": [
+    {
+     "exerciseId": "dead-bug",
+     "sets": 2,
+     "restSeconds": 30,
+     "perSide": true,
+     "loadKg": null,
+     "reps": 10
+    },
+    {
+     "exerciseId": "reverse-crunch",
+     "sets": 2,
+     "restSeconds": 30,
+     "perSide": false,
+     "loadKg": null,
+     "reps": 12
+    },
+    {
+     "exerciseId": "plank",
+     "sets": 2,
+     "restSeconds": 30,
+     "perSide": false,
+     "loadKg": null,
+     "durationSeconds": 30
+    }
+   ]
+  }
+ ]
+}

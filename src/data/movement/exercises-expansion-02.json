@@ -1,0 +1,906 @@
+{
+ "schemaVersion": 1,
+ "kind": "ora.movement.exercise-library",
+ "locale": "ro-RO",
+ "assetBasePath": "assets/movement/",
+ "collection": "Ora Movement — Expansion 02",
+ "mergeMode": "add_only_by_id",
+ "importantNote": "Ilustrații orientative, fără validare tehnică profesională; confirmă execuția cu un instructor. Oprește-te la durere ascuțită, amețeală sau disconfort neobișnuit.",
+ "exercises": [
+  {
+   "id": "sumo-squat",
+   "name": "Sumo Squat",
+   "nameRo": "Genuflexiuni sumo",
+   "category": "lower",
+   "equipment": "ganteră",
+   "initialConfidence": "new",
+   "muscles": [
+    "fesieri",
+    "cvadricepși",
+    "adductori"
+   ],
+   "setup": [
+    "Așază picioarele mai larg decât șoldurile și ține gantera confortabil."
+   ],
+   "execution": [
+    "Coboară controlat, cu genunchii orientați spre degetele picioarelor, apoi ridică-te."
+   ],
+   "commonMistakes": [],
+   "alternativeIds": [],
+   "loadMode": "single_dumbbell_kg",
+   "perSideDefault": false,
+   "restSeconds": {
+    "min": 60,
+    "max": 120
+   },
+   "settingsFields": [],
+   "equipmentVerification": "unverified",
+   "sourceLinks": [],
+   "illustration": {
+    "asset": "illustrations/sumo-squat.svg",
+    "mode": "two_pose",
+    "width": 1024,
+    "height": 386,
+    "frames": [
+     {
+      "label": "Poziția inițială",
+      "x": 0,
+      "y": 0,
+      "width": 512,
+      "height": 386
+     },
+     {
+      "label": "Poziția finală",
+      "x": 512,
+      "y": 0,
+      "width": 512,
+      "height": 386
+     }
+    ],
+    "verificationStatus": "illustrative_draft",
+    "note": "Ilustrație orientativă."
+   }
+  },
+  {
+   "id": "reverse-lunge",
+   "name": "Reverse Lunge",
+   "nameRo": "Fandări înapoi",
+   "category": "lower",
+   "equipment": "gantere opționale",
+   "initialConfidence": "new",
+   "muscles": [
+    "fesieri",
+    "cvadricepși"
+   ],
+   "setup": [
+    "Stai drept, cu tălpile la lățimea șoldurilor."
+   ],
+   "execution": [
+    "Fă un pas înapoi, flexează ambii genunchi confortabil și revino prin piciorul din față."
+   ],
+   "commonMistakes": [],
+   "alternativeIds": [],
+   "loadMode": "dumbbell_each_kg",
+   "perSideDefault": true,
+   "restSeconds": {
+    "min": 60,
+    "max": 120
+   },
+   "settingsFields": [],
+   "equipmentVerification": "unverified",
+   "sourceLinks": [],
+   "illustration": {
+    "asset": "illustrations/reverse-lunge.svg",
+    "mode": "two_pose",
+    "width": 1024,
+    "height": 388,
+    "frames": [
+     {
+      "label": "Poziția inițială",
+      "x": 0,
+      "y": 0,
+      "width": 512,
+      "height": 388
+     },
+     {
+      "label": "Poziția finală",
+      "x": 512,
+      "y": 0,
+      "width": 512,
+      "height": 388
+     }
+    ],
+    "verificationStatus": "illustrative_draft",
+    "note": "Ilustrație orientativă."
+   }
+  },
+  {
+   "id": "dumbbell-row",
+   "name": "Single Arm Dumbbell Row",
+   "nameRo": "Ramat unilateral cu gantera",
+   "category": "upper",
+   "equipment": "ganteră și bancă",
+   "initialConfidence": "new",
+   "muscles": [
+    "dorsali",
+    "biceps"
+   ],
+   "setup": [
+    "Sprijină mâna și genunchiul pe bancă, menține trunchiul stabil."
+   ],
+   "execution": [
+    "Trage cotul spre șold, apoi coboară gantera controlat."
+   ],
+   "commonMistakes": [],
+   "alternativeIds": [],
+   "loadMode": "single_dumbbell_kg",
+   "perSideDefault": true,
+   "restSeconds": {
+    "min": 60,
+    "max": 120
+   },
+   "settingsFields": [],
+   "equipmentVerification": "unverified",
+   "sourceLinks": [],
+   "illustration": {
+    "asset": "illustrations/dumbbell-row.svg",
+    "mode": "two_pose",
+    "width": 1024,
+    "height": 363,
+    "frames": [
+     {
+      "label": "Poziția inițială",
+      "x": 0,
+      "y": 0,
+      "width": 512,
+      "height": 363
+     },
+     {
+      "label": "Poziția finală",
+      "x": 512,
+      "y": 0,
+      "width": 512,
+      "height": 363
+     }
+    ],
+    "verificationStatus": "illustrative_draft",
+    "note": "Ilustrație orientativă."
+   }
+  },
+  {
+   "id": "biceps-curl",
+   "name": "Biceps Curl",
+   "nameRo": "Flexii pentru biceps",
+   "category": "upper",
+   "equipment": "gantere",
+   "initialConfidence": "new",
+   "muscles": [
+    "biceps"
+   ],
+   "setup": [
+    "Stai drept, cu brațele pe lângă corp."
+   ],
+   "execution": [
+    "Flexează coatele fără balans, apoi coboară controlat."
+   ],
+   "commonMistakes": [],
+   "alternativeIds": [],
+   "loadMode": "dumbbell_each_kg",
+   "perSideDefault": false,
+   "restSeconds": {
+    "min": 60,
+    "max": 120
+   },
+   "settingsFields": [],
+   "equipmentVerification": "unverified",
+   "sourceLinks": [],
+   "illustration": {
+    "asset": "illustrations/biceps-curl.svg",
+    "mode": "two_pose",
+    "width": 1024,
+    "height": 399,
+    "frames": [
+     {
+      "label": "Poziția inițială",
+      "x": 0,
+      "y": 0,
+      "width": 512,
+      "height": 399
+     },
+     {
+      "label": "Poziția finală",
+      "x": 512,
+      "y": 0,
+      "width": 512,
+      "height": 399
+     }
+    ],
+    "verificationStatus": "illustrative_draft",
+    "note": "Ilustrație orientativă."
+   }
+  },
+  {
+   "id": "triceps-pushdown",
+   "name": "Triceps Pushdown",
+   "nameRo": "Extensii triceps la cablu",
+   "category": "upper",
+   "equipment": "cablu cu frânghie",
+   "initialConfidence": "new",
+   "muscles": [
+    "triceps"
+   ],
+   "setup": [
+    "Prinde frânghia și apropie coatele de trunchi."
+   ],
+   "execution": [
+    "Întinde coatele controlat, apoi revino fără a mișca umerii."
+   ],
+   "commonMistakes": [],
+   "alternativeIds": [],
+   "loadMode": "cable_stack_kg",
+   "perSideDefault": false,
+   "restSeconds": {
+    "min": 60,
+    "max": 120
+   },
+   "settingsFields": [],
+   "equipmentVerification": "unverified",
+   "sourceLinks": [],
+   "illustration": {
+    "asset": "illustrations/triceps-pushdown.svg",
+    "mode": "two_pose",
+    "width": 1024,
+    "height": 460,
+    "frames": [
+     {
+      "label": "Poziția inițială",
+      "x": 0,
+      "y": 0,
+      "width": 512,
+      "height": 460
+     },
+     {
+      "label": "Poziția finală",
+      "x": 512,
+      "y": 0,
+      "width": 512,
+      "height": 460
+     }
+    ],
+    "verificationStatus": "illustrative_draft",
+    "note": "Ilustrație orientativă."
+   }
+  },
+  {
+   "id": "overhead-triceps-extension",
+   "name": "Overhead Triceps Extension",
+   "nameRo": "Extensii triceps deasupra capului",
+   "category": "upper",
+   "equipment": "ganteră",
+   "initialConfidence": "new",
+   "muscles": [
+    "triceps"
+   ],
+   "setup": [
+    "Ține o ganteră cu ambele mâini deasupra capului, fără arcuirea spatelui."
+   ],
+   "execution": [
+    "Flexează coatele în amplitudine confortabilă, apoi întinde-le."
+   ],
+   "commonMistakes": [],
+   "alternativeIds": [],
+   "loadMode": "single_dumbbell_kg",
+   "perSideDefault": false,
+   "restSeconds": {
+    "min": 60,
+    "max": 120
+   },
+   "settingsFields": [],
+   "equipmentVerification": "unverified",
+   "sourceLinks": [],
+   "illustration": {
+    "asset": "illustrations/overhead-triceps-extension.svg",
+    "mode": "two_pose",
+    "width": 1024,
+    "height": 470,
+    "frames": [
+     {
+      "label": "Poziția inițială",
+      "x": 0,
+      "y": 0,
+      "width": 512,
+      "height": 470
+     },
+     {
+      "label": "Poziția finală",
+      "x": 512,
+      "y": 0,
+      "width": 512,
+      "height": 470
+     }
+    ],
+    "verificationStatus": "illustrative_draft",
+    "note": "Ilustrație orientativă."
+   }
+  },
+  {
+   "id": "side-plank",
+   "name": "Side Plank",
+   "nameRo": "Planșă laterală",
+   "category": "core",
+   "equipment": "saltea",
+   "initialConfidence": "new",
+   "muscles": [
+    "oblici",
+    "core"
+   ],
+   "setup": [
+    "Așază cotul sub umăr și picioarele suprapuse sau genunchii îndoiți pentru o variantă ușoară."
+   ],
+   "execution": [
+    "Ridică bazinul și menține alinierea confortabilă, respirând."
+   ],
+   "commonMistakes": [],
+   "alternativeIds": [],
+   "loadMode": "bodyweight_hold",
+   "perSideDefault": true,
+   "restSeconds": {
+    "min": 30,
+    "max": 60
+   },
+   "settingsFields": [],
+   "equipmentVerification": "unverified",
+   "sourceLinks": [],
+   "illustration": {
+    "asset": "illustrations/side-plank.svg",
+    "mode": "hold",
+    "width": 1024,
+    "height": 300,
+    "frames": [
+     {
+      "label": "Poziția de referință",
+      "x": 0,
+      "y": 0,
+      "width": 512,
+      "height": 300
+     },
+     {
+      "label": "A doua vedere",
+      "x": 512,
+      "y": 0,
+      "width": 512,
+      "height": 300
+     }
+    ],
+    "verificationStatus": "illustrative_draft",
+    "note": "Ilustrație orientativă. Arată o singură poziție a mișcării."
+   }
+  },
+  {
+   "id": "heel-taps",
+   "name": "Heel Taps",
+   "nameRo": "Atingeri laterale ale călcâielor",
+   "category": "core",
+   "equipment": "saltea",
+   "initialConfidence": "new",
+   "muscles": [
+    "oblici",
+    "abdomen"
+   ],
+   "setup": [
+    "Întinde-te pe spate cu genunchii flexați și tălpile pe sol."
+   ],
+   "execution": [
+    "Ridică ușor umerii și alternează atingerea călcâielor, fără a trage gâtul."
+   ],
+   "commonMistakes": [],
+   "alternativeIds": [],
+   "loadMode": "bodyweight_reps",
+   "perSideDefault": true,
+   "restSeconds": {
+    "min": 30,
+    "max": 60
+   },
+   "settingsFields": [],
+   "equipmentVerification": "unverified",
+   "sourceLinks": [],
+   "illustration": {
+    "asset": "illustrations/heel-taps.svg",
+    "mode": "static_reference",
+    "width": 1024,
+    "height": 306,
+    "frames": [
+     {
+      "label": "Poziția de referință",
+      "x": 0,
+      "y": 0,
+      "width": 512,
+      "height": 306
+     },
+     {
+      "label": "A doua vedere",
+      "x": 512,
+      "y": 0,
+      "width": 512,
+      "height": 306
+     }
+    ],
+    "verificationStatus": "illustrative_draft",
+    "note": "Ilustrație orientativă. Arată o singură poziție a mișcării."
+   }
+  },
+  {
+   "id": "reverse-crunch",
+   "name": "Reverse Crunch",
+   "nameRo": "Abdomene inverse",
+   "category": "core",
+   "equipment": "saltea",
+   "initialConfidence": "new",
+   "muscles": [
+    "abdomen"
+   ],
+   "setup": [
+    "Întinde-te pe spate cu genunchii îndoiți și ridicați."
+   ],
+   "execution": [
+    "Rulează ușor bazinul spre piept, fără elan, apoi revino."
+   ],
+   "commonMistakes": [],
+   "alternativeIds": [],
+   "loadMode": "bodyweight_reps",
+   "perSideDefault": false,
+   "restSeconds": {
+    "min": 30,
+    "max": 60
+   },
+   "settingsFields": [],
+   "equipmentVerification": "unverified",
+   "sourceLinks": [],
+   "illustration": {
+    "asset": "illustrations/reverse-crunch.svg",
+    "mode": "two_pose",
+    "width": 1024,
+    "height": 345,
+    "frames": [
+     {
+      "label": "Poziția inițială",
+      "x": 0,
+      "y": 0,
+      "width": 512,
+      "height": 345
+     },
+     {
+      "label": "Poziția finală",
+      "x": 512,
+      "y": 0,
+      "width": 512,
+      "height": 345
+     }
+    ],
+    "verificationStatus": "illustrative_draft",
+    "note": "Ilustrație orientativă."
+   }
+  },
+  {
+   "id": "crunch",
+   "name": "Crunches",
+   "nameRo": "Abdomene scurte",
+   "category": "core",
+   "equipment": "saltea",
+   "initialConfidence": "new",
+   "muscles": [
+    "abdomen"
+   ],
+   "setup": [
+    "Stai pe spate, genunchi îndoiți, tălpi pe sol."
+   ],
+   "execution": [
+    "Ridică ușor omoplații, fără a trage de gât, și revino controlat."
+   ],
+   "commonMistakes": [],
+   "alternativeIds": [],
+   "loadMode": "bodyweight_reps",
+   "perSideDefault": false,
+   "restSeconds": {
+    "min": 30,
+    "max": 60
+   },
+   "settingsFields": [],
+   "equipmentVerification": "unverified",
+   "sourceLinks": [],
+   "illustration": {
+    "asset": "illustrations/crunch.svg",
+    "mode": "two_pose",
+    "width": 1024,
+    "height": 280,
+    "frames": [
+     {
+      "label": "Poziția inițială",
+      "x": 0,
+      "y": 0,
+      "width": 512,
+      "height": 280
+     },
+     {
+      "label": "Poziția finală",
+      "x": 512,
+      "y": 0,
+      "width": 512,
+      "height": 280
+     }
+    ],
+    "verificationStatus": "illustrative_draft",
+    "note": "Ilustrație orientativă."
+   }
+  },
+  {
+   "id": "bent-knee-leg-raise",
+   "name": "Bent Knee Leg Raises",
+   "nameRo": "Ridicări ale picioarelor cu genunchii îndoiți",
+   "category": "core",
+   "equipment": "saltea",
+   "initialConfidence": "new",
+   "muscles": [
+    "abdomen",
+    "flexori ai șoldului"
+   ],
+   "setup": [
+    "Stai întinsă, genunchii îndoiți, cu spatele confortabil sprijinit."
+   ],
+   "execution": [
+    "Ridică genunchii spre trunchi și coboară lent, fără arcuire excesivă."
+   ],
+   "commonMistakes": [],
+   "alternativeIds": [],
+   "loadMode": "bodyweight_reps",
+   "perSideDefault": false,
+   "restSeconds": {
+    "min": 30,
+    "max": 60
+   },
+   "settingsFields": [],
+   "equipmentVerification": "unverified",
+   "sourceLinks": [],
+   "illustration": {
+    "asset": "illustrations/bent-knee-leg-raise.svg",
+    "mode": "two_pose",
+    "width": 1024,
+    "height": 320,
+    "frames": [
+     {
+      "label": "Poziția inițială",
+      "x": 0,
+      "y": 0,
+      "width": 512,
+      "height": 320
+     },
+     {
+      "label": "Poziția finală",
+      "x": 512,
+      "y": 0,
+      "width": 512,
+      "height": 320
+     }
+    ],
+    "verificationStatus": "illustrative_draft",
+    "note": "Ilustrație orientativă."
+   }
+  },
+  {
+   "id": "bicycle-crunch",
+   "name": "Bicycle Crunch",
+   "nameRo": "Abdomene bicicletă",
+   "category": "core",
+   "equipment": "saltea",
+   "initialConfidence": "new",
+   "muscles": [
+    "oblici",
+    "abdomen"
+   ],
+   "setup": [
+    "Stai pe spate, genunchii ridicați și mâinile ușor lângă cap."
+   ],
+   "execution": [
+    "Rotește ușor trunchiul spre genunchiul opus, alternând lent."
+   ],
+   "commonMistakes": [],
+   "alternativeIds": [],
+   "loadMode": "bodyweight_reps",
+   "perSideDefault": true,
+   "restSeconds": {
+    "min": 30,
+    "max": 60
+   },
+   "settingsFields": [],
+   "equipmentVerification": "unverified",
+   "sourceLinks": [],
+   "illustration": {
+    "asset": "illustrations/bicycle-crunch.svg",
+    "mode": "static_reference",
+    "width": 1024,
+    "height": 290,
+    "frames": [
+     {
+      "label": "Poziția de referință",
+      "x": 0,
+      "y": 0,
+      "width": 512,
+      "height": 290
+     },
+     {
+      "label": "A doua vedere",
+      "x": 512,
+      "y": 0,
+      "width": 512,
+      "height": 290
+     }
+    ],
+    "verificationStatus": "illustrative_draft",
+    "note": "Ilustrație orientativă. Arată o singură poziție a mișcării."
+   }
+  },
+  {
+   "id": "elliptical",
+   "name": "Elliptical",
+   "nameRo": "Eliptică",
+   "category": "cardio",
+   "equipment": "aparat eliptic",
+   "initialConfidence": "new",
+   "muscles": [
+    "întregul corp"
+   ],
+   "setup": [
+    "Urcă pe aparat conform instrucțiunilor și alege o rezistență ușoară."
+   ],
+   "execution": [
+    "Pedalează controlat, cu trunchiul drept, într-un ritm confortabil."
+   ],
+   "commonMistakes": [],
+   "alternativeIds": [],
+   "loadMode": "cardio_time",
+   "perSideDefault": false,
+   "restSeconds": {
+    "min": 0,
+    "max": 0
+   },
+   "settingsFields": [
+    "level",
+    "resistance"
+   ],
+   "equipmentVerification": "unverified",
+   "sourceLinks": [],
+   "illustration": {
+    "asset": "illustrations/elliptical.svg",
+    "mode": "static_reference",
+    "width": 1024,
+    "height": 365,
+    "frames": [
+     {
+      "label": "Poziția de referință",
+      "x": 0,
+      "y": 0,
+      "width": 512,
+      "height": 365
+     },
+     {
+      "label": "A doua vedere",
+      "x": 512,
+      "y": 0,
+      "width": 512,
+      "height": 365
+     }
+    ],
+    "verificationStatus": "illustrative_draft",
+    "note": "Ilustrație orientativă. Arată o singură poziție a mișcării."
+   }
+  },
+  {
+   "id": "cat-cow",
+   "name": "Cat Cow",
+   "nameRo": "Mobilizare coloană pisică-vacă",
+   "category": "recovery",
+   "equipment": "saltea",
+   "initialConfidence": "new",
+   "muscles": [
+    "mobilitate coloană"
+   ],
+   "setup": [
+    "Așază mâinile sub umeri și genunchii sub șolduri."
+   ],
+   "execution": [
+    "Alternează rotunjirea și extensia blândă a coloanei, fără a forța."
+   ],
+   "commonMistakes": [],
+   "alternativeIds": [],
+   "loadMode": "bodyweight_reps",
+   "perSideDefault": false,
+   "restSeconds": {
+    "min": 30,
+    "max": 60
+   },
+   "settingsFields": [],
+   "equipmentVerification": "unverified",
+   "sourceLinks": [],
+   "illustration": {
+    "asset": "illustrations/cat-cow.svg",
+    "mode": "two_pose",
+    "width": 1024,
+    "height": 260,
+    "frames": [
+     {
+      "label": "Poziția inițială",
+      "x": 0,
+      "y": 0,
+      "width": 512,
+      "height": 260
+     },
+     {
+      "label": "Poziția finală",
+      "x": 512,
+      "y": 0,
+      "width": 512,
+      "height": 260
+     }
+    ],
+    "verificationStatus": "illustrative_draft",
+    "note": "Ilustrație orientativă."
+   }
+  },
+  {
+   "id": "hip-flexor-stretch",
+   "name": "Hip Flexor Stretch",
+   "nameRo": "Stretching flexori ai șoldului",
+   "category": "recovery",
+   "equipment": "saltea",
+   "initialConfidence": "new",
+   "muscles": [
+    "flexori ai șoldului"
+   ],
+   "setup": [
+    "Stai în semiîngenunchere, cu un picior în față."
+   ],
+   "execution": [
+    "Încordează ușor fesierul piciorului din spate și deplasează bazinul discret înainte."
+   ],
+   "commonMistakes": [],
+   "alternativeIds": [],
+   "loadMode": "bodyweight_hold",
+   "perSideDefault": true,
+   "restSeconds": {
+    "min": 30,
+    "max": 60
+   },
+   "settingsFields": [],
+   "equipmentVerification": "unverified",
+   "sourceLinks": [],
+   "illustration": {
+    "asset": "illustrations/hip-flexor-stretch.svg",
+    "mode": "two_pose",
+    "width": 1024,
+    "height": 310,
+    "frames": [
+     {
+      "label": "Poziția inițială",
+      "x": 0,
+      "y": 0,
+      "width": 512,
+      "height": 310
+     },
+     {
+      "label": "Poziția finală",
+      "x": 512,
+      "y": 0,
+      "width": 512,
+      "height": 310
+     }
+    ],
+    "verificationStatus": "illustrative_draft",
+    "note": "Ilustrație orientativă."
+   }
+  },
+  {
+   "id": "butterfly-stretch",
+   "name": "Butterfly Stretch",
+   "nameRo": "Stretching fluture",
+   "category": "recovery",
+   "equipment": "saltea",
+   "initialConfidence": "new",
+   "muscles": [
+    "adductori"
+   ],
+   "setup": [
+    "Așază-te cu tălpile apropiate și genunchii orientați lateral."
+   ],
+   "execution": [
+    "Menține spatele alungit și înclină-te doar cât este confortabil, fără apăsarea genunchilor."
+   ],
+   "commonMistakes": [],
+   "alternativeIds": [],
+   "loadMode": "bodyweight_hold",
+   "perSideDefault": false,
+   "restSeconds": {
+    "min": 30,
+    "max": 60
+   },
+   "settingsFields": [],
+   "equipmentVerification": "unverified",
+   "sourceLinks": [],
+   "illustration": {
+    "asset": "illustrations/butterfly-stretch.svg",
+    "mode": "two_pose",
+    "width": 1024,
+    "height": 315,
+    "frames": [
+     {
+      "label": "Poziția inițială",
+      "x": 0,
+      "y": 0,
+      "width": 512,
+      "height": 315
+     },
+     {
+      "label": "Poziția finală",
+      "x": 512,
+      "y": 0,
+      "width": 512,
+      "height": 315
+     }
+    ],
+    "verificationStatus": "illustrative_draft",
+    "note": "Ilustrație orientativă."
+   }
+  },
+  {
+   "id": "thoracic-rotation",
+   "name": "Thoracic Rotations",
+   "nameRo": "Rotații toracice Open Book",
+   "category": "recovery",
+   "equipment": "saltea",
+   "initialConfidence": "new",
+   "muscles": [
+    "mobilitate toracică"
+   ],
+   "setup": [
+    "Stai culcată lateral, genunchii îndoiți și brațele întinse în față."
+   ],
+   "execution": [
+    "Deschide brațul superior lent spre spate, fără a forța, apoi revino."
+   ],
+   "commonMistakes": [],
+   "alternativeIds": [],
+   "loadMode": "bodyweight_reps",
+   "perSideDefault": true,
+   "restSeconds": {
+    "min": 30,
+    "max": 60
+   },
+   "settingsFields": [],
+   "equipmentVerification": "unverified",
+   "sourceLinks": [],
+   "illustration": {
+    "asset": "illustrations/thoracic-rotation.svg",
+    "mode": "static_reference",
+    "width": 1024,
+    "height": 286,
+    "frames": [
+     {
+      "label": "Poziția inițială",
+      "x": 0,
+      "y": 0,
+      "width": 512,
+      "height": 286
+     },
+     {
+      "label": "Poziția finală",
+      "x": 512,
+      "y": 0,
+      "width": 512,
+      "height": 286
+     }
+    ],
+    "verificationStatus": "illustrative_draft",
+    "note": "Ilustrație orientativă."
+   }
+  }
+ ]
+}

@@ -1053,7 +1053,14 @@ export interface WorkoutRoutine extends BaseEntity {
   exercises: ExerciseTemplate[];
   notes?: string | null;
   archived?: boolean;
+  /** My Workouts: raftul, inima și ilustrația cardului */
+  category?: WorkoutCategory | null;
+  favorite?: boolean;
+  coverExerciseId?: ID | null;
+  /** pornește și se programează cu 2 serii la forță; seriile din șablon rămân */
+  beginner?: boolean;
 }
+export type WorkoutCategory = 'booty' | 'legs' | 'upper' | 'core' | 'cardio' | 'full_body' | 'recovery' | 'quick';
 
 export interface PlanEntry {
   id: ID;
@@ -1155,7 +1162,7 @@ export interface ExerciseIllustration {
 export interface ExerciseDefinition extends BaseEntity {
   name: string;
   nameRo: string;
-  category: 'lower' | 'upper' | 'core' | 'cardio' | 'other';
+  category: 'lower' | 'upper' | 'core' | 'cardio' | 'recovery' | 'other';
   equipment: string;
   initialConfidence: string;
   muscles: string[];
@@ -1200,6 +1207,8 @@ export interface MovementSettings extends BaseEntity {
   bodyWeightKg?: number | null;
   /** ultimul aparat folosit: `${exerciseId}|${locationId}` → profil */
   lastProfile?: Record<string, ID | null>;
+  /** pachetele de antrenamente puse deja o dată */
+  packs?: string[];
 }
 
 export interface ProgramSession {
@@ -1266,6 +1275,9 @@ export interface PlannedSession extends BaseEntity {
   status: 'planned' | 'skipped' | 'removed';
   /** șablonul din care a fost programată */
   routineId?: ID | null;
+  /** felul mișcării, copiat din șablon; lipsa lui = după `kind` */
+  type?: MovementType | null;
+  intensity?: Intensity | null;
   /** sesiunile adăugate de tine: conținutul și data de dinainte de prima modificare */
   original?: { title: string; estimatedMinutes: [number, number]; entries: ExerciseTemplate[] } | null;
   originDate?: LocalDate | null;

@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { useStore } from '@/data/StoreProvider';
 import { ensureWellnessSettings } from '@/domain/movement';
 import { ensureMovement } from '@/domain/movementLibrary';
+import { ensureWorkouts } from '@/domain/workoutLibrary';
 import { Button, EditorialHeader, EmptyState, Screen, T } from '@/ui/components';
 import { BackButton } from '@/ui/kit';
 import { ChallengesTab } from '@/ui/movementChallengesUi';
@@ -24,7 +25,7 @@ export default function MovementScreen() {
   const [tab, setTab] = useState<Tab>(pick(p.tab));
   const [err, setErr] = useState<string | null>(null);
   const m = useMovement();
-  const prepare = async () => { setErr(null); try { await ensureWellnessSettings(store); await ensureMovement(store); } catch (e) { setErr((e as Error).message); } };
+  const prepare = async () => { setErr(null); try { await ensureWellnessSettings(store); await ensureMovement(store); await ensureWorkouts(store); } catch (e) { setErr((e as Error).message); } };
   useEffect(() => { void prepare(); }, [store]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (p.tab) setTab(pick(p.tab)); }, [p.tab]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
