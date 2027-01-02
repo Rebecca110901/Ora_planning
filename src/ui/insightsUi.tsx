@@ -28,6 +28,7 @@ export function useInsightData(from: string, to: string): InsightData {
     habits: useCollection('habits'), habitLogs: useCollection('habitLogs'), transactions: useCollection('transactions'), financeCategories: useCollection('financeCategories'),
     savingGoals: useCollection('savingGoals'), goals: useCollection('goals'), goalLinks: useCollection('goalLinks'), projects: useCollection('projects'),
     milestones: useCollection('milestones'), mealPlans: useCollection('mealPlans'), recipes: useCollection('recipes'), profile: useCollection('profile'),
+    overlapLinks: useCollection('overlapLinks'), dayOverrides: useCollection('dayOverrides'),
   };
   return useMemo(() => collectInsightData(<K extends keyof Collections>(k: K) => ((c as Record<string, unknown[]>)[k] ?? []) as Collections[K][], from, to),
     // eslint-disable-next-line react-hooks/exhaustive-deps

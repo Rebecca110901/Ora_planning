@@ -1,187 +1,194 @@
 /**
- * My insights. (spec cap. 13) — săptămână / lună / an, comparat cu perioada anterioară.
- * Doar cifre calculate din datele reale; lipsa datelor e spusă explicit. Ciclul nu intră aici.
+ * Insights: „Your weekly rhythm”, „Your monthly journal”, „The story of your year”.
+ * Doar cifre calculate din datele reale (domain/insightsStory.ts); ciclul nu intră aici.
  */
-import { router } from 'expo-router';
-import { ChevronLeft, ChevronRight } from 'lucide-react-native';
-import { useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
-import { useProfile } from '@/data/StoreProvider';
-import { categoryName, fmtMoney } from '@/domain/finance';
-import {
-  estimateAdvice, habitInsights, kitchenInsights, moneyInsights, periodRange, planInsights, postponeInsights,
-  previousRange, shiftRange, timeInsights, type PeriodKind, type Range,
-} from '@/domain/insights';
+import { router, type Href } from 'expo-router';
+import { ChevronDown, ChevronUp } from 'lucide-react-native';
+import { useMemo, useState } from 'react';
+import { Pressable, useWindowDimensions, View } from 'react-native';
+import { useCollection, useProfile, useStore } from '@/data/StoreProvider';
+import { periodRange, previousRange, shiftRange, type PeriodKind, type Range } from '@/domain/insights';
+import { chapters, comparison, dayFacts, moments, STORY_INSTRUCTION, storySummary, totals, yearMoments, type StoryData, type Totals } from '@/domain/insightsStory';
 import { toLocalDate } from '@/domain/time';
-import { Button, EditorialHeader, Screen, StatusNote, T } from '@/ui/components';
-import { delta, hours, Kpi, pct, PREV, Reflection, Section, useInsightData } from '@/ui/insightsUi';
+import { EditorialHeader, Screen, StatusNote, T } from '@/ui/components';
 import { Donut, Legend } from '@/ui/financeUi';
-import { rangeLabel } from '@/ui/format';
-import { kitStyles, ProgressBar, Stat, Tabs } from '@/ui/kit';
-import { categoryColor, colors, fonts, space } from '@/ui/theme';
+import { monthName, parts, rangeLabel } from '@/ui/format';
+import { InsightDetails } from '@/ui/insightsDetails';
+import { Banner, Card, ChapterGrid, ConsistencyBars, ConsistencyLine, DailyBars, Empty, HabitTable, keyLook, MiloNote, MomentList, MonthHeat, PeriodNav, StatGrid, WeekStrip, type StatItem } from '@/ui/insightsStory';
+import { hours, useInsightData } from '@/ui/insightsUi';
+import { fmtInt, useReadingData } from '@/ui/readingUi';
+import { SEASON_TINT, seasonOf, SeasonScene, YearTree, type Season } from '@/ui/seasonArt';
+import { colors, hairline, pastel, space } from '@/ui/theme';
+import { Segmented } from '@/ui/wellnessUi';
+
+type Kind = 'week' | 'month' | 'year';
+const TITLE: Record<Kind, string> = { week: 'Your weekly rhythm.', month: 'Your monthly journal.', year: 'The story of your year.' };
+const BEFORE: Record<Kind, [string, string]> = { week: ['săpt. dinainte', 'acum o săpt.'], month: ['luna dinainte', 'acum o lună'], year: ['anul dinainte', 'acum un an'] };
+const LINES: Record<Season, string[]> = {
+  winter: ['Și zilele liniștite fac parte din drum.', 'Încet e tot înainte.', 'Odihna e și ea un pas.'],
+  spring: ['Ce îngrijești puțin câte puțin înflorește.', 'Un început mic e tot un început.', 'Lasă loc pentru ce crește.'],
+  summer: ['Ține ritmul care îți face bine.', 'Bucură-te și de drum, nu doar de listă.', 'Zilele simple contează.'],
+  autumn: ['Adună ce a mers, lasă restul să cadă.', 'Ce repeți cu grijă prinde rădăcini.', 'Fă loc pentru ce contează.'],
+};
+const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
 
 export default function InsightsScreen() {
   const profile = useProfile();
-  const now = new Date();
-  const today = toLocalDate(now, profile.timezone);
-  const [kind, setKind] = useState<PeriodKind>('week');
+  const today = toLocalDate(new Date(), profile.timezone);
+  const [kind, setKind] = useState<Kind>('week');
   const [range, setRange] = useState<Range>(() => periodRange('week', today, profile.weekStartsOn));
-  const prev = previousRange(kind, range, profile.weekStartsOn);
-  const d = useInsightData(prev.from, range.to);
+  const wso = profile.weekStartsOn;
   const isCurrent = today >= range.from && today <= range.to;
-
-  const t = timeInsights(d, range), tp = timeInsights(d, prev);
-  const h = habitInsights(d, range, today), hp = habitInsights(d, prev, today);
-  const m = moneyInsights(d, range), mp = moneyInsights(d, prev);
-  const p = postponeInsights(d, range, now);
-  const plan = planInsights(d, today);
-  const k = kitchenInsights(d, range);
-  const catName = (id: string | null) => d.categories.find((c) => c.id === id)?.name ?? 'Fără categorie';
-  const advice = estimateAdvice(t.estimateVsActual, catName);
-  const empty = !t.plannedTasks && !h.rows.length && !m.income && !m.expense && !m.saved;
-
-  const top = t.byCategory.slice(0, 5);
-  const restMin = t.byCategory.slice(5).reduce((s, x) => s + x.minutes, 0);
-  const timeParts = [
-    ...top.map((c) => ({ value: c.minutes, color: categoryColor(d.categories.find((x) => x.id === c.categoryId)?.color), label: catName(c.categoryId) })),
-    ...(restMin ? [{ value: restMin, color: colors.faint, label: 'Altele' }] : []),
-  ];
-
-  const pick = (v: PeriodKind) => { setKind(v); setRange(periodRange(v, today, profile.weekStartsOn)); };
-  const title = kind === 'year' ? range.from.slice(0, 4) : rangeLabel(range.from, range.to);
-
+  const open = (k: Kind, anchor: string) => { setKind(k); setRange(periodRange(k, anchor, wso)); };
+  // de pe o perioadă trecută se rămâne în ea: martie → anul lui martie
+  const pick = (k: Kind) => open(k, isCurrent ? today : range.from);
+  const p = parts(range.from);
+  const title = kind === 'week' ? rangeLabel(range.from, range.to) : kind === 'month' ? `${cap(monthName(p.m))} ${p.y}` : String(p.y);
+  const sub = isCurrent ? (kind === 'week' ? 'săptămâna aceasta' : kind === 'month' ? 'luna aceasta' : 'anul acesta') : kind === 'week' ? range.to.slice(0, 4) : undefined;
   return (
-    <Screen>
-      <EditorialHeader title="My insights." />
-      <Tabs value={kind} onChange={(v) => pick(v as PeriodKind)} options={[{ value: 'week', label: 'Săptămână' }, { value: 'month', label: 'Lună' }, { value: 'year', label: 'An' }]} />
-      <View style={styles.nav}>
-        <Pressable onPress={() => setRange(shiftRange(kind, range, -1, profile.weekStartsOn))} accessibilityRole="button" accessibilityLabel="Perioada anterioară" style={styles.arrow}><ChevronLeft size={22} color={colors.ink} strokeWidth={1.6} /></Pressable>
-        <T v="body" style={{ flex: 1, textAlign: 'center', fontFamily: fonts.sansMedium }}>{title}</T>
-        <Pressable disabled={isCurrent} onPress={() => setRange(shiftRange(kind, range, 1, profile.weekStartsOn))} accessibilityRole="button" accessibilityLabel="Perioada următoare" style={[styles.arrow, isCurrent && { opacity: 0.3 }]}><ChevronRight size={22} color={colors.ink} strokeWidth={1.6} /></Pressable>
-      </View>
-
-      <View style={styles.grid}>
-        <Kpi value={String(t.doneTasks)} label="Sarcini finalizate" sub={delta(t.doneTasks, tp.doneTasks, kind)} />
-        <Kpi value={hours(t.plannedMinutes)} label="Timp planificat" sub={delta(t.plannedMinutes, tp.plannedMinutes, kind, hours)} />
-      </View>
-      <View style={styles.grid}>
-        <Kpi value={pct(h.average)} label="Consecvență obiceiuri" sub={h.average == null ? 'fără zile înregistrate' : hp.average == null ? `fără date ${PREV[kind]}` : delta(Math.round(h.average * 100), Math.round(hp.average * 100), kind, (n) => `${n} pp`)} />
-        <Kpi value={fmtMoney(m.saved, 'RON', { decimals: false })} label="Economisit" sub={delta(m.saved, mp.saved, kind, (n) => fmtMoney(n, 'RON', { decimals: false }))} />
-      </View>
-
-      <Reflection d={d} range={range} prev={prev} hidden={empty} prefix={`insights:${kind}:${range.from}`} title="Reflecție Insights"
-        instruction={`Scrie o reflecție scurtă (3–4 propoziții) despre ${range.label} aceasta: ce a mers, ce s-a schimbat față de perioada anterioară și o singură sugestie concretă și blândă.`} />
-
-      <Section title="Where my time goes">
-        {timeParts.length ? (
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.lg }}>
-            <Donut parts={timeParts} size={140} center={<T v="label" style={{ textAlign: 'center', fontSize: 12 }}>{hours(t.plannedMinutes)}{'\n'}planificat</T>} />
-            <Legend items={timeParts.map((x) => ({ label: x.label, value: hours(x.value), color: x.color }))} />
-          </View>
-        ) : <T v="label">Nicio activitate programată în această perioadă.</T>}
-      </Section>
-
-      <Section title="Planificat vs. efectiv">
-        <T v="body">{t.doneTasks} din {t.plannedTasks} sarcini finalizate.</T>
-        <T v="label" style={{ marginTop: 4 }}>
-          {t.measuredCount ? `Durata reală e măsurată la ${t.measuredCount} din ${t.doneCount} sarcini finalizate (cu cronometrul).` : 'Nicio durată măsurată încă — folosește cronometrul ca să compar estimările cu realitatea.'}
-        </T>
-        {t.estimateVsActual.slice(0, 4).map((x) => (
-          <View key={String(x.categoryId)} style={kitStyles.row}>
-            <T v="body" style={{ flex: 1 }}>{catName(x.categoryId)}</T>
-            <T v="label">estimat {hours(x.estimated)} · real {hours(x.actual)}</T>
-          </View>
-        ))}
-        {advice.map((a) => <T key={a} v="label" style={{ marginTop: space.sm, color: colors.ink }}>{a}</T>)}
-      </Section>
-
-      <Section title="Amânări">
-        {p.postponedTasks || p.overdue ? (
-          <>
-            <T v="body">{p.postponedTasks} sarcini amânate ({p.totalPostpones} amânări) · {p.overdue} restante acum</T>
-            {p.overdue ? <T v="label" style={{ marginTop: 4 }}>Ca să recuperezi restanțele ai nevoie de aproximativ {hours(p.recoverMinutes)}.</T> : null}
-            {p.top.map((x) => <T key={x.id} v="label" style={{ marginTop: 4 }}>· {x.title} — amânată de {x.count} ori</T>)}
-          </>
-        ) : <T v="label">Nicio amânare în această perioadă.</T>}
-      </Section>
-
-      <Section title="Obiceiuri" onMore={() => router.push('/habits')}>
-        {h.rows.length ? h.rows.map((x) => (
-          <View key={x.habit.id} style={{ marginBottom: space.md }}>
-            <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-              <T v="body">{x.habit.title}</T>
-              <T v="label">{x.consistency == null ? `${x.done} zile` : pct(x.consistency)}{x.streak ? ` · serie ${x.streak}` : ''}</T>
-            </View>
-            <ProgressBar value={x.consistency} color={categoryColor(x.habit.color)} />
-            {x.unlogged ? <T v="label" style={{ fontSize: 12, marginTop: 2 }}>{x.unlogged} zile neînregistrate (nu intră în calcul)</T> : null}
-          </View>
-        )) : <T v="label">Niciun obicei activ.</T>}
-      </Section>
-
-      <Section title="Bani" onMore={() => router.push('/finance')}>
-        {m.income || m.expense || m.saved ? (
-          <>
-            <View style={styles.grid}>
-              <Stat value={fmtMoney(m.income, 'RON', { decimals: false })} label="Venituri" />
-              <Stat value={fmtMoney(m.expense, 'RON', { decimals: false })} label="Cheltuieli" />
-            </View>
-            <T v="label" style={{ marginTop: space.sm }}>Cheltuieli: {delta(m.expense, mp.expense, kind, (n) => fmtMoney(n, 'RON', { decimals: false }))}.</T>
-            {m.byCategory.slice(0, 4).map((c) => (
-              <View key={String(c.categoryId)} style={kitStyles.row}>
-                <T v="body" style={{ flex: 1 }}>{categoryName(d.financeCategories, c.categoryId)}</T>
-                <T v="body">{fmtMoney(c.amount, 'RON', { decimals: false })}</T>
-              </View>
-            ))}
-          </>
-        ) : <T v="label">Nicio tranzacție înregistrată în această perioadă.</T>}
-      </Section>
-
-      <Section title="Obiective și proiecte">
-        {plan.goals.length || plan.projects.length ? (
-          <>
-            {plan.goals.map((g) => (
-              <Pressable key={g.goal.id} onPress={() => router.push(`/goals/${g.goal.id}`)} style={{ marginBottom: space.md }} accessibilityRole="button">
-                <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}><T v="body">{g.goal.title}</T><T v="label">{g.progress.label}</T></View>
-                <ProgressBar value={g.progress.fraction} />
-              </Pressable>
-            ))}
-            {plan.projects.map((x) => (
-              <Pressable key={x.project.id} onPress={() => router.push(`/projects/${x.project.id}`)} style={{ marginBottom: space.md }} accessibilityRole="button">
-                <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}><T v="body">{x.project.title}</T><T v="label">{pct(x.progress)}</T></View>
-                <ProgressBar value={x.progress} />
-              </Pressable>
-            ))}
-          </>
-        ) : <T v="label">Niciun obiectiv sau proiect activ.</T>}
-      </Section>
-
-      <Section title="Echilibru">
-        <T v="body">Timp liber în fereastra zilelor: {hours(t.freeMinutes)}</T>
-        <T v="label" style={{ marginTop: 4 }}>{t.byCategory.length > 1 ? `Cea mai mare parte a timpului planificat a mers la ${catName(t.byCategory[0].categoryId)} (${Math.round((t.byCategory[0].minutes / Math.max(1, t.byCategory.reduce((s, x) => s + x.minutes, 0))) * 100)}%).` : 'Prea puține date pentru o comparație între domenii.'}</T>
-      </Section>
-
-      {k.planned ? (
-        <Section title="Bucătărie" onMore={() => router.push('/kitchen')}>
-          <T v="body">{k.cooked} din {k.planned} mese planificate gătite · {k.distinctRecipes} rețete diferite</T>
-          {k.avgCookMinutes ? <T v="label" style={{ marginTop: 4 }}>În medie ~{k.avgCookMinutes} min de preparare pe masă (după rețete).</T> : null}
-        </Section>
-      ) : null}
-
-      <Section title="Rapoarte">
-        <View style={kitStyles.actions}>
-          <Button label="Weekly Reset" variant="ghost" onPress={() => router.push('/report?kind=week')} />
-          <Button label="Monthly Reset" variant="ghost" onPress={() => router.push('/report?kind=month')} />
-          <Button label="Quarterly Review" variant="ghost" onPress={() => router.push('/report?kind=quarter')} />
-        </View>
-      </Section>
-
-      <StatusNote>Toate cifrele sunt calculate din ce ai înregistrat. Datele despre ciclu nu apar aici.</StatusNote>
+    <Screen key={kind}>
+      <EditorialHeader compact small overline="Insights" title={TITLE[kind]} />
+      <Segmented value={kind} onChange={pick} options={[{ value: 'week', label: 'Weekly' }, { value: 'month', label: 'Monthly' }, { value: 'year', label: 'Yearly' }]} />
+      <PeriodNav title={title} sub={sub} canNext={!isCurrent} onShift={(dir) => setRange(shiftRange(kind, range, dir, wso))} />
+      <Period key={range.from} kind={kind} range={range} today={today} onMonth={(from) => open('month', from)} />
     </Screen>
   );
 }
 
-const styles = StyleSheet.create({
-  nav: { flexDirection: 'row', alignItems: 'center', marginBottom: space.lg },
-  arrow: { minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
-  grid: { flexDirection: 'row', gap: space.lg, marginBottom: space.lg },
-});
+function trend(cur: number | null, old: number | null | undefined, text: string, fmt: (n: number) => string = fmtInt): Pick<StatItem, 'sub' | 'trend'> | null {
+  if (cur == null || old == null) return null;
+  const diff = Math.round(cur - old);
+  return diff ? { sub: `${diff > 0 ? '+' : '−'}${fmt(Math.abs(diff))} față de ${text}`, trend: diff } : { sub: `la fel ca ${text}`, trend: 0 };
+}
+
+function Period({ kind, range, today, onMonth }: { kind: Kind; range: Range; today: string; onMonth: (from: string) => void }) {
+  const store = useStore();
+  const profile = useProfile();
+  const prev = previousRange(kind, range, profile.weekStartsOn);
+  const base = useInsightData(prev.from, range.to);
+  const reading = useReadingData();
+  const focusSessions = useCollection('focusSessions');
+  const workouts = useCollection('workouts');
+  const access = useCollection('permissions')[0]?.aiAccess;
+  const [details, setDetails] = useState(false);
+  const narrow = useWindowDimensions().width < 360;
+
+  const s = useMemo(() => {
+    const d: StoryData = { ...base, reading, focusSessions, workouts, log: store.history(100000) };
+    const facts = dayFacts(d, prev.from, range.to, new Date());
+    const t = totals(d, facts, range.from, range.to, today);
+    const cmp = comparison(d, facts, range, prev, today);
+    const year = Number(range.from.slice(0, 4));
+    const chs = kind === 'year' ? chapters(d, facts, year, today) : [];
+    const ms = kind === 'year' ? yearMoments(d, facts, year, today) : kind === 'month' ? moments(d, facts, range.from, range.to, today) : moments(d, facts, range.from, range.to, today, false);
+    return { d, days: [...facts.values()].filter((f) => f.date >= range.from && f.date <= range.to), t, cmp, chs, ms, summary: storySummary(d, kind, range, t, cmp, ms, today, access, chs) };
+  }, [base, reading, focusSessions, workouts, store, prev.from, prev.to, range, kind, today, access]);
+
+  const { d, t, cmp } = s;
+  const vs = BEFORE[kind][cmp?.partial ? 1 : 0];
+  const old = cmp?.totals;
+  const few = t.activeDays === 0;
+  const month = kind === 'week' ? Number(range.to.slice(5, 7)) : Number(range.from.slice(5, 7));
+  const season = seasonOf(month);
+  const seed = kind === 'week' ? Math.floor(Date.parse(range.from) / 604800000) : month;
+  const line = LINES[season][seed % 3];
+
+  const stats: StatItem[] = [
+    { label: 'activități finalizate', value: fmtInt(t.done), ...(trend(t.done, old?.done, vs) ?? { sub: t.planned ? `din ${fmtInt(t.planned)} programate` : 'nimic programat' }) },
+    { label: 'timp înregistrat', value: t.recorded ? hours(t.recorded) : '—', ...(t.recorded && old?.recorded ? trend(t.recorded, old.recorded, vs, hours) : { sub: t.program ? `${hours(t.program)} din program` : 'încă nimic măsurat' }) },
+    { label: 'consecvența obiceiurilor', value: t.consistency == null ? '—' : `${Math.round(t.consistency * 100)}%`, ...(trend(t.consistency == null ? null : t.consistency * 100, old?.consistency == null ? null : old.consistency * 100, vs, (n) => `${n} pp`) ?? { sub: t.consistency == null ? 'fără rezultate încă' : 'din zilele notate' }) },
+    { label: 'pagini citite', value: fmtInt(t.pages), ...(trend(t.pages, old && (old.pages || t.pages) ? old.pages : null, vs) ?? (t.books ? { sub: `${t.books} ${t.books === 1 ? 'carte terminată' : 'cărți terminate'}` } : {})) },
+    ...(kind === 'year' ? [
+      { label: 'zile cu activitate', value: fmtInt(t.activeDays), sub: `din ${fmtInt(t.days)} ${today < range.to ? 'până azi' : ''}`.trim() },
+      { label: t.books === 1 ? 'carte terminată' : 'cărți terminate', value: fmtInt(t.books), ...(trend(t.books, old && (old.books || t.books) ? old.books : null, vs) ?? {}) },
+    ] : []),
+  ];
+
+  /** o perioadă încheiată fără nicio înregistrare: doar mesajul, fără carduri goale */
+  const blank = few && today > range.to;
+
+  return (
+    <View>
+      {kind === 'year'
+        ? <Banner big tint="#F1F0E4" kicker="Retrospectivă" text={range.from.slice(0, 4)} art={<YearTree width={narrow ? 132 : 178} />} />
+        : <Banner tint={SEASON_TINT[season]} kicker={kind === 'week' ? 'Săptămâna ta' : cap(monthName(month))} text={line} art={<SeasonScene season={season} width={narrow ? 124 : 158} />} />}
+
+      {few ? <Card><Empty>{today < range.to ? 'Perioada abia începe. Cifrele apar pe măsură ce bifezi, citești sau notezi un obicei.' : 'Nicio înregistrare în perioada aceasta. Poate nu foloseai încă Ora sau a fost o pauză, și e în regulă.'}</Empty></Card> : <StatGrid items={stats} />}
+
+      {kind === 'week' && !blank ? (
+        <>
+          <Card title="Your week" note="Timpul din calendar, pe categorii. Atinge o zi."><WeekStrip facts={s.days} cats={d.categories} today={today} /></Card>
+          <Card title="Daily activity" note="Finalizate, din cele programate (contur).">{s.days.some((f) => f.done || f.planned) ? <DailyBars facts={s.days} today={today} /> : <Empty>Nicio sarcină în săptămâna aceasta.</Empty>}</Card>
+          <Card title="Habit rhythm">{t.rows.length ? <HabitTable d={d} rows={t.rows} from={range.from} today={today} /> : <Empty>Niciun obicei urmărit în săptămâna aceasta.</Empty>}</Card>
+          <MiloNote title="A little note from Milo" prefix={`insights:week:${range.from}`} summary={s.summary} instruction={STORY_INSTRUCTION.week} cta="Cere o notă" empty={few} emptyText="Aici apare nota lui Milo, după primele zile cu activitate." />
+        </>
+      ) : null}
+
+      {kind === 'month' && !blank ? (
+        <>
+          <WhereTime t={t} d={d} />
+          <Card title="Monthly activity" note="Activități finalizate și obiceiuri împlinite, zi de zi."><MonthHeat facts={s.days} weekStartsOn={profile.weekStartsOn} today={today} /></Card>
+          <Card title="Habit consistency" note="Zile reușite din cele cu rezultat notat, după frecvența fiecăruia.">{t.rows.length ? <ConsistencyBars rows={t.rows} /> : <Empty>Niciun obicei urmărit în luna aceasta.</Empty>}</Card>
+          <Card title="Monthly highlights">{s.ms.length ? <Moments items={s.ms} /> : <Empty>Încă niciun moment de păstrat. Aici apar obiectivele atinse, cărțile terminate, recordurile și seriile tale.</Empty>}</Card>
+          <MiloNote title="A reflection from Milo" prefix={`insights:month:${range.from}`} summary={s.summary} instruction={STORY_INSTRUCTION.month} cta="Cere reflecția" empty={few} emptyText="Reflecția lunii apare aici, după primele zile cu activitate." />
+        </>
+      ) : null}
+
+      {kind === 'year' && !blank ? (
+        <>
+          <Card title="Your consistency" note="Obiceiurile, lună de lună.">{s.chs.some((c) => c.consistency != null) ? <ConsistencyLine chs={s.chs} /> : <Empty>Linia se desenează după primele zile de obiceiuri notate.</Empty>}</Card>
+          <T v="heading" accessibilityRole="header" style={{ marginTop: space.sm, marginBottom: 2 }}>Twelve little chapters</T>
+          <T v="label" style={{ fontSize: 13, marginBottom: space.sm }}>Atinge o lună ca s-o recitești.</T>
+          <View style={{ marginBottom: space.md }}><ChapterGrid chs={s.chs} onOpen={(c) => onMonth(c.from)} /></View>
+          <Card title="Moments worth keeping">{s.ms.length ? <Moments items={s.ms} line /> : <Empty>Obiectivele atinse, proiectele încheiate, cărțile și recordurile anului se adună aici.</Empty>}</Card>
+          <MiloNote letter title="A letter from Milo" prefix={`insights:year:${range.from}`} summary={s.summary} instruction={STORY_INSTRUCTION.year} cta="Cere scrisoarea" empty={few} emptyText="Scrisoarea anului se scrie după ce se adună câteva zile." />
+        </>
+      ) : null}
+
+      <Pressable onPress={() => setDetails(!details)} accessibilityRole="button" accessibilityState={{ expanded: details }} style={{ flexDirection: 'row', alignItems: 'center', minHeight: 56, borderTopWidth: hairline, borderBottomWidth: hairline, borderColor: colors.divider }}>
+        <View style={{ flex: 1 }}>
+          <T v="body">Detalii și rapoarte</T>
+          <T v="label" style={{ fontSize: 13 }}>planificat vs. efectiv, amânări, bani, obiective</T>
+        </View>
+        {details ? <ChevronUp size={20} color={colors.ink} strokeWidth={1.5} /> : <ChevronDown size={20} color={colors.ink} strokeWidth={1.5} />}
+      </Pressable>
+      {details ? <InsightDetails d={base} range={range} prev={prev} kind={kind as PeriodKind} /> : null}
+      <StatusNote>Toate cifrele vin din ce ai înregistrat în Ora. Datele despre ciclu nu apar aici.</StatusNote>
+    </View>
+  );
+}
+
+function Moments({ items, line }: { items: Parameters<typeof MomentList>[0]['items']; line?: boolean }) {
+  const LIMIT = 6;
+  const [all, setAll] = useState(false);
+  // când sunt multe, întâi cele care cântăresc mai mult, tot în ordinea lor
+  const rank = { goal: 0, project: 1, saving: 1, record: 2, streak: 3, book: 3, step: 4, day: 5, pages: 5 };
+  const top = new Set([...items].sort((a, b) => rank[a.kind] - rank[b.kind] || b.date.localeCompare(a.date)).slice(0, LIMIT).map((m) => m.id));
+  return (
+    <>
+      <MomentList items={all ? items : items.filter((m) => top.has(m.id))} line={line} onOpen={(h) => router.push(h as Href)} />
+      {items.length > LIMIT ? <Pressable onPress={() => setAll(!all)} accessibilityRole="button" style={{ minHeight: 44, justifyContent: 'center', marginTop: space.sm }}><T v="label" style={{ color: colors.primary }}>{all ? 'Arată mai puține' : `Vezi toate (${items.length})`}</T></Pressable> : null}
+    </>
+  );
+}
+
+function WhereTime({ t, d }: { t: Totals; d: StoryData }) {
+  const [mode, setMode] = useState<'program' | 'recorded'>('program');
+  const narrow = useWindowDimensions().width < 360;
+  const list = mode === 'program' ? t.programBy : t.recordedBy;
+  const total = list.reduce((n, x) => n + x.minutes, 0);
+  const rest = list.slice(5).reduce((n, x) => n + x.minutes, 0);
+  const shown = [...list.slice(0, 5).map((x) => ({ ...keyLook(x.key, d.categories), minutes: x.minutes })), ...(rest ? [{ name: 'Altele', color: colors.faint, minutes: rest }] : [])].map((x) => ({ ...x, color: pastel(x.color, 0.78, colors.surfaceRaised) }));
+  return (
+    <Card title="Where your time went">
+      <Segmented value={mode} onChange={setMode} options={[{ value: 'program', label: 'Din program' }, { value: 'recorded', label: 'Înregistrat' }]} />
+      {total ? (
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: narrow ? space.sm : space.lg }}>
+          <Donut size={narrow ? 92 : 128} parts={shown.map((x) => ({ value: x.minutes, color: x.color, label: x.name }))} center={<T v="title" style={{ fontSize: narrow ? 20 : 25, lineHeight: 29 }}>{hours(total)}</T>} />
+          <Legend items={shown.map((x) => ({ label: x.name, value: `${Math.round((x.minutes / total) * 100)}%`, color: x.color }))} />
+        </View>
+      ) : <Empty>{mode === 'program' ? 'Nimic finalizat cu oră în perioada aceasta.' : 'Nicio durată măsurată. Cronometrul, antrenamentele și sesiunile de lectură apar aici.'}</Empty>}
+      <T v="label" style={{ fontSize: 12, lineHeight: 16, marginTop: space.md }}>{mode === 'program' ? 'Activitățile finalizate și evenimentele trecute, după durata din calendar. Timpul suprapus se împarte.' : 'Doar timpul măsurat efectiv sau confirmat de tine.'}</T>
+    </Card>
+  );
+}

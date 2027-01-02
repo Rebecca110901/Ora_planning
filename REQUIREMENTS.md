@@ -456,3 +456,13 @@ slogan · disponibilitatea numelui · formulele scorurilor și predicțiilor · 
 - **Editare / ștergere**: doar aceasta, de acum înainte (seria se împarte în două), toată seria.
 - **Timeline**: înălțime vizuală minimă pentru activitățile scurte (durata rămâne reală); simultan nu înseamnă conflict, decât dacă utilizatoarea îl păstrează ca atare. Culorile pastel și ora curentă discretă sunt doar pe Today.
 - **Milo** vede tipul zilei și programul de lucru; orice activitate nouă rămâne o propunere de confirmat.
+
+## Insights: Weekly / Monthly / Yearly (ianuarie 2027)
+
+- Calculele: `src/domain/insightsStory.ts` (fapte pe zile → totaluri, comparații, momente, capitole). Ecranul: `src/app/(tabs)/insights.tsx`, piesele în `src/ui/insightsStory.tsx`, ilustrațiile SVG în `src/ui/seasonArt.tsx`.
+- **Timp înregistrat** = cronometru, durate confirmate, antrenamente, sesiuni de lectură. Un antrenament legat de o sarcină se numără o dată; durata estimată la bifarea din Planner nu e timp înregistrat. **Din program** = activitățile finalizate și evenimentele trecute, după durata din calendar; afișat mereu separat. Timpul suprapus se împarte egal între categorii.
+- **Consecvența** ține de frecvență: zile reușite ÷ zile programate cu rezultat cunoscut; la „de N ori pe săptămână” se judecă săptămânile încheiate (săptămâna ține de luna în care se termină).
+- **Comparații**: o perioadă în curs se compară cu la fel de multe zile din cea dinainte; sub 3 zile cu activitate nu se compară nimic.
+- **Momente**: obiective, etape, proiecte, economii, cărți, recorduri (doar față de un rezultat anterior), serii de minimum 7 zile. Data încheierii unui obiectiv sau proiect vine din jurnalul de acțiuni; dacă lipsește, din ultima modificare.
+- **Milo** scrie doar la cerere; textul se salvează și nu se plătește din nou la deschidere. Rezumatul trimis respectă permisiunile pe module și nu conține bani sau ciclu.
+- Secțiunile vechi (planificat vs. efectiv, amânări, bani, obiective, bucătărie, rapoarte) sunt în „Detalii și rapoarte”.
